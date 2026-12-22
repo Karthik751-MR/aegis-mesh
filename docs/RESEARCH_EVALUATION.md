@@ -1,0 +1,32 @@
+# Research protocol
+Hypothesis: under identical permissions the proposed planner preserves more verified work than restart while maintaining recovery success. Report failures and overhead even when the hypothesis fails. No measurements yet.
+
+## Early falsification experiments
+| Earliest phase | Experiment and decision rule |
+|---|---|
+| 1 | Clean install and build on Windows and Fedora using locked versions. If either fails, adjust versions before adding features |
+| 2 | Attempt out-of-root writes through renamed parents and Windows junctions in a disposable tree. Any external change blocks Echo writes |
+| 3 | Compare two plausible file rules on ten unseen synthetic cases. Require clarification on every disagreement. Probe local providers one at a time and disable any that exceed configured memory or timeout |
+| 4 | Enumerate all reachable states for small boards with and without a spare slot. Compare costs and measure growth from 4 to 12 pieces. Any oracle mismatch blocks optimality claims |
+| 5 | Replay 20 label and layout changes with duplicate controls. Any confident wrong highlight requires stricter abstention |
+| 6 | Collect 30 labeled views across three lighting conditions. Require zero false restored states. Improve lighting or marker size before adding learned detection |
+| 7 | Terminate at each journal boundary and after item 63. Any duplicate, missing output or modified sentinel blocks automation |
+
+## Paired benchmark
+Freeze demonstrations, weights, seeds, hardware, provider versions and time limits before evaluation. Split by workflow family or board arrangement to keep demonstration variants out of held-out trials. Start with 30 seeded disturbed cases and 10 clean controls per domain. Include impossible and ambiguous cases as separate strata. Shuffle strategy order, restore identical snapshots and use the same safety gates, action catalog and independent goal checker.
+
+1. Complete restart resets what can safely be reset and replays the procedure. Count reset costs.
+2. Reverse chronological recovery undoes eligible steps back to a valid checkpoint and replays.
+3. Fixed procedural recovery follows the first unmet reference step and its suffix.
+4. Conventional retry repeats the failed operation up to three times and continues the original queue.
+5. Minimum-disruption recovery replans from fresh evidence with recorded weights and search status.
+
+Use scripted replay for paired comparisons. Report live human timing separately with consent. Record per-trial manifests, expected faults, observed discrepancies, strategy, action trace, final facts and refusal reason. Separate infeasible cases from feasible success and report unsafe attempts across both.
+
+## Measures
+- Success = independently verified recoveries / feasible trials. Count timeouts as failures. Report elapsed detection-to-verification time and corrective action count including retries, with failed durations separate.
+- Preservation = initially correct protected facts never disturbed / initially correct protected facts. Mark empty denominators unavailable. Report final correctness separately.
+- Detection accuracy = (TP + TN) / labeled decisions. False positive rate = FP / (FP + TN). Count abstentions separately and report coverage. Score each decision against ground truth before recovery.
+- Replanning latency spans new evidence to validated preview. Record median and p95, peak resident memory and CPU time per run.
+- Duplicate prevention = replay opportunities with no extra output and exactly one valid result / all replay opportunities. Rollback success = verified restorations / eligible requested inverses.
+- Report raw counts, paired differences and 95% bootstrap intervals by scenario. Vary disruption weight including zero and compare exact versus approximate search on overlapping sizes. Report measured performance separately from estimated plan cost.

@@ -1,0 +1,16 @@
+# Zero-budget stack recommendation
+Phase 0 snapshot, 2026-12-22. Versions below are candidates from upstream metadata. Resolve fresh lockfiles and test clean Windows and Linux installs in the adopting phase. No application dependencies installed.
+
+## Foundation
+- Use [Python 3.12](https://devguide.python.org/versions/) in a project venv for wheel availability. Avoid relying on the observed 3.15 default. Use [Node 24 LTS](https://nodejs.org/en/about/previous-releases) and npm with package-lock. [Vite requirements](https://vite.dev/guide/) and the plugin engine range admit Node 24.
+- [React](https://github.com/facebook/react/blob/main/LICENSE) and React DOM 19.3.1, [Vite](https://github.com/vitejs/vite/blob/main/LICENSE) 8.4.5 and [React plugin](https://www.npmjs.com/package/@vitejs/plugin-react) 6.3.1 are MIT. [TypeScript](https://github.com/microsoft/TypeScript/blob/main/LICENSE.txt) 7.1.2 is Apache-2.0. Start with typed components and CSS variables. Review Router, Tailwind, shadcn/ui and Lucide when building navigation. Add TanStack Query only when shared server caching warrants it.
+- [FastAPI](https://pypi.org/project/fastapi/) 0.168.4, [Pydantic](https://pypi.org/project/pydantic/) 2.14.4, [pytest](https://pypi.org/project/pytest/) 9.2.0 and [jsonschema](https://pypi.org/project/jsonschema/) 4.26.0 are MIT. [Uvicorn](https://pypi.org/project/uvicorn/) 0.58.0 is BSD-3-Clause. A Linux Python 3.12 pip wheel dry run resolved these five together. This checks dependency resolution only.
+- Plan Ruff, static Python typing, ESLint, Prettier, Vitest, Testing Library, Playwright and Hypothesis as tests warrant. Verify exact tooling licenses, plugins and browser binary terms before adoption.
+
+## Later additions
+- Native [PostgreSQL](https://www.postgresql.org/about/licence/) 17 with a [supported patch](https://www.postgresql.org/support/versioning/), [SQLAlchemy](https://pypi.org/project/SQLAlchemy/) 2 and [Alembic](https://pypi.org/project/alembic/) 1 (both MIT). Review [Psycopg 3](https://pypi.org/project/psycopg/) LGPL-3.0-only and bundled libraries before redistribution. Defer pgvector until retrieval evaluation. Containers optional.
+- Use Python heapq, collections and graphlib first. Avoid NetworkX unless analysis needs justify it. For Rewind test one [OpenCV](https://opencv.org/license/) build with ArUco and check bundled codec notices. OpenCV 4.5+ uses Apache-2.0. Verify the actual wheel API before pinning.
+- For Echo use pathlib plus OS-specific containment primitives, [openpyxl](https://pypi.org/project/openpyxl/) (MIT) and [pypdf](https://pypi.org/project/pypdf/) (BSD-3-Clause) for text PDFs. Avoid [PyMuPDF](https://pypi.org/project/PyMuPDF/) by default due to AGPL/commercial licensing. Defer OCR for scanned pages and Pandas for larger tables.
+- Evaluate local Ollama or another local runtime only after memory and latency probes. Review runtime, weights, datasets and each voice license separately. Defer Whisper, Piper, MediaPipe and detector weights. Avoid speech services that transmit data externally.
+
+No paid service or mandatory GPU. Borrow a webcam and reuse paper markers. Record direct and transitive notices before distribution. No project distribution license has been chosen.

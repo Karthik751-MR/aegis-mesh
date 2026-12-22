@@ -1,0 +1,114 @@
+{
+  "schemaVersion": "1.0",
+  "skillId": "e357b891-87bf-45a5-b283-75d28d7727e0",
+  "name": "Restore a marked block",
+  "description": "Synthetic single-piece board exercise",
+  "environment": "rewind_board",
+  "language": "en",
+  "capabilities": [
+    "markers"
+  ],
+  "permissions": [
+    "observe_board"
+  ],
+  "objects": [
+    {
+      "id": "block",
+      "kind": "piece"
+    }
+  ],
+  "ui": [],
+  "preconditions": [],
+  "outcomes": [
+    {
+      "target": "block",
+      "attribute": "slot",
+      "value": "home"
+    },
+    {
+      "target": "block",
+      "attribute": "heading",
+      "value": "north"
+    }
+  ],
+  "steps": [
+    {
+      "id": "place",
+      "kind": "move",
+      "target": "block",
+      "argument": "home",
+      "requires": [],
+      "preconditions": [],
+      "effects": [
+        {
+          "target": "block",
+          "attribute": "slot",
+          "value": "home"
+        }
+      ],
+      "verify": [
+        {
+          "target": "block",
+          "attribute": "slot",
+          "value": "home"
+        }
+      ],
+      "reversible": true,
+      "approval": "human_guidance",
+      "recovery": "Check that the destination is free."
+    },
+    {
+      "id": "orient",
+      "kind": "rotate",
+      "target": "block",
+      "argument": "north",
+      "requires": [
+        "place"
+      ],
+      "preconditions": [
+        {
+          "target": "block",
+          "attribute": "slot",
+          "value": "home"
+        }
+      ],
+      "effects": [
+        {
+          "target": "block",
+          "attribute": "heading",
+          "value": "north"
+        }
+      ],
+      "verify": [
+        {
+          "target": "block",
+          "attribute": "heading",
+          "value": "north"
+        }
+      ],
+      "reversible": true,
+      "approval": "human_guidance",
+      "recovery": "Rescan the orientation marker."
+    }
+  ],
+  "alternatives": [],
+  "verification": [
+    {
+      "target": "block",
+      "attribute": "slot",
+      "value": "home"
+    },
+    {
+      "target": "block",
+      "attribute": "heading",
+      "value": "north"
+    }
+  ],
+  "revision": 1,
+  "history": [
+    {
+      "revision": 1,
+      "summary": "Initial synthetic example"
+    }
+  ]
+}
