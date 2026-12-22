@@ -55,3 +55,7 @@ Accepted for planning on 2026-12-22. Revisit through a dated entry with evidence
 - 34. Keep two pinned identities in Core's Ollama adapter and prefer explicit selection. Avoid eviction by refusing generation while another model is resident. Use managed idle expiry. No new API administration privileges.
 - 35. Reuse E1 unchanged for F1 except model. Preserve failed slots, require paired inputs and publish sanitized summaries only.
 - 36. Retain the 0.5B default. The 7B candidate improved 16 net cases but missed the accuracy target and proposed an unsafe fictional transfer. All proposals remain untrusted.
+
+## Phase 03B.4A · Verify meaning before adding perception
+
+Prioritize deterministic checking before vision because valid JSON failed substantive F tasks. Keep a narrow immutable projection inside Core and one new account-scoped simulation rule. Reuse the existing permission, policy store and redacted audit. No schema migration or dependency change is needed. Select only replayed, permitted plans. Use cycle-equivalent swaps and unit-cost bounded BFS with explicit incomplete status. Defer generalized weighted optimization. Replay F without new inference and exclude cases without formal transition inputs. Reserve the graphical playground for 03B.4B.

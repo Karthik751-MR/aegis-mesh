@@ -41,3 +41,7 @@ Use scripted replay for paired comparisons. Report live human timing separately 
 ## Phase 03B.2B evidence
 
 The [development comparison](MODEL_COMPARISON.md) found 24 gains and eight regressions. Structured validity reached 100% while overall accuracy reached 32.22%. The [suitability assessment](LANGUAGE_MODEL_EVALUATION.md) separates abstention from useful discrimination and schema validity from action correctness. Prioritize independent state simulation, trace checking and policy evaluation. No validation or final inference took place.
+
+## Phase 03B.4A
+
+[Experiment G](HYBRID_EVALUATION.md) paired frozen F proposals with two independently scored alternatives. The eligible subset increased from six to fifteen correct boards after verification and replacement. Deterministic planning alone tied hybrid selection. Coverage was only one sixth of development. Preserve the raw model score separately and require new evidence for other domains. [Exhaustive algorithm tests](RECOVERY_ALGORITHMS.md) address exact permutation distance independently of the model.

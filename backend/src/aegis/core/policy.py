@@ -69,6 +69,14 @@ RULES = {
     r.action: r
     for r in (
         Rule(
+            action="core.recovery",
+            name="Simulate synthetic recovery",
+            resource="account",
+            permission=OWN,
+            roles=("operator", "administrator"),
+            available=True,
+        ),
+        Rule(
             action="core.models",
             name="Inspect approved local models",
             resource="model",

@@ -79,6 +79,14 @@ The [suitability assessment](LANGUAGE_MODEL_EVALUATION.md) records every failed 
 
 All 339 unique tests passed with no skips (207 Python, 32 Vitest, 79 disposable PostgreSQL, 6 workspace and 15 authenticated browser). Passed make check, test-db, test-auth, test-governance, test-ai, test-benchmark, benchmark-validate, benchmark-audit and benchmark-compare. Focused suites overlap. An initial authenticated UI test failed to locate the wrapped select by label. The exact combobox role and accessible name worked on rerun with both model values checked. Routine provider tests were simulated. The existing Starlette HTTPX deprecation warning remains.
 
+## Phase 03B.4A · Deterministic semantic verification
+
+Implemented immutable Core state projections, discrepancy evidence, restricted simulation, independent replay and bounded planning for boards, future schedules and interrupted synthetic operations. Added five authenticated POST previews and core.recovery with the existing session, role, policy and audit infrastructure. No migration, dependency, model or functional module changes.
+
+[Experiment G](HYBRID_EVALUATION.md) reused 15 preserved development outputs from the 7B F1 checkpoint. Six correct raw proposals were retained and nine incorrect proposals replaced. Both deterministic and hybrid achieved 15/15 supported and 15/90 with abstention elsewhere. The other 75 include one human review. No reserved inference and zero new model requests. F stays 29/90. Median Core assessment was 159.483 microseconds. No physical or external action was attempted.
+
+[Independent BFS](RECOVERY_ALGORITHMS.md) passed 46,080 arrangements across six to eight components plus 600 randomized larger pairs. Initial focused checks caught a mistaken alternative-swap fixture and unnecessary movement of an unrelated ready step. Corrected the test sequence and prioritized the blocked step's prerequisites. All 404 unique automated tests passed with no skips (269 Python, 32 Vitest, 82 disposable PostgreSQL, 6 workspace and 15 authenticated browser). Exhaustive states are not additional test counts. Passed make check, test-db, test-auth, test-governance, test-ai, test-benchmark, test-recovery, benchmark-validate, benchmark-audit, recovery-demo, benchmark-hybrid and benchmark-hybrid-report. Focused suites overlap. The existing Starlette HTTPX deprecation warning remains.
+
 ## Next milestone
 
-Phase 03B.3 awaits explicit instruction. This comparison does not complete the broader Phase 3 provider and memory requirements.
+Phase 03B.4B awaits explicit instruction. The synthetic preview API can support the future playground. Phase 03B.3 remains deferred. There is no permission for real execution or recovery assurance outside the modeled states.

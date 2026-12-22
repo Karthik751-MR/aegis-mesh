@@ -111,6 +111,10 @@ def test_openapi(client: TestClient) -> None:
         "/api/v1/modules",
         "/api/v1/readiness",
         *(
+            f"/api/v1/recovery/{p}"
+            for p in ("compare", "simulate", "verify", "plan", "evaluate")
+        ),
+        *(
             f"/api/v1/ai/{p}"
             for p in (
                 "status",

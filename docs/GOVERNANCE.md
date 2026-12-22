@@ -96,7 +96,7 @@ The simulator is read-only. Its fictional viewer, condition and count feed the s
 Before enabling Ghost or Rewind, bind an exact tab or camera, purpose and session, add source filtering, require fresh consent at start and check again on each continuation. Stop immediately on loss of consent, identity, policy, connectivity or binding. The tested session-consent helper checks only that prerequisite. Echo must independently verify allowed roots, resource identities and a complete immutable preview, acquire scoped read/write grants and bind every item before approval. Revalidate before each effect. Use a separate journal and independent verification for actual outcomes. Never treat audit or a provider response as evidence of execution.
 
 ## Phase 03A · Local model permission matrix
-The registry now has 26 actions. All four additions are subject to the same mandatory protections, editable availability and current session checks.
+The registry reached 26 actions in Phase 03A. All four additions are subject to the same mandatory protections, editable availability and current session checks.
 
 | Action | Permission | Eligible roles |
 |---|---|---|
@@ -109,3 +109,9 @@ The backend uses trusted configuration for the two approved local models and che
 
 ## Phase 03B.1 · Evaluation
 The [run API](API_CONTRACTS.md) reuses core.benchmark and core.generate for each advance. Inventory additionally requires core.models and result reads require core.diagnostics. The CLI uses disposable administrator sessions and baseline rules. A denial leaves the cursor unchanged. Synthetic permission questions use an independent fictional policy and cannot approve or execute anything.
+
+## Synthetic recovery policy
+
+Phase 03B.4A adds the 27th rule, core.recovery version 1. Its account scope requires governance.own and operator or administrator membership. Existing policies, grants and storage remain unchanged. The new key uses normal append-only policy overrides. Authentication and entry decisions are audited without state data. The per-candidate decision uses the same policy snapshot with count equal to the number of proposed actions, minimum one. A denied candidate cannot win by cost or semantic correctness.
+
+The preview_adapter flag adds a stricter hypothetical check for rewind.analyze, ghost.guide or echo.batch by domain. No adapter consent or approval is asserted. This may withhold a recommendation and cannot grant adapter rights. The baseline scope only permits synthetic simulation. No real resource is selected and no permission receipt is issued.

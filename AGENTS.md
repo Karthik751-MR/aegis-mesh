@@ -50,3 +50,6 @@ Read docs/AEGIS_BENCHMARK.md and docs/BENCHMARK_METHODOLOGY.md. Preserve v1 byte
 
 ## Phase 03B.2B comparative evaluation
 Read docs/MODEL_COMPARISON.md and docs/LANGUAGE_MODEL_EVALUATION.md. Preserve the pinned two-model registry and the 0.5B default. Keep downloads manual, model switching explicit and service control local to the managed runtime. Never evict an unrelated runner. Preserve the E1/F1 development pairing, prompt 1.1, evaluator 1.1 and private checkpoints. Run make benchmark-audit and make test-benchmark offline from inference. Real benchmark-model-smoke and benchmark-model require separate authorization. Only reviewed sanitized development summaries belong in Git.
+
+## Phase 03B.4A verification
+Keep deterministic comparison, bounded search and simulation in Core. Read docs/STATE_REPRESENTATION.md, docs/SEMANTIC_VERIFICATION.md and docs/RECOVERY_ALGORITHMS.md before editing transitions. Keep production planning independent of benchmark answers and evaluator code. Require live policy checks for API calls. Never interpret predicted state as external success. Run make test-recovery with disposable PostgreSQL. Use make benchmark-hybrid only for explicit private F1 replay and keep raw records ignored.

@@ -134,3 +134,11 @@ Review the [paired results](docs/BENCHMARK_EXPERIMENTS.md), [failure audit](docs
 ## Phase 03B.2B · Local language model comparison
 
 Model Management supports the pinned 0.5B default and opt-in 7B candidate. See [installation and resource controls](docs/AI_RUNTIME.md), [E versus F](docs/MODEL_COMPARISON.md) and [suitability](docs/LANGUAGE_MODEL_EVALUATION.md). The dashboard shows local checkpoints. A fresh clone includes sanitized comparisons only. No startup download or background generation.
+
+## Phase 03B.4A · Synthetic recovery
+
+Run `make recovery-demo` for an offline board proposal, simulated failure and verified alternative. Run `make test-verification` for CPU checks including the independent permutation oracle. `make test-recovery` includes isolated PostgreSQL API tests. The [five authenticated endpoints](docs/API_CONTRACTS.md#synthetic-recovery) accept only synthetic states. They cannot execute a plan.
+
+[State representation](docs/STATE_REPRESENTATION.md) · [Semantic checks](docs/SEMANTIC_VERIFICATION.md) · [Algorithms and limits](docs/RECOVERY_ALGORITHMS.md) · [Experiment G](docs/HYBRID_EVALUATION.md)
+
+With the private F1 development checkpoint, `make benchmark-hybrid` replays existing outputs and `make benchmark-hybrid-report` prints the aggregate. Core verified or corrected 15/15 boards with 15/90 coverage. No new inference is needed.

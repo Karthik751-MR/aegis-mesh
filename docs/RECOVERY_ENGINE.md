@@ -1,4 +1,10 @@
 # Shared recovery model
+
+## Implemented subset in Phase 03B.4A
+
+Core now compares [typed synthetic milestones](STATE_REPRESENTATION.md), [replays proposals](SEMANTIC_VERIFICATION.md) and [plans bounded corrections](RECOVERY_ALGORITHMS.md). Current defaults use unit action cost, a 4,096-state BFS ceiling and 200 ms search budget. The broader lifecycle, cost example and external effects below remain future design.
+
+## Future Phase 4 design
 Design contract for Phase 4. A task contains ID, skill revision, environment, initial snapshot I, expected predicates E at the current milestone, latest observation O, goal predicates G, invariant constraints, policy revision, checkpoints and ordered history. E follows confirmed dependencies and may admit several legal next steps. G is the final outcome. Never reset I during replanning.
 
 A snapshot is a revision, timestamp and map from (object ID, attribute) to typed value, source, confidence in [0,1] and evidence ID. Missing evidence means unknown. Explicit confirmed absence is a value. Confidence is a source-specific score until calibrated. Reject stale or contradictory evidence and request a new observation before acting on affected facts.

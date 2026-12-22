@@ -79,3 +79,18 @@ flowchart LR
 ```
 
 HTTPX consumes NDJSON internally and closes streams on cancellation. No browser raw proxy or model management endpoint exists. The other three modules have no model access path. See [runtime operations](AI_RUNTIME.md).
+
+## Deterministic verification inside Core
+
+The recovery package is an internal Core library. The four functional modules remain unchanged. Authenticated requests resolve account scope and live policies in a short transaction before bounded worker simulation. No job, skill revision or execution record is created. The [synthetic projections](STATE_REPRESENTATION.md) separate future adapter evidence from Core predicates. A development-only script translates frozen model proposals to the same typed API used by the planner. Dependency direction prevents the production engine from using the benchmark oracle.
+
+```mermaid
+flowchart LR
+  HTTP[Authenticated preview] --> Core[Core verification]
+  G[Offline F replay] --> Core
+  Core --> Policy[Core policy evaluator]
+  Core --> Sim[Core simulated transitions]
+  Core --> Report[Evidence and recommendation]
+  Report --> G
+  G --> Oracle[Independent research scoring]
+```

@@ -41,3 +41,7 @@ Concurrency limits are per worker. Local services and the OS account remain trus
 ## Phase 03B.2B
 
 Only two pinned text models on one provider were tested. The larger model passed all format checks but failed every permission task and nine boards. Its six ambiguity responses were all abstentions. The [paired estimates](MODEL_COMPARISON.md) are development-only and sensitive to repeated templates, fixed execution order and different cold starts. CPU-only 7B performance, forced offload, other drivers, Windows and mid-generation host outage recovery remain unmeasured. GPU telemetry samples the whole host. Model availability can change after a check. The single managed runner relies on idle expiry and trusted local administration. No automatic promotion, routing or execution.
+
+## Phase 03B.4A
+
+Verification is conditional on synthetic evidence. No perception, resource binding, real checkpoint validation, execution, automatic reconciliation, generalized planning or outcome monitoring exists. The schema supports one target vacancy, discrete orientations, immutable completed prefixes and independent operations. Schedule repair has no minimum-edit guarantee. Search memory is budgeted by state count and conservative per-state reservation. Weighted costs compare represented candidates only. HTTP worker limits apply per process. The offline replay needs the private F checkpoint. Results cover only 15 development boards and cannot establish reliable interpretation, permission understanding or real-world recovery.

@@ -129,3 +129,32 @@ GET /api/v1/ai/runs/{key} adds analysis with aligned diagnostic lists, explicit 
 ## Phase 03B.2B
 
 Inventory lists installed approved tags in default-first order, with family, digest, parameters, quantization, installed size, capabilities and loaded state. Administrator diagnostics identify the single loaded approved model or return null if unavailable or ambiguous. The generate and run contracts accept only the two pinned model identifiers. A different resident model returns 429 model_in_use on generation. No model installation or force-unload endpoint. F1 requires 7B and the isolated full development protocol. A cross-model paired export requires matching schedule, input, references, decoder mode, settings, runtime and evaluator. Selection cannot grant a permission or alter policy.
+
+## Synthetic recovery
+
+Five POST routes under /api/v1/recovery require an authenticated operator or administrator with governance.own, enabled core.recovery, exact UI Origin, X-Aegis-CSRF value 1 and application/json. The body contains state and optionally weights, limits and preview_adapter. Only simulate, verify and evaluate require and accept a proposal array. No owner, role, policy, consent, skill handle or execution field is accepted. All state is request-local.
+
+| Route | Response |
+|---|---|
+| /compare | Correct IDs and discrepancies with evidence |
+| /simulate | Original replay, no search or recommendation |
+| /verify | Original verdict with independently checked alternative and cost comparison |
+| /plan | Independently generated candidate and permitted recommendation |
+| /evaluate | Same paired analysis as verify for explicit selection |
+
+Example for /evaluate
+
+```json
+{
+  "state": {
+    "kind": "board", "task_id": "example", "state_id": "observation", "version": 1,
+    "expected": [{"id": "A"}, {"id": "B"}],
+    "observed": [{"id": "B"}, {"id": "A"}]
+  },
+  "proposal": [{"type": "ROTATE", "slot": 1, "delta": 1}]
+}
+```
+
+The original fails GOAL_NOT_REACHED. Under baseline simulation policy the deterministic recommendation is SWAP 1 2. Reports carry simulation_only, initial differences, original and deterministic checks where requested, source, recommendation, permission, search status and visited state count. Each check includes actions, effects, semantic and combined status, predicted state, remaining comparison, policy decision and cost. See [verification semantics](SEMANTIC_VERIFICATION.md) and local OpenAPI for field definitions.
+
+Requests are limited to 8,192 bytes, 32 entities, 128 actions and the [search ceilings](RECOVERY_ALGORITHMS.md). Duplicate object keys and invalid structures fail with 422. Other failures include 401 for invalid session, 403 for scope or policy, 413 for size, 415 for content type, 429 for saturated simulation slots, 499 for disconnect, 503 for unavailable storage and 504 for the two-second worker deadline. Search exhaustion within a valid request is a typed result. No retry or execution is implied.

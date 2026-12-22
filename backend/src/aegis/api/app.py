@@ -4,6 +4,7 @@ import json
 import logging
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
+from threading import BoundedSemaphore
 from typing import Annotated, Literal
 from uuid import uuid4
 
@@ -11,11 +12,13 @@ from aegis.api.accounts import COOKIE, router
 from aegis.api.experiments import router as experiments_router
 from aegis.api.governance import router as governance_router
 from aegis.api.inference import router as ai_router
+from aegis.api.recovery import router as recovery_router
 from aegis.config import Settings
 from aegis.core.auth import Attempts, Denied
 from aegis.core.db.connection import Conflict, Readiness, StoreError, connect, probe
 from aegis.core.inference import Failure, Runtime
 from aegis.core.ollama import Ollama
+from aegis.core.skills import bounded, reject, unique
 from fastapi import FastAPI, Query, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
@@ -112,6 +115,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     app.state.settings = config
     app.state.attempts = Attempts()
+    app.state.recovery_slots = BoundedSemaphore(2)
     app.state.database = config.db
     app.add_middleware(
         CORSMiddleware,
@@ -153,6 +157,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     or request.headers.get("transfer-encoding")
                 ):
                     raise Denied(413)
+                if request.url.path.startswith(PREFIX + "/recovery/"):
+                    raw = await request.body()
+                    if len(raw) > limit:
+                        raise Denied(413)
+                    try:
+                        bounded(
+                            json.loads(
+                                raw, object_pairs_hook=unique, parse_constant=reject
+                            )
+                        )
+                    except (ValueError, RecursionError) as exc:
+                        raise Denied(422) from exc
                 if request.url.path.startswith(PREFIX + "/skills"):
                     request.state.raw = await request.body()
             response = await call_next(request)
@@ -222,6 +238,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "Local inference request could not be completed.",
         )
 
+    app.include_router(
+        recovery_router,
+        prefix=PREFIX,
+        responses={
+            code: {"model": Error} for code in (401, 403, 413, 415, 422, 429, 503, 504)
+        },
+    )
     app.include_router(
         experiments_router,
         prefix=PREFIX,

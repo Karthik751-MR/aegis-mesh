@@ -82,3 +82,11 @@ OPTIMIZATION_COMMANDS = benchmark-audit benchmark-experiment-smoke benchmark-exp
 .PHONY: $(OPTIMIZATION_COMMANDS)
 $(OPTIMIZATION_COMMANDS):
 	PYTHONPATH=backend/src $(PY) -m scripts.optimize $(patsubst benchmark-%,%,$@)
+
+.PHONY: test-recovery test-verification recovery-demo benchmark-hybrid benchmark-hybrid-report
+test-verification:
+	$(PY) -m pytest -q tests/test_recovery.py
+test-recovery: test-verification
+	$(PY) -m pytest -q db_tests/test_recovery_api.py
+recovery-demo benchmark-hybrid benchmark-hybrid-report:
+	PYTHONPATH=backend/src $(PY) -m scripts.hybrid $@
