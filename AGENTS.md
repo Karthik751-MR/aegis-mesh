@@ -13,3 +13,8 @@ Fedora Linux on the developer's laptop is primary. Keep Windows portability prac
 Use pyenv local 3.12.14 and the committed .python-version. Inspect pyenv versions and the existing root .venv first. Preserve a valid environment. If absent use python -m venv .venv with the selected interpreter. Activate with source .venv/bin/activate and upgrade pip inside it. Verify python --version, which python, python -m pip --version, sys.prefix != sys.base_prefix and python -m pip check. Use .venv/bin/python explicitly across shells. Install only into this environment. Keep requirements.lock resolved and .venv ignored.
 
 Use pnpm exclusively under frontend and retain pnpm-lock.yaml. Run make check before sign-off. Do not push without authorization.
+
+## Hardware diagnostics
+Start with `make doctor` in the normal sandbox. Distinguish developer reports, sandbox readings, approved host readings and synthetic tests. Hidden nodes cannot establish hardware absence. When isolated, use Codex shell approval (`sandbox_permissions=require_escalated`) separately for each necessary read-only command listed in the README. Explain the device and purpose in the justification. Respect refusals and use the manual Fedora fallback. Never bypass isolation or change permissions, ownership, drivers or SELinux.
+
+Keep hardware probes out of automatic checks and app startup. Camera metadata queries do not grant capture consent. Only run `make test-camera` with explicit authorization for that invocation and device, plus host approval when needed. Prior consent and saved command prefixes never authorize another capture. Discard all frames immediately without display, storage or transmission.

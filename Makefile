@@ -30,3 +30,10 @@ build:
 	cd frontend && pnpm build
 check: test lint typecheck build e2e
 	$(PY) -m pip check
+
+.PHONY: doctor test-gpu test-camera test-hardware
+doctor test-gpu test-hardware:
+	$(PY) scripts/hardware.py $@
+
+test-camera:
+	$(PY) scripts/hardware.py test-camera

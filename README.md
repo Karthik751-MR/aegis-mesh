@@ -38,3 +38,28 @@ Setup creates the root .venv if missing, verifies isolation and patch version, u
 | make check | All checks above plus pip check |
 
 Browser checks default to installed Chrome. Alternatively install the Playwright Chromium browser with `cd frontend && pnpm exec playwright install chromium` and run `PLAYWRIGHT_CHANNEL=chromium make check` from the root. Keep test ports free. Screenshots go to frontend/test-results. Expected proxy failures during deliberate interruption are followed by a verified reconnect. Production hosting is outside Phase 1.
+
+## Optional Fedora diagnostics
+Run from the repository root with the existing Python 3.12.14 environment. Hardware probes are separate from `make check` and the application.
+
+| Command | Evidence |
+|---|---|
+| `make doctor` | OS, CPU, RAM, workspace disk, interpreter, virtual environment, tools, GPU query and camera metadata. Informational even on CPU-only systems |
+| `make test-gpu` | NVIDIA driver communication and reported total, used and free VRAM. CUDA computation remains unverified |
+| `make test-hardware` | GPU query plus video enumeration and discrete resolutions for /dev/video0. Never starts a stream |
+| `make test-camera` | **Activates /dev/video0** after metadata checks. Run only with explicit consent for this invocation. Discards three frames immediately and reports the active resolution |
+
+The three test targets exit nonzero when their requested checks cannot be confirmed. Each external command has an eight-second timeout. No frames are saved, displayed or transmitted. Free memory varies. Missing tools and isolated devices are separate outcomes.
+
+If Codex cannot see device nodes, request approval per command as described in [AGENTS.md](AGENTS.md). As a fallback run these read-only checks individually in a normal Fedora terminal and share only relevant readings. The first command may list processes.
+
+```sh
+nvidia-smi
+nvidia-smi --query-gpu=name,driver_version,memory.total,memory.used,memory.free --format=csv
+ls -l /dev/nvidia*
+ls -l /dev/video*
+v4l2-ctl --list-devices
+v4l2-ctl -d /dev/video0 --list-formats-ext
+```
+
+These commands do not request frames. Use the separate camera target only when ready for live capture.

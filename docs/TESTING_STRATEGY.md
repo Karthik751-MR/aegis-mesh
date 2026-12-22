@@ -15,3 +15,8 @@ Run fast tests, formatting, lint, type checks and build on each applicable chang
 
 ## Phase 1 checks
 Run make check on Fedora. Pytest uses the application lifespan and a synthetic exception route. Vitest uses mocked transport and dialog APIs. Playwright starts real loopback services, checks navigation, keyboard focus, console errors and overflow across four widths, substitutes one malformed response and terminates then restarts the API. The interruption intentionally produces connection refusals. Inspect both themes and offline screenshots under frontend/test-results after execution. Use the README for browser prerequisites.
+
+## Hardware milestone
+`make check` runs synthetic hardware tests in `tests/test_hardware.py`. Fixtures cover valid and malformed NVIDIA CSV, missing utilities and devices, denied access, unsupported counters and formats, command failures, timeouts, CPU-only operation, resolution deduplication, capture gating and incomplete frame counts. No physical devices are required.
+
+For manual runs use the [Fedora commands](../README.md#optional-fedora-diagnostics). Compare sandbox and host evidence separately. Verify the reported free VRAM directly because driver reservations can affect totals. Record CUDA computation independently. Check that `make test-hardware` leaves streaming unverified. Only with fresh consent run `make test-camera` once. Require a successful exit, three V4L2 progress markers and the active width and height. Record errors or incomplete evidence without saving images or automatically retrying.

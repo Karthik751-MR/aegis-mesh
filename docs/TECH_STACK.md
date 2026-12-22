@@ -15,4 +15,7 @@ The root pyproject.toml describes Python groups. Install requirements.lock, the 
 - For Echo use pathlib plus OS-specific containment primitives, [openpyxl](https://pypi.org/project/openpyxl/) (MIT) and [pypdf](https://pypi.org/project/pypdf/) (BSD-3-Clause) for text PDFs. Avoid [PyMuPDF](https://pypi.org/project/PyMuPDF/) by default due to AGPL/commercial licensing. Defer OCR for scanned pages and Pandas for larger tables.
 - Evaluate local Ollama or another local runtime only after memory and latency probes. Review runtime, weights, datasets and each voice license separately. Defer Whisper, Piper, MediaPipe and detector weights. Avoid speech services that transmit data externally.
 
-No paid service or mandatory GPU. Borrow a webcam and reuse paper markers. Record direct and transitive notices before distribution. No project distribution license has been chosen.
+No paid service or mandatory GPU. Use the existing webcam with consent and reuse paper markers. Record direct and transitive notices before distribution. No project distribution license has been chosen.
+
+## Fedora diagnostic tooling
+`scripts/hardware.py` uses only the root Python 3.12.14 standard library, Linux procfs, filesystem statistics and optional system commands. NVIDIA's `nvidia-smi` supplies CSV driver and memory counters. Fedora's v4l-utils provides `v4l2-ctl` for enumeration, format queries and consented buffer discard. Fixed argument lists, C locale and timeouts keep probes bounded. The script is development tooling outside Core, Ghost, Rewind and Echo. No API, dependency lock, CUDA toolkit, PyTorch or model changes.
