@@ -19,7 +19,10 @@ const channel =
     : null;
 
 export class RequestError extends Error {
-  constructor(public status: number) {
+  constructor(
+    public status: number,
+    public code?: string,
+  ) {
     super("Account request failed");
   }
 }
@@ -30,7 +33,9 @@ export async function request(
   body?: unknown,
   signal?: AbortSignal,
 ) {
-  const timer = AbortSignal.timeout(8000);
+  const timer = AbortSignal.timeout(
+    path.startsWith("/ai/") && method === "POST" ? 125000 : 8000,
+  );
   const response = await fetch(config.base + path, {
     method,
     credentials: "include",
@@ -48,7 +53,14 @@ export async function request(
           ? undefined
           : JSON.stringify(body),
   });
-  if (!response.ok) throw new RequestError(response.status);
+  if (!response.ok) {
+    const error = path.startsWith("/ai/")
+      ? z
+          .object({ code: z.string() })
+          .safeParse(await response.json().catch(() => null))
+      : null;
+    throw new RequestError(response.status, error?.data?.code);
+  }
   return response.status === 204 ? null : ((await response.json()) as unknown);
 }
 
@@ -111,6 +123,7 @@ export const privatePaths = [
   "/admin",
   "/skills",
   "/governance",
+  "/models",
 ];
 export function destination(search: string) {
   const next = new URLSearchParams(search).get("next");

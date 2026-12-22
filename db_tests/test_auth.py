@@ -69,6 +69,7 @@ def test_registration(client: TestClient, cluster: Target) -> None:
     me = client.get(ROOT + "auth/me").json()
     assert me["roles"] == ["viewer"] and not me["email_verified"]
     assert me["permissions"] == [
+        "ai.view",
         "consent.manage",
         "governance.own",
         "skills.read",

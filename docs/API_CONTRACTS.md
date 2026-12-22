@@ -93,3 +93,18 @@ Prefix /api/v1/governance. All routes require the Phase 2B cookie. Send JSON wit
 | POST /simulate | action, optional count 1–1000 and condition normal, foreign, unscoped, revoked, expired, changed, approved or consented. Returns synthetic scenario, policy and verdict with executed false |
 
 Read operations can materialize expired or invalid requests. A verdict includes decision, reason, explanation and all missing requirements. Hidden resources return 404, prohibited decisions 403, stale or terminal changes and missing independent reviewers 409, invalid bodies 422 and unavailable storage 503. The API issues no executable capability. Simulated DENY is a successful evaluation. Unavailable adapters cannot execute even after consent.
+
+## Phase 03A · Local AI
+
+All routes use /api/v1/ai, the existing cookie and role checks. POST requires JSON, exact Origin and X-Aegis-CSRF. No arbitrary provider options or destinations.
+
+| Method and route | Request and response |
+|---|---|
+| GET /status | Authenticated approved inventory, version, UTC check time, configured limits, capabilities, installed sizes, digests and loaded state. Empty list if absent |
+| GET /diagnostics | Administrator. Host counters, model memory and processor placement. Null for missing measurements |
+| POST /generate | Operator or administrator. Required text. Optional model qwen2.5:0.5b, purpose synthetic and positive integer max_tokens within configured ceiling |
+| POST /benchmark | Administrator. Fixed task fact, steps, compare, json or error. Same response schema as generate. JSON task must satisfy the closed misplaced pair schema |
+
+Generation returns request_id matching X-Request-ID, provider, model, digest, inert output, reason, input_tokens, output_tokens, load_ms, generation_ms, first_token_ms, elapsed_ms and tokens_per_second. Unreported provider metrics are null. The adapter measures elapsed time through response assembly and the first nonempty chunk. The browser receives one validated JSON response. Abort the HTTP request to cancel. A detected disconnect is recorded as cancelled (499).
+
+401 and 403 protect access. Input violations return 413 or 422. Saturation returns 429. Invalid or excessive provider responses return 502. Disabled service, offline runtime, model absence, unapproved digest, insufficient memory and database failure return 503 with a safe code. Deadline expiry returns 504. No automatic generation retries. See [runtime guide](AI_RUNTIME.md).

@@ -92,7 +92,9 @@ for (const [width, height] of [
           name:
             name === "Overview"
               ? "Aegis Mesh"
-              : name === "Skill Library" || name === "Governance"
+              : name === "Skill Library" ||
+                  name === "Governance" ||
+                  name === "Model Management"
                 ? "Sign in"
                 : name,
           exact: true,

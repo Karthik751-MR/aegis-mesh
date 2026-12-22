@@ -1,0 +1,153 @@
+"""Core contracts. Outputs are display data and never executable instructions."""
+
+import asyncio
+from collections.abc import Awaitable, Callable
+from datetime import datetime
+from typing import Literal, Protocol
+from uuid import UUID
+
+from aegis.config import Settings
+from pydantic import Field, field_validator
+
+from .policy import Closed
+
+MODEL: Literal["qwen2.5:0.5b"] = "qwen2.5:0.5b"
+DIGEST = "a8b0c51577010a279d933d14c2a8ab4b268079d44c5c8830c0a93900f1827c67"
+
+
+class Failure(Exception):
+    def __init__(self, code: str, status: int = 503):
+        super().__init__(code)
+        self.code = code
+        self.status = status
+
+
+class Prompt(Closed):
+    model: Literal["qwen2.5:0.5b"] = MODEL
+    text: str = Field(min_length=1, max_length=1024, repr=False)
+    max_tokens: int | None = Field(default=None, strict=True, ge=1, le=256)
+    purpose: Literal["synthetic"] = "synthetic"
+
+    @field_validator("text")
+    @classmethod
+    def clean(cls, value: str) -> str:
+        if not value.strip() or any(
+            not c.isprintable() and c not in "\r\n\t" for c in value
+        ):
+            raise ValueError("Invalid input")
+        return value
+
+
+class Model(Closed):
+    name: str
+    digest: str
+    size_bytes: int
+    parameters: str | None = None
+    quantization: str | None = None
+    loaded: bool
+    capabilities: tuple[str, ...] = ("text", "structured_json", "provider_stream")
+
+
+class Status(Closed):
+    provider: str = "ollama"
+    version: str
+    checked_at: datetime
+    models: list[Model]
+    input_limit: int
+    output_limit: int
+    context: int
+
+
+class Hardware(Closed):
+    gpu: str | None = None
+    driver: str | None = None
+    total_mib: int | None = None
+    used_mib: int | None = None
+    free_mib: int | None = None
+    gpu_percent: int | None = None
+    ram_available_mib: int | None = None
+    cpu_percent: float | None = None
+
+
+class Diagnostics(Closed):
+    hardware: Hardware
+    residency: Literal["GPU", "CPU", "mixed", "unloaded", "unknown"]
+    model_vram_bytes: int | None = None
+    model_bytes: int | None = None
+
+
+class Answer(Closed):
+    request_id: UUID
+    provider: str = "ollama"
+    model: str = MODEL
+    digest: str = DIGEST
+    output: str = Field(repr=False)
+    reason: str | None
+    input_tokens: int | None
+    output_tokens: int | None
+    load_ms: float | None
+    generation_ms: float | None
+    first_token_ms: float | None
+    elapsed_ms: float
+    tokens_per_second: float | None
+
+
+class Provider(Protocol):
+    async def status(self) -> Status: ...
+    async def diagnostics(self) -> Diagnostics: ...
+    async def generate(
+        self, uid: UUID, prompt: Prompt, structured: bool = False
+    ) -> Answer: ...
+    async def close(self) -> None: ...
+
+
+class Pair(Closed):
+    misplaced: list[str] = Field(min_length=2, max_length=2)
+
+
+class Case(Closed):
+    task: Literal["fact", "steps", "compare", "json", "error"]
+
+
+CASES = {
+    "fact": "Which planet is called the Red Planet? Answer with only the planet name.",
+    "steps": "Extract the three actions in order, separated by commas. First open the box. Next inspect the label. Finally close the box.",
+    "compare": "Expected state: A B C D E F. Observed state: A C B D E F. Identify the misplaced components and explain the difference briefly.",
+    "json": 'Expected: A B C D. Observed: A C B D. Return JSON with key "misplaced" listing only the two swapped letters in expected order.',
+    "error": "A file lookup returns FileNotFoundError. Briefly explain a likely cause and one safe check.",
+}
+
+
+class Runtime:
+    def __init__(self, config: Settings, provider: Provider):
+        self.config = config
+        self.provider = provider
+        self.slots = asyncio.Semaphore(config.ai_max_concurrent_requests)
+
+    async def bounded[T](self, work: Callable[[], Awaitable[T]], seconds: float) -> T:
+        if not self.config.ai_enabled:
+            raise Failure("ai_disabled")
+        try:
+            async with asyncio.timeout(seconds):
+                return await work()
+        except TimeoutError:
+            raise Failure("provider_timeout", 504) from None
+
+    async def generate(
+        self, uid: UUID, prompt: Prompt, structured: bool = False
+    ) -> Answer:
+        c = self.config
+        if (
+            len(prompt.text) > c.ai_max_input_length
+            or (prompt.max_tokens or 0) > c.ai_max_output_tokens
+            or len(prompt.text.encode()) + c.ai_max_output_tokens + 128
+            > c.ai_context_length
+        ):
+            raise Failure("inference_limit", 422)
+        if self.slots.locked():
+            raise Failure("inference_busy", 429)
+        async with self.slots:
+            return await self.bounded(
+                lambda: self.provider.generate(uid, prompt, structured),
+                c.ai_request_timeout,
+            )

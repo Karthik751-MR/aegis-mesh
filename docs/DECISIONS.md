@@ -34,3 +34,9 @@ Accepted for planning on 2026-12-22. Revisit through a dated entry with evidence
 - 21. Use a single request row for assignment and decision, a separate owner choice and append-only events. Serialize transitions with PostgreSQL locks. Re-evaluate at use and on inspection without resubmission.
 - 22. Use an inert, private draft review receipt for real independent review. The reviewer sees identifiers only. Device proposals can record explicit choices while adapters remain unavailable.
 - 23. Run simulations through the same evaluator with synthetic viewer facts. Keep consumption internal and never infer execution from a verdict.
+
+## Phase 03A · 2026-12-22
+- 24. Use a private transient user service on loopback 11435 with an isolated model store, cloud disabled and a pinned tag and digest. Preserve standard-port installations.
+- 25. Promote the locked HTTPX client to runtime use. Bound the whole generation, consume streaming data internally and return a validated response. An initial cold timeout motivated a 90-second ceiling.
+- 26. Seed explicit permissions in revision 0004. Record metadata-only authorization and outcome separately to release SQL locks before local compute.
+- 27. Run real smoke and benchmark requests through isolated authenticated FastAPI with synthetic accounts. Measure task correctness independently from schema validity and HTTP success.

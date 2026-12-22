@@ -61,3 +61,21 @@ React uses account.ts for identity state, response validation, safe redirects an
 The [governance contract](GOVERNANCE.md) connects api/governance.py to core/governance.py and the pure registry in core/policy.py. The HTTP layer reuses the account principal, function-scoped transaction, CSRF middleware and safe error handler. Existing skill endpoints use Core decisions before returning or saving owner-filtered content. Denied governance decisions can commit their own audit and terminal state changes. Ordinary storage failures roll back. Future modules must keep proposal, permission, consumption and verification separate.
 
 React mounts Governance.tsx only after identity validation. governance.ts validates live data with Zod and scopes cached responses by account. The simulator only posts fictional facts. The authenticated views use separate request, consent, policy and event routes.
+
+## Phase 03A · Local inference
+Core owns the typed Provider interface, Runtime resource limits, Ollama adapter and optional hardware sampler. Only the composition root constructs a client. Connection pools open lazily and close with FastAPI. Synthetic prompts reach api/inference.py after Origin and CSRF checks. The worker-thread dependency authenticates the cookie and commits the policy decision before asynchronous HTTP. No database transaction remains open while waiting for the provider. Completion, cancellation or failure is audited in a short separate transaction.
+
+```mermaid
+flowchart LR
+  UI[Model Management] --> API[Authenticated FastAPI]
+  API --> G[Core session and policy check]
+  G --> DB[(PostgreSQL)]
+  G --> R[Core resource limits]
+  R --> P[Provider contract]
+  P --> O[Loopback Ollama]
+  O --> V[Validate bounded response]
+  V --> DB
+  V --> UI
+```
+
+HTTPX consumes NDJSON internally and closes streams on cancellation. No browser raw proxy or model management endpoint exists. The other three modules have no model access path. See [runtime operations](AI_RUNTIME.md).

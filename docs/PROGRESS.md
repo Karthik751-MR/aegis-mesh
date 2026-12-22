@@ -47,5 +47,12 @@ Governance verification includes competing reviews and consumption, transaction 
 
 All 199 unique tests passed with no skips. The 138 previous tests gained 26 Python policy cases, 3 Vitest cases, 26 PostgreSQL cases and 6 authenticated Playwright cases. Totals are 97 Python unit/API, 17 Vitest, 66 PostgreSQL, 6 workspace Playwright and 13 authenticated Playwright. Focused reruns overlap those totals. The browser suite verified the four decision outcomes, private access rejection, approval with audit, consent revocation, revision invalidation, administrator policy changes and keyboard interaction at 1440, 768 and 360 px. Ruff, formatting, ESLint, strict mypy, TypeScript, production build and pip check passed. The existing Starlette HTTPX warning remains.
 
+## Phase 03A · 2026-12-22 · Complete
+Core adds governed loopback inference with an asynchronous provider contract, a digest-pinned Ollama adapter, metadata-only governance events, four AI permissions and 26 total registered actions. Alembic 0004 adds seven role mappings only. The managed database passed db-check at 0004. The live development proxy returned ready and rejected unauthenticated AI access. No development accounts were added.
+
+The user-local Ollama 0.40.25 archive and single qwen2.5:0.5b model were checksum verified. A first 45-second request timed out. After tuning the bounded deadline, a separate cold smoke returned Mars in 2.39 seconds. The [ten trials](AI_BENCHMARKS.md) completed with 100% GPU residency reported, peak 650 MiB VRAM used system-wide, 90% peak GPU utilization, 93.48 ms median warm API latency and 3/10 task checks passing. This is infrastructure evidence only. See [runtime setup](AI_RUNTIME.md).
+
+All 267 routine tests passed without skips. The previous 199 gained 47 provider and resource cases, 11 PostgreSQL integration cases, 8 UI tests and 2 Playwright tests. Totals are 144 Python unit/API, 25 Vitest, 77 PostgreSQL, 6 workspace Playwright and 15 authenticated Playwright. Focused reruns overlap. Two additional live browser executions verified the actual model interface and denial paths, with a simulated outage response. A separate real stop, offline check and restart passed. No webcam or screen capture. Ruff, formatting, ESLint, strict Python and TypeScript checks, production build, pip check and all requested make gates passed. Existing Starlette HTTPX and environment warnings remain.
+
 ## Next milestone
-Phase 2C closes the Phase 2 gate. Phase 3 has not started and requires a separate instruction.
+Phase 03B has not started. Its scope requires separate instruction.

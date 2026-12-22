@@ -9,9 +9,12 @@ from uuid import uuid4
 
 from aegis.api.accounts import COOKIE, router
 from aegis.api.governance import router as governance_router
+from aegis.api.inference import router as ai_router
 from aegis.config import Settings
 from aegis.core.auth import Attempts, Denied
 from aegis.core.db.connection import Conflict, Readiness, StoreError, connect, probe
+from aegis.core.inference import Failure, Runtime
+from aegis.core.ollama import Ollama
 from fastapi import FastAPI, Query, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
@@ -82,11 +85,13 @@ def failure(request: Request, status: int, code: str, message: str) -> JSONRespo
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     db = app.state.database
     app.state.engine = connect(db) if db else None
+    app.state.ai = Runtime(app.state.settings, Ollama(app.state.settings))
     app.state.ready = True
     try:
         yield
     finally:
         app.state.ready = False
+        await app.state.ai.provider.close()
         if app.state.engine is not None:
             app.state.engine.dispose()
 
@@ -207,6 +212,22 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             return failure(request, 409, "conflict", "Request could not be completed.")
         return failure(request, 503, "unavailable", "Service unavailable.")
 
+    @app.exception_handler(Failure)
+    async def inference_failure(request: Request, exc: Failure) -> Response:
+        return failure(
+            request,
+            exc.status,
+            exc.code,
+            "Local inference request could not be completed.",
+        )
+
+    app.include_router(
+        ai_router,
+        prefix=PREFIX,
+        responses={
+            code: {"model": Error} for code in (401, 403, 413, 415, 429, 502, 503, 504)
+        },
+    )
     app.include_router(
         governance_router,
         prefix=PREFIX,

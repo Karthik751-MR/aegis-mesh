@@ -1,3 +1,4 @@
+import { Models } from "./Models";
 import { Governance } from "./Governance";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
@@ -544,7 +545,9 @@ export function Accounts({ identity }: { identity: Identity }) {
         }
       />
     );
-  return pathname === "/governance" ? (
+  return pathname === "/models" ? (
+    <Models key={identity.user.id} user={identity.user} />
+  ) : pathname === "/governance" ? (
     <Governance key={identity.user.id} user={identity.user} />
   ) : (
     <Private key={identity.user.id} identity={identity} user={identity.user} />

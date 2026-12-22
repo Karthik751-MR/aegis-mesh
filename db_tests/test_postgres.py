@@ -10,7 +10,7 @@ from uuid import UUID, uuid4
 import pytest
 from aegis.api.app import create_app
 from aegis.config import Settings
-from aegis.core import auth
+from aegis.core import auth, governance
 from aegis.core.db.connection import (
     HEAD,
     Conflict,
@@ -65,7 +65,7 @@ def test_schema_history_and_preservation(runtime: Engine, cluster: Target) -> No
         assert (
             conn.scalar(text("SELECT version_num FROM alembic_version"))
             == HEAD
-            == "0003"
+            == "0004"
         )
     with transaction(runtime) as s:
         assert s.get(User, uid)
@@ -110,8 +110,22 @@ def test_disposable_downgrade(tmp_path: Path) -> None:
                 auth.register(db_session, registration)
             with transaction(owner) as db_session:
                 token = auth.login(db_session, registration, settings, "")
+            with owner.begin() as conn:
+                cfg = migrations()
+                cfg.attributes["connection"] = conn
+                command.upgrade(cfg, "0003")
+            with transaction(owner) as db_session:
+                actor = auth.authenticate(db_session, token, settings, False)
+                request_id = governance.open_request(
+                    db_session, actor, governance.Proposal(action="ghost.observe")
+                ).id
             upgrade(owner)
             with transaction(owner) as db_session:
+                actor = auth.authenticate(db_session, token, settings, False)
+                assert "ai.view" in actor.permissions
+                assert (
+                    governance.locked(db_session, actor, request_id).state == "PENDING"
+                )
                 assert (
                     auth.authenticate(db_session, token, settings, False).user.email
                     == registration.email

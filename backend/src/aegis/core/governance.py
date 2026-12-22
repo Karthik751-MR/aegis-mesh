@@ -125,6 +125,7 @@ def audit(
     reason: str,
     version: int,
     request: Ticket | None = None,
+    correlation: UUID | None = None,
 ) -> None:
     db.add(
         GovernanceEvent(
@@ -136,7 +137,7 @@ def audit(
             decision=decision,
             reason=reason,
             policy_version=version,
-            correlation_id=request.id if request else uuid4(),
+            correlation_id=request.id if request else correlation or uuid4(),
         )
     )
 
@@ -183,7 +184,8 @@ def check(
     owned: bool = True,
     verified: bool = False,
     record: bool = True,
-) -> None:
+    correlation: UUID | None = None,
+) -> int:
     current = policy(db, action)
     verdict = evaluate(
         Facts(
@@ -210,7 +212,9 @@ def check(
             verdict.decision,
             verdict.reason,
             version,
+            correlation=correlation,
         )
+    return version
 
 
 def revise_policy(

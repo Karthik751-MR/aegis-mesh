@@ -413,3 +413,149 @@ test("administrator publishes a versioned resource limit", async ({ page }) => {
   await page.getByLabel("Affected resources").fill("12");
   await expect(page.locator(".gov-status")).toHaveText("REQUIRE APPROVAL");
 });
+
+const liveAI = process.env.AEGIS_TEST_LIVE_AI === "1";
+const providerMode = liveAI ? "live Ollama" : "intercepted provider";
+test(
+  "model management verification and reconnection · " + providerMode,
+  async ({ page }) => {
+    test.setTimeout(160000);
+    await signin(page, admin());
+    const api = "/api/v1/ai/";
+    let offline = false;
+    const mock = {
+      provider: "ollama",
+      version: "0.1.0",
+      checked_at: new Date().toISOString(),
+      input_limit: 512,
+      output_limit: 96,
+      context: 2048,
+      models: [
+        {
+          name: "qwen2.5:0.5b",
+          digest: "a".repeat(64),
+          size_bytes: 397821319,
+          loaded: false,
+          parameters: "494.03M",
+          quantization: "Q4_K_M",
+          capabilities: ["text"],
+        },
+      ],
+    };
+    await page.route("**/api/v1/ai/status", (route) =>
+      offline
+        ? route.fulfill({ status: 503, json: { code: "runtime_offline" } })
+        : liveAI
+          ? route.continue()
+          : route.fulfill({ json: mock }),
+    );
+    if (!liveAI) {
+      await page.route("**/api/v1/ai/diagnostics", (route) =>
+        route.fulfill({
+          json: {
+            residency: "unloaded",
+            model_vram_bytes: null,
+            hardware: {
+              gpu: null,
+              driver: null,
+              total_mib: null,
+              used_mib: null,
+              free_mib: null,
+              gpu_percent: null,
+              cpu_percent: null,
+              ram_available_mib: null,
+            },
+          },
+        }),
+      );
+      await page.route("**/api/v1/ai/generate", (route) =>
+        route.fulfill({
+          json: {
+            request_id: randomUUID(),
+            output: "Mars",
+            elapsed_ms: 12,
+            tokens_per_second: 30,
+            input_tokens: 20,
+            output_tokens: 3,
+            reason: "stop",
+            first_token_ms: 10,
+            load_ms: 1,
+            generation_ms: 1,
+          },
+        }),
+      );
+    }
+    await page.goto("/models");
+    await expect(page.getByText("Connected", { exact: true })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "qwen2.5:0.5b" }),
+    ).toBeVisible();
+    await expect(page.getByText(/397.82 MB/)).toBeVisible();
+    if (liveAI) await expect(page.getByText(/a8b0c5157701/)).toBeVisible();
+    await button(page, "Run inference").click();
+    await expect(page.getByText("Mars", { exact: true })).toBeVisible({
+      timeout: 100000,
+    });
+    await expect(page.getByText(/tokens\/s/)).toBeVisible();
+    for (const width of [1440, 768, 360]) {
+      await page.setViewportSize({ width, height: 900 });
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      ).toBe(true);
+    }
+    offline = true;
+    await button(page, "Check now").click();
+    await expect(page.getByText(/Runtime offline/)).toBeVisible();
+    expect((await page.request.get("/api/v1/skills")).status()).toBe(200);
+    offline = false;
+    await button(page, "Check now").click();
+    await expect(button(page, "Run inference")).toBeVisible();
+    expect(
+      (
+        await page.request.post(api + "generate", {
+          headers,
+          data: { text: "x".repeat(513) },
+        })
+      ).status(),
+    ).toBe(422);
+  },
+);
+test("model management denies viewers and enforces disabled inference", async ({
+  page,
+}) => {
+  const user = person();
+  await signup(page, user);
+  await signin(page, user);
+  expect((await page.request.get("/api/v1/ai/diagnostics")).status()).toBe(403);
+  expect(
+    (
+      await page.request.post("/api/v1/ai/generate", {
+        headers,
+        data: { text: "Synthetic" },
+      })
+    ).status(),
+  ).toBe(403);
+  await logout(page);
+  const reviewer = admin();
+  await signin(page, reviewer);
+  const edit = await page.request.patch(gov + "policies/core.generate", {
+    headers,
+    data: {
+      expected_version: 1,
+      password: reviewer.password,
+      enabled: false,
+      max_count: 1,
+    },
+  });
+  expect(edit.status()).toBe(200);
+  expect(
+    (
+      await page.request.post("/api/v1/ai/generate", {
+        headers,
+        data: { text: "Synthetic" },
+      })
+    ).status(),
+  ).toBe(403);
+});

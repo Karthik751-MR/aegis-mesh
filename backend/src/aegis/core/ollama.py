@@ -1,0 +1,289 @@
+"""Bounded loopback Ollama adapter. No redirects, downloads, proxy or retries."""
+
+import asyncio
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from datetime import UTC, datetime
+from time import perf_counter
+from uuid import UUID
+
+import httpx
+from aegis.config import Settings
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
+
+from .inference import (
+    DIGEST,
+    MODEL,
+    Answer,
+    Diagnostics,
+    Failure,
+    Model,
+    Pair,
+    Prompt,
+    Status,
+)
+from .telemetry import sample
+
+
+class Wire(BaseModel):
+    model_config = ConfigDict(strict=True, hide_input_in_errors=True)
+
+
+class Version(Wire):
+    version: str = Field(pattern=r"^\d+\.\d+\.\d+([-.][\w.-]+)?$", max_length=48)
+
+
+class Details(Wire):
+    parameter_size: str | None = Field(default=None, max_length=32)
+    quantization_level: str | None = Field(default=None, max_length=32)
+
+
+class Entry(Wire):
+    name: str
+    digest: str
+    size: int = Field(ge=0)
+    details: Details = Field(default_factory=Details)
+    size_vram: int | None = Field(default=None, ge=0)
+    remote_model: str | None = None
+    remote_host: str | None = None
+
+
+class Inventory(Wire):
+    models: list[Entry]
+
+
+class Chunk(Wire):
+    model: str
+    response: str
+    done: bool
+    done_reason: str | None = Field(default=None, pattern="^(stop|length|load|unload)$")
+    eval_count: int | None = Field(default=None, ge=0)
+    prompt_eval_count: int | None = Field(default=None, ge=0)
+    load_duration: int | None = Field(default=None, ge=0)
+    eval_duration: int | None = Field(default=None, ge=0)
+
+
+def ms(value: int | None) -> float | None:
+    return value / 1e6 if value is not None else None
+
+
+def runtime_error(payload: bytes) -> Failure:
+    lower = payload.lower()
+    if any(
+        word in lower
+        for word in (
+            b"out of memory",
+            b"requires more",
+            b"insufficient memory",
+            b"unable to allocate",
+        )
+    ):
+        return Failure("insufficient_memory")
+    if b"not found" in lower:
+        return Failure("model_missing")
+    return Failure("model_load_failed")
+
+
+class Ollama:
+    def __init__(
+        self, config: Settings, transport: httpx.AsyncBaseTransport | None = None
+    ):
+        self.config = config
+        self.client = httpx.AsyncClient(
+            base_url=config.ai_base_url,
+            trust_env=False,
+            follow_redirects=False,
+            transport=transport,
+            timeout=httpx.Timeout(
+                config.ai_request_timeout, connect=config.ai_connect_timeout
+            ),
+            limits=httpx.Limits(max_connections=4),
+            headers={"Accept-Encoding": "identity"},
+        )
+
+    async def close(self) -> None:
+        await self.client.aclose()
+
+    @asynccontextmanager
+    async def response(
+        self, path: str, body: dict[str, object] | None = None
+    ) -> AsyncIterator[httpx.Response]:
+        if not self.config.ai_enabled:
+            raise Failure("ai_disabled")
+        try:
+            async with self.client.stream(
+                "POST" if body else "GET", path, json=body
+            ) as r:
+                if r.headers.get("content-encoding", "identity") != "identity":
+                    raise Failure("invalid_response", 502)
+                if r.status_code != 200:
+                    if body and r.status_code >= 400:
+                        raise runtime_error(await self.read(r, 8192))
+                    raise Failure("provider_error", 502)
+                yield r
+        except httpx.TimeoutException:
+            raise Failure("provider_timeout", 504) from None
+        except httpx.HTTPError:
+            raise Failure("runtime_offline") from None
+        except (ValueError, OverflowError, RecursionError):
+            raise Failure("invalid_response", 502) from None
+
+    async def read(self, r: httpx.Response, limit: int) -> bytes:
+        data = bytearray()
+        async for part in r.aiter_bytes():
+            data.extend(part)
+            if len(data) > limit:
+                raise Failure("invalid_response", 502)
+        return bytes(data)
+
+    async def entry(self, path: str) -> Entry | None:
+        async with self.response(path) as r:
+            entries = Inventory.model_validate_json(await self.read(r, 1048576)).models
+        matches = [e for e in entries if e.name == MODEL]
+        if not matches:
+            return None
+        item = matches[0]
+        if (
+            len(matches) != 1
+            or item.digest != DIGEST
+            or item.remote_host
+            or item.remote_model
+        ):
+            raise Failure("model_unapproved")
+        return item
+
+    async def status(self) -> Status:
+        async with self.response("/api/version") as r:
+            version = Version.model_validate_json(await self.read(r, 1024)).version
+        item = await self.entry("/api/tags")
+        models = []
+        if item:
+            loaded = await self.entry("/api/ps")
+            models.append(
+                Model(
+                    name=item.name,
+                    digest=item.digest,
+                    size_bytes=item.size,
+                    parameters=item.details.parameter_size,
+                    quantization=item.details.quantization_level,
+                    loaded=loaded is not None,
+                )
+            )
+        return Status(
+            version=version,
+            checked_at=datetime.now(UTC),
+            models=models,
+            input_limit=self.config.ai_max_input_length,
+            output_limit=self.config.ai_max_output_tokens,
+            context=self.config.ai_context_length,
+        )
+
+    async def diagnostics(self) -> Diagnostics:
+        item = await self.entry("/api/ps")
+        hw = await asyncio.to_thread(sample)
+        if not item:
+            return Diagnostics(hardware=hw, residency="unloaded")
+        gpu = item.size_vram
+        return Diagnostics(
+            hardware=hw,
+            model_vram_bytes=gpu,
+            model_bytes=item.size,
+            residency="unknown"
+            if gpu is None or not item.size or gpu > item.size
+            else "CPU"
+            if gpu == 0
+            else "GPU"
+            if gpu == item.size
+            else "mixed",
+        )
+
+    async def chunks(self, r: httpx.Response) -> AsyncIterator[Chunk]:
+        pending = b""
+        total = 0
+        async for part in r.aiter_bytes():
+            total += len(part)
+            if total > 262144:
+                raise Failure("output_limit", 502)
+            lines = (pending + part).split(b"\n")
+            pending = lines.pop()
+            for line in lines:
+                if line.strip():
+                    yield self.parse(line)
+        if pending.strip():
+            yield self.parse(pending)
+
+    def parse(self, line: bytes) -> Chunk:
+        try:
+            chunk = Chunk.model_validate_json(line)
+        except ValidationError:
+            if b'"error"' in line:
+                raise runtime_error(line) from None
+            raise
+        if chunk.model != MODEL:
+            raise Failure("invalid_response", 502)
+        return chunk
+
+    async def generate(
+        self, uid: UUID, prompt: Prompt, structured: bool = False
+    ) -> Answer:
+        started = perf_counter()
+        if not await self.entry("/api/tags"):
+            raise Failure("model_missing")
+        c = self.config
+        limit = prompt.max_tokens or c.ai_max_output_tokens
+        body: dict[str, object] = {
+            "model": c.ai_default_model,
+            "prompt": prompt.text,
+            "stream": True,
+            "keep_alive": c.ai_model_keep_alive,
+            "options": {
+                "num_ctx": c.ai_context_length,
+                "num_predict": limit,
+                "temperature": 0,
+                "seed": 42,
+            },
+        }
+        if structured:
+            body["format"] = Pair.model_json_schema()
+        first = None
+        output = ""
+        last = None
+        count = 0
+        async with self.response("/api/generate", body) as r:
+            async for chunk in self.chunks(r):
+                if last is not None:
+                    raise Failure("invalid_response", 502)
+                if chunk.response:
+                    if first is None:
+                        first = (perf_counter() - started) * 1000
+                    output += chunk.response
+                    count += 1
+                if (
+                    count > limit
+                    or len(output) > 8192
+                    or (chunk.eval_count or 0) > limit
+                ):
+                    raise Failure("output_limit", 502)
+                if chunk.done:
+                    last = chunk
+        if last is None or not output.strip():
+            raise Failure("invalid_response", 502)
+        if structured:
+            try:
+                Pair.model_validate_json(output)
+            except ValidationError:
+                raise Failure("invalid_structured_output", 502) from None
+        return Answer(
+            request_id=uid,
+            output=output,
+            reason=last.done_reason,
+            input_tokens=last.prompt_eval_count,
+            output_tokens=last.eval_count,
+            load_ms=ms(last.load_duration),
+            generation_ms=ms(last.eval_duration),
+            first_token_ms=first,
+            elapsed_ms=(perf_counter() - started) * 1000,
+            tokens_per_second=last.eval_count * 1e9 / last.eval_duration
+            if last.eval_duration and last.eval_count is not None
+            else None,
+        )

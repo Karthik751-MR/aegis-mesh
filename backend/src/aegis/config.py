@@ -38,6 +38,21 @@ class Settings(BaseSettings):
         env_nested_delimiter="__",
         hide_input_in_errors=True,
     )
+    ai_enabled: bool = True
+    ai_provider: Literal["ollama"] = "ollama"
+    ai_base_url: Literal["http://127.0.0.1:11435", "http://127.0.0.1:11434"] = (
+        "http://127.0.0.1:11435"
+    )
+    ai_default_model: Literal["qwen2.5:0.5b"] = "qwen2.5:0.5b"
+    ai_connect_timeout: float = Field(default=2, gt=0, le=5)
+    ai_request_timeout: float = Field(default=90, gt=0, le=120)
+    ai_max_input_length: int = Field(default=512, ge=1, le=1024)
+    ai_max_output_tokens: int = Field(default=96, ge=1, le=256)
+    ai_max_concurrent_requests: int = Field(default=1, ge=1, le=2)
+    ai_context_length: int = Field(default=2048, ge=1024, le=4096)
+    ai_model_keep_alive: int = Field(default=60, ge=0, le=300)
+    ai_local_only: bool = True
+
     ui_origin: str = Field(
         default="http://127.0.0.1:5173",
         pattern=r"^https?://(127\.0\.0\.1|localhost)(:517[34])?$",
@@ -60,6 +75,8 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def configure(self) -> Self:
+        if not self.ai_local_only:
+            raise ValueError("Local inference only")
         if self.idle_seconds > self.absolute_seconds:
             raise ValueError("Idle timeout exceeds session lifetime")
         if self.environment == "production" and not self.secure_cookie:

@@ -41,3 +41,6 @@ Run make check, make test-db and make test-auth sequentially for identity change
 
 ## Phase 2C governance
 Read docs/GOVERNANCE.md before adding capabilities. Keep the closed registry, evaluator and persistent state in Core. Resolve ownership and live permissions on the backend. Add new action IDs deliberately and migrate material rule changes. Keep simulations read-only. Never expose internal consumption over HTTP or use approval as personal consent. Limit governance refusal paths to audit and lifecycle writes. Run make test-governance with disposable Podman, plus make check, make test-db and make test-auth sequentially. Browser screenshots require explicit opt-in.
+
+## Phase 03A inference
+Read docs/AI_RUNTIME.md and docs/AI_BENCHMARKS.md. Preserve local-only inference in Core, literal loopback targets, pinned model identity, bounded execution and policy checks before provider calls. Treat output as inert text. Never store prompt or response bodies in audit or logs. No downloads during startup or routine tests. Keep runtime assets under ignored .aegis/ai. Use make test-ai for isolated tests. Keep host-only make ai-smoke, make ai-benchmark and make test-ai-live separate and label actual and simulated results. Do not stop unrelated user services.

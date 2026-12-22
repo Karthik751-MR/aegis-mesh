@@ -3,7 +3,7 @@
 
 Aegis-Mesh: An AI Control Plane for Secure Enterprise AI Governance and Multi-Model Orchestration
 
-Phase 2C provides a local shell, authenticated skill storage and [governance](docs/GOVERNANCE.md) in Aegis Core. The research question is whether one recovery engine can preserve completed work across browser guidance, board restoration and interrupted file processing. These capabilities are previews.
+Phase 03A provides optional [local inference](docs/AI_RUNTIME.md), authenticated skill storage and [governance](docs/GOVERNANCE.md) in Aegis Core. The research question is whether one recovery engine can preserve completed work across browser guidance, board restoration and interrupted file processing. These capabilities are previews.
 
 ## Reading guide
 - Start with [vision and MVP](docs/PROJECT_VISION.md), [progress](docs/PROGRESS.md), [roadmap](docs/DEVELOPMENT_ROADMAP.md) and [limitations](docs/KNOWN_LIMITATIONS.md).
@@ -115,3 +115,10 @@ Run make check, make test-db and make test-auth sequentially. Browser suites sha
 After Phase 2B, use the same environment and lockfiles. Back up any valued data, run `make db-up`, `make db-migrate` and `make db-check` for Alembic 0003, then `make dev`. Sign in and open [Governance](http://127.0.0.1:5173/governance). Start with Simulator for synthetic decisions. My requests and Consents store real records. An independent operator or administrator is needed to review a draft receipt. No browser, camera, file or model adapter is active.
 
 Read [governance](docs/GOVERNANCE.md) for examples, the policy matrix and integration requirements. Run `make test-policies` for pure decisions, `make test-governance` for decisions and disposable PostgreSQL workflows, or `make test-consent` for focused consent checks. The standard check includes policy and UI tests. Run the full database and account browser gates separately. Browser screenshot output is opt-in via AEGIS_TEST_SCREENSHOTS=1 for explicitly authorized synthetic runs.
+
+## Phase 03A · Local inference
+[Runtime setup](docs/AI_RUNTIME.md) covers the optional user-local Ollama installation and single approved verification model. [Benchmark results](docs/AI_BENCHMARKS.md) include GPU evidence, timings and incorrect answers. Existing features work with no inference service.
+
+Use the existing .venv and locked dependencies. Upgrade the managed database with make db-migrate and check it with make db-check. Restart the development API after upgrading. For a configured workstation, run make ai-doctor, make ai-start, make ai-status and make dev. A fresh installation needs an explicit model pull as described in the guide. Open [Model Management](http://127.0.0.1:5173/models) after signing in. Viewer accounts can inspect approved information. Operators and administrators may test synthetic text. Hardware diagnostics and benchmark requests require administrator permissions.
+
+Run make test-ai for isolated checks, make ai-smoke for a real request and make ai-benchmark for ten synthetic trials. The latter two require disposable rootless PostgreSQL and the local model. The optional make test-ai-live uses Chrome and real inference. Use make ai-stop to stop the project service only.

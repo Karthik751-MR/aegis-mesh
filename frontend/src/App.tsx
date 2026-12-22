@@ -100,7 +100,7 @@ const tools: Page[] = [
     id: "models",
     name: "Model Management",
     icon: Fingerprint,
-    summary: "Model discovery is not available yet",
+    summary: "Inspect local inference and approved models",
     phase: 3,
     detail:
       "Review local providers, supported capabilities and hardware requirements.",

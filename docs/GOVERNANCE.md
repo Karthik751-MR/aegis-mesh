@@ -94,3 +94,15 @@ Governance events contain random IDs, actor and owner references, correlation ID
 The simulator is read-only. Its fictional viewer, condition and count feed the same evaluator. Changed and expired scenarios describe synthetic facts. Revoked means there is no valid consent. The response always marks synthetic true and executed false. An ALLOW result is neither a grant nor evidence of completion.
 
 Before enabling Ghost or Rewind, bind an exact tab or camera, purpose and session, add source filtering, require fresh consent at start and check again on each continuation. Stop immediately on loss of consent, identity, policy, connectivity or binding. The tested session-consent helper checks only that prerequisite. Echo must independently verify allowed roots, resource identities and a complete immutable preview, acquire scoped read/write grants and bind every item before approval. Revalidate before each effect. Use a separate journal and independent verification for actual outcomes. Never treat audit or a provider response as evidence of execution.
+
+## Phase 03A · Local model permission matrix
+The registry now has 26 actions. All four additions are subject to the same mandatory protections, editable availability and current session checks.
+
+| Action | Permission | Eligible roles |
+|---|---|---|
+| core.models | ai.view | Viewer, operator, administrator |
+| core.generate | ai.generate | Operator, administrator |
+| core.diagnostics | ai.diagnostics | Administrator |
+| core.benchmark | ai.benchmark and the core.generate gate | Administrator |
+
+The backend uses trusted configuration for the sole local model and checks its digest before generation. A benchmark request cannot bypass a disabled generation policy. The local call has no tool authority and creates no further grants. External transfers stay prohibited. The current API request UUID links successful authorization and outcome events. Ordinary status polling creates no successful audit rows. See [local runtime boundaries](AI_RUNTIME.md).

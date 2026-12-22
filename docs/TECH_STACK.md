@@ -24,3 +24,6 @@ No paid service or mandatory GPU. Use the existing webcam with consent and reuse
 
 ## Phase 2B
 [Argon2-cffi](https://argon2-cffi.readthedocs.io/en/stable/api.html) 25.1.0 (MIT) and [email-validator](https://pypi.org/project/email-validator/) 2.4.0 (Unlicense) are pinned with their transitive dependencies. SQLAlchemy 2.1 supplies the PostgreSQL distinct_on expression. No token broker, external identity service or mail provider.
+
+## Phase 03A
+HTTPX 0.29.0 moves from test-only to runtime dependencies using the existing lock. The optional [Ollama release](https://github.com/ollama/ollama/releases/tag/v0.40.25) is installed outside tracked files. Its [source licence](https://github.com/ollama/ollama/blob/main/LICENSE) and bundled library notices apply separately from the Apache 2.0 Qwen model. No weights or binaries are redistributed. The Fedora lifecycle uses transient systemd user services. Hardware sampling uses Linux procfs and optional NVIDIA utilities. See [verified configuration](AI_RUNTIME.md).

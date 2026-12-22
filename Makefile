@@ -57,3 +57,15 @@ test-policies:
 	$(PY) -m pytest -q tests/test_policy.py
 test-consent:
 	$(PY) -m pytest -q db_tests/test_governance.py -k consent
+
+AI_COMMANDS = ai-doctor ai-status ai-start ai-stop ai-models ai-smoke ai-benchmark
+.PHONY: $(AI_COMMANDS) test-ai
+$(AI_COMMANDS):
+	PYTHONPATH=backend/src $(PY) -m scripts.ai $@
+test-ai:
+	$(PY) -m pytest -q tests/test_ai.py db_tests/test_ai_api.py
+	cd frontend && pnpm exec vitest run src/Models.test.tsx
+
+.PHONY: test-ai-live
+test-ai-live:
+	AEGIS_TEST_LIVE_AI=1 PYTHONPATH=backend/src $(PY) -m scripts.auth_browser

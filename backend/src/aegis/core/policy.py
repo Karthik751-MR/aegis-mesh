@@ -69,6 +69,37 @@ RULES = {
     r.action: r
     for r in (
         Rule(
+            action="core.models",
+            name="Inspect approved local models",
+            resource="model",
+            permission="ai.view",
+            available=True,
+        ),
+        Rule(
+            action="core.diagnostics",
+            name="View local hardware diagnostics",
+            resource="model",
+            permission="ai.diagnostics",
+            roles=("administrator",),
+            available=True,
+        ),
+        Rule(
+            action="core.generate",
+            name="Generate untrusted synthetic text locally",
+            resource="model",
+            permission="ai.generate",
+            roles=("operator", "administrator"),
+            available=True,
+        ),
+        Rule(
+            action="core.benchmark",
+            name="Measure a fixed local benchmark case",
+            resource="model",
+            permission="ai.benchmark",
+            roles=("administrator",),
+            available=True,
+        ),
+        Rule(
             action="core.read",
             name="Read private skills",
             resource="skill",
