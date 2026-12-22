@@ -87,6 +87,14 @@ Implemented immutable Core state projections, discrepancy evidence, restricted s
 
 [Independent BFS](RECOVERY_ALGORITHMS.md) passed 46,080 arrangements across six to eight components plus 600 randomized larger pairs. Initial focused checks caught a mistaken alternative-swap fixture and unnecessary movement of an unrelated ready step. Corrected the test sequence and prioritized the blocked step's prerequisites. All 404 unique automated tests passed with no skips (269 Python, 32 Vitest, 82 disposable PostgreSQL, 6 workspace and 15 authenticated browser). Exhaustive states are not additional test counts. Passed make check, test-db, test-auth, test-governance, test-ai, test-benchmark, test-recovery, benchmark-validate, benchmark-audit, recovery-demo, benchmark-hybrid and benchmark-hybrid-report. Focused suites overlap. The existing Starlette HTTPX deprecation warning remains.
 
+## Phase 03B.4B · Interactive Recovery Intelligence Playground · 2026-12-22
+
+Completed the [Recovery Playground](RECOVERY_PLAYGROUND.md) within Core. Three synthetic editors share versioned planning, policy checks, isolated previews, playback, interruption, timeline and presentation controls. The board adds explicit local inference and a labeled Experiment G replay. No new models, dependencies, migrations, credentials or hardware capture. See the [demonstration scripts](DEMONSTRATION_GUIDE.md).
+
+All 444 unique routine checks passed without skips. The prior 404 gained 15 Python, 13 frontend, three PostgreSQL and nine playground browser tests. Totals are 284 Python, 45 Vitest, 85 disposable PostgreSQL, six workspace, 15 account and nine playground Playwright. The separate live browser test passed twice with actual 7B generation. Both empty proposals failed the goal. Core selected one verified exchange. [Timing and scope](RESEARCH_EVALUATION.md) distinguish these observations from Experiment G.
+
+Passed make check, test-db, test-auth, test-governance, test-ai, test-benchmark, test-recovery including test-verification, test-playground, test-playground-e2e, test-playground-live, benchmark-validate, benchmark-audit and recovery-demo. Focused reruns overlap. The permutation oracle and 600 randomized arrangements passed. Chrome checked 360–1440 px, keyboard controls, reduced motion, both themes, stale responses, restricted access and offline inference fallback. Reviewed synthetic screenshots. Corrected a test selector that counted unrelated shell controls, a strict test annotation, procedure reference ordering and vacancy counts. The existing Starlette HTTPX warning remains.
+
 ## Next milestone
 
-Phase 03B.4B awaits explicit instruction. The synthetic preview API can support the future playground. Phase 03B.3 remains deferred. There is no permission for real execution or recovery assurance outside the modeled states.
+Phase 03B.3 remains deferred pending explicit instruction. The verified synthetic workspace is available for further research. No perception, physical execution or persistent semantic memory was added.

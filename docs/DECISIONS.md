@@ -59,3 +59,7 @@ Accepted for planning on 2026-12-22. Revisit through a dated entry with evidence
 ## Phase 03B.4A · Verify meaning before adding perception
 
 Prioritize deterministic checking before vision because valid JSON failed substantive F tasks. Keep a narrow immutable projection inside Core and one new account-scoped simulation rule. Reuse the existing permission, policy store and redacted audit. No schema migration or dependency change is needed. Select only replayed, permitted plans. Use cycle-equivalent swaps and unit-cost bounded BFS with explicit incomplete status. Defer generalized weighted optimization. Replay F without new inference and exclude cases without formal transition inputs. Reserve the graphical playground for 03B.4B.
+
+## Phase 03B.4B
+
+Use a private Core route and in-memory React snapshots. Plan already returns comparison, so one debounced request covers both. Preserve procedure display order across canonical backend sorting. Re-evaluate before each single simulated transition. Keep structured board inference behind both recovery and generation gates. Only this explicit analysis defaults to 7B. Keep the historical example available without a model. No new dependency, module, migration or execution permission.

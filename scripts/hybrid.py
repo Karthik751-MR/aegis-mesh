@@ -10,7 +10,8 @@ from uuid import uuid4
 
 from aegis.core.policy import OWN, RULES, Facts, Policy
 from aegis.core.recovery.engine import RECOVERY, Scope, assess
-from aegis.core.recovery.state import Action, Board, Piece, Plan, Proposal, Rotate, Swap
+from aegis.core.recovery.proposals import parse
+from aegis.core.recovery.state import Board, Piece, Plan, Proposal, Rotate, Swap
 
 
 def synthetic() -> Scope:
@@ -43,20 +44,7 @@ def proposal(
         expected=pieces(target),
         observed=pieces(observed),
     )
-    data = json.loads(output)
-    actions: list[Action] = []
-    if not isinstance(data, list):
-        raise ValueError("action array required")
-    for move in data:
-        if isinstance(move, str) and (
-            m := re.fullmatch(r"swap ([1-9][0-9]?) ([1-9][0-9]?)", move)
-        ):
-            actions.append(Swap(a=int(m[1]), b=int(m[2])))
-        elif isinstance(move, str) and (m := re.fullmatch(r"flip ([1-9][0-9]?)", move)):
-            actions.append(Rotate(slot=int(m[1]), delta=1))
-        else:
-            raise ValueError("unsupported proposal")
-    return Proposal(state=board, proposal=tuple(actions))
+    return Proposal(state=board, proposal=parse(output))
 
 
 def render(plan: Plan) -> str:

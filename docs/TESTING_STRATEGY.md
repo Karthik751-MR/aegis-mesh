@@ -45,3 +45,11 @@ For a separately authorized host run use make test-ai-live, make ai-smoke and ma
 
 ## Phase 03B.1 gates
 Run make benchmark-validate for integrity checks and make test-benchmark for deterministic grades, synthetic provider failures, real database authorization and React interactions. The routine suites only inspect public fixtures. The explicit validator checks the private split if present, without inference. Run the [development protocol](AEGIS_BENCHMARK.md) separately for actual performance evidence. No comparison or test run may implicitly advance to the final split.
+
+## Phase 03B.4B gates
+
+Use make check, make test-db, make test-auth, make test-governance, make test-ai, make test-benchmark, make test-recovery and make test-playground sequentially. The recovery gate includes test-verification. The playground gate combines parser, independent selection, disposable policy tests and Vitest delayed-response and editor checks. Focused reruns overlap the main totals.
+
+Run make test-playground-e2e on free ports 18001 and 5174 with rootless Podman and Chrome. The isolated suite covers board edits, playback, cancellation, stale transitions, search limits, historical rejection, simulated inference responses, offline recovery, schedules, batches, keyboard, reduced motion, viewport sizes and restricted access. For separately authorized capture set AEGIS_TEST_SCREENSHOTS=1 on that command. Review frontend/test-results/playground before sharing. A later browser gate may clear test-results.
+
+Use make test-playground-live separately with explicit authorization and the managed pinned model available. The live test checks that the actual answer reaches the UI and that valid actions receive independent evaluation. No particular model outcome is required. The existing make recovery-demo is the console example and make dev serves the graphical workspace.

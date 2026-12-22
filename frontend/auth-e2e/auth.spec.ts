@@ -576,3 +576,352 @@ test("model management denies viewers and enforces disabled inference", async ({
     ).status(),
   ).toBe(403);
 });
+
+if (process.env.AEGIS_TEST_PLAYGROUND === "1") {
+  const openLab = async (page: Page) => {
+    await page.setViewportSize({ width: 1440, height: 960 });
+    await signin(page, admin());
+    await page.getByRole("link", { name: "Recovery Playground" }).click();
+    await expect(page.locator(".guide")).toContainText("1 minimum action");
+  };
+  const scenario = (page: Page, name: string) =>
+    page.getByLabel("Scenario", { exact: true }).selectOption(name);
+  async function shot(page: Page, name: string) {
+    if (process.env.AEGIS_TEST_SCREENSHOTS !== "1") return;
+    await page.evaluate(() => document.fonts.ready);
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+    await page.waitForTimeout(340);
+    await page.screenshot({
+      path: "test-results/playground/" + name + ".png",
+      fullPage: true,
+      animations: "disabled",
+    });
+  }
+  if (liveAI) {
+    test("playground real proposal", async ({ page }) => {
+      test.setTimeout(150000);
+      await openLab(page);
+      const response = page.waitForResponse("**/ai/recovery", {
+        timeout: 120000,
+      });
+      await button(page, "Ask local AI").click();
+      const raw = await response;
+      expect(raw.status()).toBe(200);
+      const data = await raw.json();
+      console.log(
+        "Measured synthetic live proposal",
+        data.answer.model,
+        data.answer.elapsed_ms,
+        data.structure,
+        data.answer.reason,
+      );
+      await expect(page.locator(".compare code")).toHaveText(
+        data.answer.output,
+      );
+      await expect(page.locator(".compare")).toContainText("Live · qwen2.5:7b");
+      if (data.structure === "valid")
+        await expect(button(page, "Preview AI outcome")).toBeVisible();
+      else
+        await expect(page.locator(".compare")).toContainText(
+          "No actions accepted",
+        );
+      await shot(page, "live");
+    });
+  } else {
+    test("playground board, playback, replan and offline provider", async ({
+      page,
+    }) => {
+      await openLab(page);
+      const tile = (i: number) => page.locator('[data-slot="' + i + '"]');
+      const guide = page.locator(".guide");
+      await shot(page, "desktop");
+      await tile(1).dragTo(tile(3));
+      await expect(guide).toContainText("2 minimum actions");
+      await button(page, "Preview next").click();
+      await expect(page.getByRole("dialog")).toContainText(
+        "Isolated simulation",
+      );
+      await button(page, "Close preview").click();
+      await button(page, "Apply next").click();
+      await expect(guide).toContainText("1 minimum action");
+      await button(page, "Play recovery").click();
+      await expect(guide).toContainText("Target verified");
+      await scenario(page, "Mid-recovery mistake");
+      await expect(guide).toContainText("3 minimum actions");
+      await button(page, "Play recovery").click();
+      await expect(guide).toContainText("2 minimum actions");
+      const metrics = await page.evaluate(async () => {
+        const start = performance.now();
+        const version = document.querySelector(".version")!.textContent;
+        const waitFrame = () =>
+          new Promise<void>((resolve) =>
+            requestAnimationFrame(() => resolve()),
+          );
+        const button = Array.from(
+          document.querySelectorAll<HTMLButtonElement>(".lab button"),
+        ).find((b) => b.textContent === "Add swap")!;
+        button.click();
+        while (
+          document.querySelector(".version")!.textContent === version &&
+          performance.now() - start < 2000
+        )
+          await waitFrame();
+        await waitFrame();
+        const rendered = performance.now();
+        while (
+          !document.querySelector(".guide .outcome") &&
+          performance.now() - start < 3000
+        )
+          await waitFrame();
+        const entry = performance
+          .getEntriesByType("resource")
+          .filter((e) => e.name.endsWith("/recovery/plan"))
+          .at(-1)!;
+        return {
+          editToFrame: rendered - start,
+          planRoundTrip: entry.duration,
+          editToGuidance: performance.now() - start,
+        };
+      });
+      console.log("Synthetic replan ms", metrics);
+      expect(metrics.editToGuidance).toBeLessThan(3000);
+      await expect(guide).toContainText("Previous plan outdated");
+      await expect(button(page, "Play recovery")).toBeEnabled();
+      await shot(page, "replanning");
+      await button(page, "Play recovery").click();
+      await button(page, "Pause").click();
+      await button(page, "Play recovery").click();
+      await button(page, "Stop").click();
+      await button(page, "Ask local AI").click();
+      await expect(page.locator(".compare")).toContainText(
+        "Local AI unavailable",
+      );
+      await button(page, "Play recovery").click();
+      await expect(guide).toContainText("Target verified");
+    });
+    test("playground historical rejection and isolated counterfactual", async ({
+      page,
+    }) => {
+      await openLab(page);
+      await scenario(page, "Experiment G replay");
+      await button(page, "Replay Experiment G").click();
+      const comparison = page.locator(".compare");
+      await expect(comparison).toContainText("Historical replay");
+      await expect(comparison).toContainText("GOAL NOT REACHED");
+      await expect(comparison).toContainText("Flip slot 2");
+      await shot(page, "comparison");
+      await button(page, "Preview AI outcome").click();
+      await expect(page.getByRole("dialog")).toContainText("3 remaining");
+      await page.keyboard.press("Escape");
+      await expect(page.locator(".guide")).toContainText("1 minimum action");
+      await button(page, "Apply next").click();
+      await expect(page.locator(".guide")).toContainText("Target verified");
+    });
+    test("playground procedural editor and interrupted batch", async ({
+      page,
+    }) => {
+      await openLab(page);
+      const guide = page.locator(".guide");
+      await button(page, "Procedural Recovery").click();
+      await expect(guide).toContainText("Activate environment is missing");
+      await shot(page, "procedure");
+      await button(page, "Apply next").click();
+      await expect(guide).toContainText("Target verified");
+      await button(page, "Remove Virtual environment").click();
+      await expect(guide).toContainText("Virtual environment is missing");
+      await button(page, "Restore procedure").click();
+      await button(page, "Duplicate Project folder").click();
+      await expect(guide).toContainText("occurs more than once");
+      await button(page, "Workflow Recovery").click();
+      await scenario(page, "Fresh batch");
+      await button(page, "Start processing").click();
+      await expect(guide).toContainText("1 of 10 correct");
+      await button(page, "Interrupt next").click();
+      await expect(guide).toContainText("Review required");
+      await expect(page.locator(".process")).toContainText(
+        "1 verified operation preserved",
+      );
+      await shot(page, "workflow");
+      await page.getByLabel("Evidence for Doc_02").selectOption("match");
+      await expect(guide).toContainText("Verify Doc 02");
+      await button(page, "Apply next").click();
+      await expect(guide).toContainText("2 of 10 correct");
+      await page.getByLabel("Evidence for Doc_03").selectOption("conflict");
+      await expect(guide).toContainText("Review required");
+      await page.getByLabel("Evidence for Doc_03").selectOption("absent");
+      await expect(guide).toContainText("8 minimum actions");
+    });
+    test("playground responsive presentation and keyboard", async ({
+      page,
+    }) => {
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await openLab(page);
+      const tile = page.locator('[data-slot="2"]');
+      await tile.focus();
+      await page.keyboard.press("Enter");
+      await page.keyboard.press("ArrowRight");
+      await page.keyboard.press("ArrowRight");
+      await page.keyboard.press("Enter");
+      await expect(page.locator(".guide")).toContainText("Target verified");
+      await button(page, "Undo").click();
+      await expect(page.locator(".guide")).toContainText("1 minimum action");
+      await button(page, "Present").click();
+      await shot(page, "presentation");
+      await button(page, "Exit presentation").click();
+      await button(page, "Switch to light theme").click();
+      await shot(page, "light");
+      await button(page, "Switch to dark theme").click();
+      for (const width of [1024, 768, 390, 360]) {
+        await page.setViewportSize({ width, height: 900 });
+        await expect(tile).toBeVisible();
+        expect(
+          await page.evaluate(() => document.documentElement.scrollWidth),
+        ).toBeLessThanOrEqual(width);
+        if (width === 390 || width === 768)
+          await shot(page, width === 390 ? "mobile" : "tablet");
+      }
+    });
+    test("playground limits, vacancies and evidence", async ({ page }) => {
+      await openLab(page);
+      const guide = page.locator(".guide");
+      const size = page.getByLabel("Environment size");
+      await size.selectOption("16");
+      await expect(page.locator(".tile[data-slot]")).toHaveCount(16);
+      await scenario(page, "Unknown observation");
+      await expect(guide).toContainText("Observation unavailable");
+      await expect(guide).not.toContainText("is missing");
+      await scenario(page, "Missing component");
+      await expect(guide).toContainText("B is missing");
+      await scenario(page, "Locked arrangement");
+      await expect(guide).toContainText("Review required");
+      await scenario(page, "Search budget");
+      await expect(guide).toContainText("Search budget reached");
+      await scenario(page, "Explicit vacancy");
+      await button(page, "Apply next").click();
+      await expect(guide).toContainText("7 of 7 correct");
+      await scenario(page, "Incorrect orientation");
+      await expect(guide).toContainText("Flip slot 2");
+      await button(page, "Technical").click();
+      await button(page, "Adapter policy preview off").click();
+      await expect(guide).toContainText("Review required");
+      await expect(button(page, "Apply next")).toBeDisabled();
+    });
+    test("playground valid alternate schedule, completed prefix and batch limits", async ({
+      page,
+    }) => {
+      await openLab(page);
+      const guide = page.locator(".guide");
+      await button(page, "Procedural Recovery").click();
+      await button(page, "Apply next").click();
+      await expect(guide).toContainText("Target verified");
+      await button(page, "Restore procedure").click();
+      await expect(guide).toContainText("Target verified");
+      await button(page, "Record notes · Optional").click();
+      await button(page, "Move up Record notes").click();
+      await expect(guide).toContainText("6 of 6 correct");
+      await button(page, "Complete Project folder").click();
+      await button(page, "Move down Activate environment").click();
+      await expect(guide).toContainText("needs Activate environment first");
+      await button(page, "Apply next").click();
+      await expect(guide).toContainText("Target verified");
+      await expect(page.locator(".process")).toContainText(
+        "Project folder · Completed",
+      );
+      await button(page, "Workflow Recovery").click();
+      await page.getByLabel("Environment size").selectOption("32");
+      await scenario(page, "Fresh batch");
+      await expect(guide).toContainText("32 minimum actions");
+      await page.getByLabel("Evidence for Doc_01").selectOption("failed");
+      await expect(guide).toContainText("Review required");
+      await scenario(page, "Completed batch");
+      await expect(guide).toContainText("32 of 32 correct");
+    });
+    test("playground controlled valid, costly and malformed proposals", async ({
+      page,
+    }) => {
+      await openLab(page);
+      const comparison = page.locator(".compare");
+      let count = 1;
+      await page.route("**/ai/recovery", (route) =>
+        route.fulfill({
+          json: {
+            answer: {
+              model: "qwen2.5:7b",
+              reason: "stop",
+              elapsed_ms: 10,
+              output: count
+                ? JSON.stringify(Array(count).fill("swap 2 4"))
+                : "invalid",
+            },
+            structure: count ? "valid" : "invalid",
+            proposal: count
+              ? Array(count).fill({ type: "SWAP", a: 2, b: 4 })
+              : null,
+          },
+        }),
+      );
+      await button(page, "Ask local AI").click();
+      await expect(comparison).toContainText("Verified AI proposal");
+      count = 3;
+      await button(page, "Ask local AI").click();
+      await expect(comparison).toContainText("VALID BUT SUBOPTIMAL");
+      await expect(comparison).toContainText("Deterministic recovery");
+      count = 0;
+      await button(page, "Ask local AI").click();
+      await expect(comparison).toContainText("No actions accepted");
+      await expect(button(page, "Apply next")).toBeEnabled();
+    });
+    test("playground discards an in-flight simulated action after an edit", async ({
+      page,
+    }) => {
+      await openLab(page);
+      let unblock!: () => void;
+      let ready!: () => void;
+      const hold = new Promise<void>((resolve) => {
+        unblock = resolve;
+      });
+      const intercepted = new Promise<void>((resolve) => {
+        ready = resolve;
+      });
+      await page.route("**/recovery/simulate", async (route) => {
+        const response = await route.fetch();
+        ready();
+        await hold;
+        await route.fulfill({ response });
+      });
+      await button(page, "Apply next").click();
+      await intercepted;
+      await button(page, "Add swap").click();
+      unblock();
+      await expect(page.locator(".guide")).toContainText("2 minimum actions");
+      await expect(page.locator(".version")).toHaveText("State v2");
+      await expect(page.locator('.tile[data-slot="1"]')).toHaveAccessibleName(
+        /Slot 1, D/,
+      );
+    });
+    test("playground denies restricted account", async ({ page }) => {
+      const user = person();
+      await signup(page, user);
+      await signin(page, user);
+      await page.goto("/recovery");
+      await expect(page.getByText(/Access requires an operator/)).toBeVisible();
+      const state = {
+        task_id: "demo",
+        state_id: "a",
+        version: 1,
+        kind: "board",
+        expected: [{ id: "A" }],
+        observed: [{ id: "A" }],
+      };
+      for (const path of ["recovery/plan", "ai/recovery"])
+        expect(
+          (
+            await page.request.post("/api/v1/" + path, {
+              headers,
+              data: { state },
+            })
+          ).status(),
+        ).toBe(403);
+    });
+  }
+}

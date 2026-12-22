@@ -53,3 +53,6 @@ Read docs/MODEL_COMPARISON.md and docs/LANGUAGE_MODEL_EVALUATION.md. Preserve th
 
 ## Phase 03B.4A verification
 Keep deterministic comparison, bounded search and simulation in Core. Read docs/STATE_REPRESENTATION.md, docs/SEMANTIC_VERIFICATION.md and docs/RECOVERY_ALGORITHMS.md before editing transitions. Keep production planning independent of benchmark answers and evaluator code. Require live policy checks for API calls. Never interpret predicted state as external success. Run make test-recovery with disposable PostgreSQL. Use make benchmark-hybrid only for explicit private F1 replay and keep raw records ignored.
+
+## Phase 03B.4B playground
+Read docs/RECOVERY_PLAYGROUND.md and docs/DEMONSTRATION_GUIDE.md. Keep all observations synthetic and bounded in memory. Core owns comparison, planning, proposal validation and simulation. Preserve per-step authorization, version invalidation, cancellation and distinct historical and live labels. Run make test-playground and make test-playground-e2e sequentially with disposable PostgreSQL. Keep make test-playground-live and synthetic screenshot capture separate and explicitly authorized. Never log model bodies.

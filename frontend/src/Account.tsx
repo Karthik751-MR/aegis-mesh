@@ -1,6 +1,12 @@
 import { Models } from "./Models";
 import { Governance } from "./Governance";
-import { useState, type FormEvent, type ReactNode } from "react";
+import {
+  lazy,
+  Suspense,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Eye, EyeOff, ArrowRight, ShieldCheck } from "lucide-react";
@@ -15,6 +21,10 @@ import {
   type Identity,
   type Profile,
 } from "./account";
+
+const Playground = lazy(async () => ({
+  default: (await import("./recovery/Playground")).Playground,
+}));
 
 function Password({
   name,
@@ -544,6 +554,12 @@ export function Accounts({ identity }: { identity: Identity }) {
           (identity.expired ? "&expired=1" : "")
         }
       />
+    );
+  if (pathname === "/recovery")
+    return (
+      <Suspense fallback={<p role="status">Loading Recovery Playground…</p>}>
+        <Playground key={identity.user.id} user={identity.user} />
+      </Suspense>
     );
   return pathname === "/models" ? (
     <Models key={identity.user.id} user={identity.user} />

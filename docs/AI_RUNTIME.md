@@ -120,3 +120,7 @@ The managed service owns the ignored .aegis/ai/models store. No API, dashboard, 
 A guarded request loads an installed model on demand. Runtime checks the selected tag, digest, metadata and response identity. If another model is resident, generation returns model_in_use. Wait for expiry and check again. Default idle unloading is 60 seconds. A trusted local administrator can configure AEGIS_AI_MODEL_KEEP_ALIVE=0 for immediate release on ordinary generation. Fixed comparisons retain 60 seconds. The inventory check cannot prevent a concurrent out-of-band change. Use the private single-runner service. Never stop another workload to free memory.
 
 On timeout, cancel or load failure, check inventory and memory before resuming. A previously recorded failed slot stays counted. A synthetically verified Linux startup probe handles closed sockets in TIME_WAIT while rejecting active listeners. The real managed restart and 7B smoke are recorded in [measurements](MODEL_COMPARISON.md).
+
+## Playground analysis
+
+The [playground endpoint](API_CONTRACTS.md#playground-proposals) uses the existing runtime limits, pinned registry and structured decoding. Only an explicit request initiates generation. The playground initially selects 7B and allows an explicit 0.5B choice. The historical example requires neither inference nor access to a private checkpoint.

@@ -55,6 +55,7 @@ def isolated() -> Iterator[tuple[Database, auth.Registration]]:
 
 def main() -> None:
     live = os.environ.get("AEGIS_TEST_LIVE_AI") == "1"
+    lab = os.environ.get("AEGIS_TEST_PLAYGROUND") == "1"
     with isolated() as (db, reviewer):
         env = {
             k: v for k, v in os.environ.items() if not k.startswith(("AEGIS_", "PG"))
@@ -63,6 +64,7 @@ def main() -> None:
             AEGIS_ENVIRONMENT="test",
             AEGIS_AI_ENABLED="true" if live else "false",
             AEGIS_TEST_LIVE_AI="1" if live else "0",
+            AEGIS_TEST_PLAYGROUND="1" if lab else "0",
             AEGIS_TEST_SCREENSHOTS=os.environ.get("AEGIS_TEST_SCREENSHOTS", "0"),
             AEGIS_TEST_REVIEW_EMAIL=reviewer.email,
             AEGIS_TEST_REVIEW_PASSWORD=reviewer.password.get_secret_value(),
@@ -79,7 +81,13 @@ def main() -> None:
                 "test",
                 "--config",
                 "playwright.auth.config.ts",
-                *(["--grep", "model management"] if live else []),
+                *(
+                    ["--grep", "playground"]
+                    if lab
+                    else ["--grep", "model management"]
+                    if live
+                    else []
+                ),
             ],
             cwd="frontend",
             env=env,

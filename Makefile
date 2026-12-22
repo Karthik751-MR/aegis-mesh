@@ -90,3 +90,12 @@ test-recovery: test-verification
 	$(PY) -m pytest -q db_tests/test_recovery_api.py
 recovery-demo benchmark-hybrid benchmark-hybrid-report:
 	PYTHONPATH=backend/src $(PY) -m scripts.hybrid $@
+
+.PHONY: test-playground test-playground-e2e test-playground-live
+test-playground:
+	$(PY) -m pytest -q tests/test_playground.py db_tests/test_playground_api.py
+	cd frontend && pnpm exec vitest run src/recovery
+test-playground-e2e:
+	AEGIS_TEST_PLAYGROUND=1 PYTHONPATH=backend/src $(PY) -m scripts.auth_browser
+test-playground-live:
+	AEGIS_TEST_PLAYGROUND=1 AEGIS_TEST_LIVE_AI=1 PYTHONPATH=backend/src $(PY) -m scripts.auth_browser

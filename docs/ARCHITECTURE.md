@@ -94,3 +94,7 @@ flowchart LR
   Report --> G
   G --> Oracle[Independent research scoring]
 ```
+
+## Phase 03B.4B · Recovery Playground
+
+The [interactive workspace](RECOVERY_PLAYGROUND.md) loads on demand within Core's authenticated shell. React manages synthetic observations, history and rendering. The existing plan, evaluate and simulate endpoints provide all recovery decisions. The optional AI route translates a closed board request into a constrained local prompt. The development replay and live route share a parser in Core without importing evaluation code into production.

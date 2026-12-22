@@ -19,6 +19,7 @@ from aegis.core.inference import (
     Runtime,
     Status,
 )
+from aegis.core.recovery.proposals import BoardRequest, Generated, decode
 from fastapi import APIRouter, Depends, Request
 from starlette.concurrency import run_in_threadpool
 
@@ -36,7 +37,7 @@ class Permit:
     runtime: Runtime
 
 
-def guard(action: str) -> Callable[..., Permit]:
+def guard(action: str, *, recovery: bool = False) -> Callable[..., Permit]:
     def authorize(request: Request, token: SessionCookie) -> Permit:
         engine = request.app.state.engine
         if engine is None:
@@ -48,16 +49,28 @@ def guard(action: str) -> Callable[..., Permit]:
                 db, token or "", request.app.state.settings, request.method == "POST"
             )
             try:
+                if recovery:
+                    gov.check(db, actor, "core.recovery", correlation=key)
                 if action == "core.benchmark":
                     gov.check(db, actor, "core.generate", record=False)
                 version = gov.check(
-                    db, actor, action, record=request.method == "POST", correlation=key
+                    db,
+                    actor,
+                    action,
+                    record=request.method == "POST",
+                    correlation=key,
                 )
             except gov.Refusal as error:
                 denied = error
         if denied:
             raise denied
-        return Permit(actor.user.id, action, version, key, request.app.state.ai)
+        return Permit(
+            actor.user.id,
+            action,
+            version,
+            key,
+            request.app.state.ai,
+        )
 
     return authorize
 
@@ -133,3 +146,12 @@ async def benchmark(
     return await run(
         request, permit, Prompt(text=CASES[case.task]), case.task == "json"
     )
+
+
+@router.post("/recovery", openapi_extra=WRITE_HEADERS)
+async def propose(
+    request: Request,
+    board: BoardRequest,
+    permit: Annotated[Permit, Depends(guard("core.generate", recovery=True))],
+) -> Generated:
+    return decode(await run(request, permit, board.prompt()))

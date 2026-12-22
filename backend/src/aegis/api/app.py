@@ -157,7 +157,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     or request.headers.get("transfer-encoding")
                 ):
                     raise Denied(413)
-                if request.url.path.startswith(PREFIX + "/recovery/"):
+                if (
+                    request.url.path.startswith(PREFIX + "/recovery/")
+                    or request.url.path == PREFIX + "/ai/recovery"
+                ):
                     raw = await request.body()
                     if len(raw) > limit:
                         raise Denied(413)

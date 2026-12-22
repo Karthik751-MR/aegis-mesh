@@ -45,3 +45,7 @@ Only two pinned text models on one provider were tested. The larger model passed
 ## Phase 03B.4A
 
 Verification is conditional on synthetic evidence. No perception, resource binding, real checkpoint validation, execution, automatic reconciliation, generalized planning or outcome monitoring exists. The schema supports one target vacancy, discrete orientations, immutable completed prefixes and independent operations. Schedule repair has no minimum-edit guarantee. Search memory is budgeted by state count and conservative per-state reservation. Weighted costs compare represented candidates only. HTTP worker limits apply per process. The offline replay needs the private F checkpoint. Results cover only 15 development boards and cannot establish reliable interpretation, permission understanding or real-world recovery.
+
+## Phase 03B.4B
+
+The playground requires an authenticated local server and database even offline. Browser history is session-local and bounded. The board UI offers binary turns and up to 16 tiles. Explicit graph search, vacancy and uncertain boards use deterministic analysis only. Workflow presets end at Core's 32-operation bound. Partial and conflicting evidence requires manual simulated reconciliation. Schedule validity cannot demonstrate task execution. Browser viewport emulation does not establish hardware touch or assistive technology compatibility. Single-machine timings and individual model responses cannot establish accuracy or latency guarantees.

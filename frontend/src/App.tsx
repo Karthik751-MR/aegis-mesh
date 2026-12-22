@@ -8,6 +8,7 @@ import {
   ChevronRight,
   Cpu,
   Fingerprint,
+  PanelsTopLeft,
   Ghost,
   History,
   LayoutGrid,
@@ -49,7 +50,7 @@ const modules: Page[] = [
     summary: "Coordinate models, permissions and recovery plans.",
     phase: 3,
     detail:
-      "Core will select local providers and manage shared procedural memory. Recovery planning follows in Phase 4.",
+      "Core will select local providers and manage shared procedural memory. Explore synthetic recovery in the Recovery Playground.",
   },
   {
     id: "ghost",
@@ -80,6 +81,14 @@ const modules: Page[] = [
   },
 ];
 const tools: Page[] = [
+  {
+    id: "recovery",
+    name: "Recovery Playground",
+    icon: PanelsTopLeft,
+    summary: "Test simulated recovery.",
+    phase: 3,
+    detail: "Compare and verify simulated changes.",
+  },
   {
     id: "skills",
     name: "Skill Library",

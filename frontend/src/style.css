@@ -830,3 +830,8 @@ button.primary-action:hover {
     flex-wrap: wrap;
   }
 }
+nav a[href="/recovery"] {
+  font-size: 13px;
+  gap: 10px;
+  padding-inline: 10px;
+}

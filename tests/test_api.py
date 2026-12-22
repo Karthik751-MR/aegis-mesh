@@ -120,6 +120,7 @@ def test_openapi(client: TestClient) -> None:
                 "status",
                 "diagnostics",
                 "generate",
+                "recovery",
                 "benchmark",
                 "runs",
                 "runs/{key}",

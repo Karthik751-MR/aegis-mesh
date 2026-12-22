@@ -142,3 +142,9 @@ Run `make recovery-demo` for an offline board proposal, simulated failure and ve
 [State representation](docs/STATE_REPRESENTATION.md) · [Semantic checks](docs/SEMANTIC_VERIFICATION.md) · [Algorithms and limits](docs/RECOVERY_ALGORITHMS.md) · [Experiment G](docs/HYBRID_EVALUATION.md)
 
 With the private F1 development checkpoint, `make benchmark-hybrid` replays existing outputs and `make benchmark-hybrid-report` prints the aggregate. Core verified or corrected 15/15 boards with 15/90 coverage. No new inference is needed.
+
+## Phase 03B.4B · Recovery Playground
+
+With a configured database and an operator or administrator account, run `make db-up`, `make db-check` and `make dev`. Open [Recovery Playground](http://127.0.0.1:5173/recovery) to edit a synthetic board, repair a schedule or reconcile a document batch. Try Experiment G replay without a model. For genuine local proposals, start the provisioned runtime separately and choose Ask local AI.
+
+[Workspace and architecture](docs/RECOVERY_PLAYGROUND.md) · [One-minute and five-minute demos](docs/DEMONSTRATION_GUIDE.md) · [Verification](docs/TESTING_STRATEGY.md)
