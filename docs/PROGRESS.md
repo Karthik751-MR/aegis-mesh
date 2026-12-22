@@ -21,8 +21,15 @@ Verified make setup and make check on Fedora, including a separate clean export 
 
 **Regression checks.** make check passed 36 Python tests (12 existing and 24 diagnostic), 7 frontend tests and 6 Playwright tests plus formatting, lint, strict types, production build and pip check. The existing Starlette HTTPX warning remains. No application module changes or CUDA compute test.
 
-## Next milestone
-Phase 2 awaits an explicit prompt. Start with PostgreSQL migrations, local authentication and governance tests against the [roadmap](DEVELOPMENT_ROADMAP.md). Phases 2–9 are unimplemented.
-
 ## GitHub integration · 2026-12-22
 Verified the empty official remote, reviewed outgoing files and backed up unpublished history privately. Replaced personal commit email metadata with the repository-local GitHub noreply address. Trees, timestamps and messages matched. Published c6b66be, 0c8c1f8 and 601046e and verified the remote tip. Expanded ignore coverage and documented the permanent workflow.
+
+## Phase 2A · 2026-12-22 · Complete on Fedora
+Core now owns PostgreSQL identity stubs, seeded roles, memberships, owned skills and immutable revisions. Added bounded .aegis import validation, transaction handling, migration 0001, separate readiness and Settings status. No public mutations or authentication. The Phase 2A commit remains local per the milestone instruction.
+
+Rootless Podman worked with host approval. Verified PostgreSQL 17.12 on 127.0.0.1:55432, missing schema before migration, current head afterward and the same current schema after a managed stop/start. Verified the running shell, health, modules and readiness through the development proxy. Disposable databases confirmed repeated upgrade, schema comparison, separate downgrade and re-upgrade, concurrent revision conflict, rollback, runtime restrictions and a synthetic skill surviving restart with API reconnection.
+
+Passed make check and make test-db. The 49 existing tests plus 27 new Python, 4 new frontend and 17 PostgreSQL tests total 97. Ruff, ESLint, Prettier, strict mypy, TypeScript, Vite build and pip check passed. Existing HTTPX warning remains. External deployment, production TLS and backup recovery rehearsal remain unverified.
+
+## Next milestone
+Phase 2B awaits explicit instruction. Authentication, authorization, consent and governance gates in the [roadmap](DEVELOPMENT_ROADMAP.md) remain open.

@@ -1,4 +1,4 @@
-# Phase 1 technology stack
+# Technology stack
 Fedora Linux 45 is primary. Use [Python 3.12](https://devguide.python.org/versions/) via pyenv local 3.12.14, an isolated root .venv, [Node 24 LTS](https://nodejs.org/en/about/previous-releases) and pnpm 12.3.4. The installed Node version meets [Vite requirements](https://vite.dev/guide/). Never use global Python package installs.
 
 ## Verified direct dependencies
@@ -7,10 +7,12 @@ The root pyproject.toml describes Python groups. Install requirements.lock, the 
 - [FastAPI](https://pypi.org/project/fastapi/) 0.168.4, [Pydantic](https://pypi.org/project/pydantic/) 2.14.4, pydantic-settings 2.16.4, pytest 9.2.0, Ruff 0.17.8 and mypy 2.5.0 are MIT. [Uvicorn](https://pypi.org/project/uvicorn/) 0.58.0 and HTTPX 0.29.0 are BSD-3-Clause.
 - [React](https://github.com/facebook/react/blob/main/LICENSE) and React DOM 19.3.1, [Vite](https://github.com/vitejs/vite/blob/main/LICENSE) 8.4.4, React plugin 6.3.1, Tailwind 4.3.5, React Router DOM 7.18.8, TanStack Query 5.108.9 and Zod 4.6.7 are MIT. [TypeScript](https://github.com/microsoft/TypeScript/blob/main/LICENSE.txt) 6.0.3 is Apache-2.0.
 - [shadcn/ui](https://ui.shadcn.com/docs/installation/manual) is vendored as an adapted MIT button with its notice in frontend/SHADCN-LICENSE.txt. Lucide React 1.94.0 declares ISC. Inter 5.3.2 uses OFL-1.1 and loads locally. Button utilities include clsx 2.1.1 and tailwind-merge 3.7.3 (MIT), class-variance-authority 0.7.1 (Apache-2.0).
-- Vitest 5.1.2, Testing Library React 16.3.3, ESLint 10.17.0, typescript-eslint 8.76.0 and Prettier 3.10.3 use MIT. Playwright Test 1.66.1 uses Apache-2.0. The installed Chrome browser is external to the project. Chromium is an alternative. Hypothesis and jsonschema remain deferred for runtime and algorithm work.
+- Vitest 5.1.2, Testing Library React 16.3.3, ESLint 10.17.0, typescript-eslint 8.76.0 and Prettier 3.10.3 use MIT. Playwright Test 1.66.1 uses Apache-2.0. The installed Chrome browser is external to the project. Chromium is an alternative. Hypothesis remains deferred for runtime and algorithm work.
+
+## Phase 2A persistence
+Rootless Podman runs the official [PostgreSQL](https://www.postgresql.org/about/licence/) 17 image, tested with 17.12. Track [supported patch releases](https://www.postgresql.org/support/versioning/). [SQLAlchemy](https://pypi.org/project/SQLAlchemy/) 2.1.10, [Alembic](https://pypi.org/project/alembic/) 1.20.1 and [jsonschema](https://pypi.org/project/jsonschema/) 4.26.0 are MIT. [Psycopg](https://pypi.org/project/psycopg/) and psycopg-binary 3.3.10 are LGPL-3.0-only. Review bundled library licenses before redistribution. Binary wheels avoid a system libpq installation. Development uses types-jsonschema (Apache-2.0). See the lockfile for complete pins.
 
 ## Later additions
-- Native [PostgreSQL](https://www.postgresql.org/about/licence/) 17 with a [supported patch](https://www.postgresql.org/support/versioning/), [SQLAlchemy](https://pypi.org/project/SQLAlchemy/) 2 and [Alembic](https://pypi.org/project/alembic/) 1 (both MIT). Review [Psycopg 3](https://pypi.org/project/psycopg/) LGPL-3.0-only and bundled libraries before redistribution. Defer pgvector until retrieval evaluation. Containers optional.
 - Use Python heapq, collections and graphlib first. Avoid NetworkX unless analysis needs justify it. For Rewind test one [OpenCV](https://opencv.org/license/) build with ArUco and check bundled codec notices. OpenCV 4.5+ uses Apache-2.0. Verify the actual wheel API before pinning.
 - For Echo use pathlib plus OS-specific containment primitives, [openpyxl](https://pypi.org/project/openpyxl/) (MIT) and [pypdf](https://pypi.org/project/pypdf/) (BSD-3-Clause) for text PDFs. Avoid [PyMuPDF](https://pypi.org/project/PyMuPDF/) by default due to AGPL/commercial licensing. Defer OCR for scanned pages and Pandas for larger tables.
 - Evaluate local Ollama or another local runtime only after memory and latency probes. Review runtime, weights, datasets and each voice license separately. Defer Whisper, Piper, MediaPipe and detector weights. Avoid speech services that transmit data externally.

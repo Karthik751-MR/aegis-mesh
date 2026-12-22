@@ -28,3 +28,8 @@ The owner authorizes pushes of completed milestones only to https://github.com/K
 4. Fetch and reconcile divergent work safely, preserving both histories. Never force push, delete remote branches or rewrite published history. Do not publish broken, incomplete or unverified milestones.
 5. Push completed commits to origin/main and verify the remote contains the local commit with a fresh fetch and ancestry check.
 6. Report repository URL, branch, commit hash and message, push status, remote verification and working tree status for every milestone.
+
+## PostgreSQL conventions
+Core owns synchronous SQLAlchemy units of work. Use a worker thread for blocking API operations. Validate untrusted skill bytes before writing. Scope every skill query to the authenticated owner once authentication exists. Keep mutation endpoints closed until then.
+
+Use rootless Podman and loopback bindings for local PostgreSQL. Request scoped host execution when isolated. Keep bootstrap, migration and runtime credentials separate and out of Git and logs. Never target development or external data for destructive tests. Use explicit Alembic revisions, review generated SQL, constraints and grants, and run make test-db alongside make check. No automatic migrations on API startup, schema resets or ORM create_all.

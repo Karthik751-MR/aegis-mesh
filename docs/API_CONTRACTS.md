@@ -38,3 +38,14 @@ Prefix /api/v1. JSON over loopback, same-origin session cookie and CSRF token fo
 Lifecycle follows observing → planning → awaiting_review → guiding or executing → verifying → succeeded. Unexpected evidence returns to planning. Pause, stop and failure remain distinct. Only trusted local readers can confirm effects. Browser evidence is restricted to guidance. A job acknowledgement never certifies completion.
 
 Errors contain code, safe message, request_id and optional field pointers. Use 401 for missing session, 403 for denied action, 404 for invisible resource, 409 for conflicting state or key, 412 for stale revision, 413 for excessive size, 422 for invalid semantics and 503 for unavailable required hardware. On stale preview reload evidence and plan again.
+
+## Phase 2A addition
+GET /api/v1/readiness returns HTTP 200 for a successful status observation, including degraded states. Check the boolean ready for persistence-dependent work. No connection details, raw errors or schema identifiers are returned.
+
+| database | schema_status | ready |
+|---|---|---|
+| unconfigured or unavailable | unknown | false |
+| connected | mismatch | false |
+| connected | current | true |
+
+The check verifies one expected Alembic head and readable mapped columns. Full schema comparison runs separately. The original health, info and modules contracts remain unchanged. No mutation endpoints are live.

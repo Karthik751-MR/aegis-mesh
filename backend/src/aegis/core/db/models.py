@@ -1,0 +1,107 @@
+"""Core identities and immutable skill documents."""
+
+from datetime import datetime
+from typing import Any
+from uuid import UUID, uuid4
+
+from sqlalchemy import (
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Index,
+    MetaData,
+    String,
+    func,
+)
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+
+
+class Base(DeclarativeBase):
+    metadata = MetaData(
+        naming_convention={
+            "pk": "pk_%(table_name)s",
+            "fk": "fk_%(table_name)s_%(column_0_name)s",
+            "uq": "uq_%(table_name)s_%(column_0_name)s",
+            "ck": "ck_%(table_name)s_%(constraint_name)s",
+        }
+    )
+
+
+class Created:
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+
+class User(Created, Base):
+    __tablename__ = "users"
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    handle: Mapped[str] = mapped_column(String(48), unique=True)
+    __table_args__ = (
+        CheckConstraint("handle ~ '^[a-z][a-z0-9_]{0,47}$'", name="handle"),
+    )
+
+
+class Role(Base):
+    __tablename__ = "roles"
+    name: Mapped[str] = mapped_column(String(32), primary_key=True)
+    __table_args__ = (
+        CheckConstraint("name IN ('viewer','operator','administrator')", name="known"),
+    )
+
+
+class Membership(Created, Base):
+    __tablename__ = "user_roles"
+    user_id: Mapped[UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="RESTRICT"), primary_key=True
+    )
+    role: Mapped[str] = mapped_column(
+        ForeignKey("roles.name", ondelete="RESTRICT"), primary_key=True
+    )
+    __table_args__ = (Index("ix_membership_role", "role"),)
+
+
+class Skill(Created, Base):
+    __tablename__ = "skills"
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    owner_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"))
+    status: Mapped[str] = mapped_column(String(16), server_default="draft")
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+    __table_args__ = (
+        CheckConstraint("status IN ('draft','archived')", name="status"),
+        Index("ix_skills_owner_updated", "owner_id", "updated_at"),
+    )
+
+
+class Revision(Created, Base):
+    __tablename__ = "skill_revisions"
+    skill_id: Mapped[UUID] = mapped_column(
+        ForeignKey("skills.id", ondelete="RESTRICT"), primary_key=True
+    )
+    revision: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(180))
+    description: Mapped[str] = mapped_column(String(180))
+    environment: Mapped[str] = mapped_column(String(32))
+    schema_version: Mapped[str] = mapped_column(String(16))
+    digest: Mapped[str] = mapped_column(String(64))
+    body: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    __table_args__ = (
+        CheckConstraint("revision > 0", name="positive"),
+        CheckConstraint("schema_version = '1.0'", name="version"),
+        CheckConstraint(
+            "environment IN ('ghost_demo','rewind_board','echo_workspace')",
+            name="environment",
+        ),
+        CheckConstraint("digest ~ '^[0-9a-f]{64}$'", name="digest"),
+        CheckConstraint(
+            """jsonb_typeof(body) = 'object' AND body @> jsonb_build_object(
+          'skillId',skill_id::text,'revision',revision,'name',name,'description',description,
+          'environment',environment,'schemaVersion',schema_version)
+          AND body ? 'verification' AND jsonb_typeof(body->'verification')='array'
+          AND jsonb_array_length(body->'verification') > 0""",
+            name="metadata",
+        ),
+    )

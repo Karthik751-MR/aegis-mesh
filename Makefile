@@ -20,11 +20,11 @@ test:
 e2e:
 	cd frontend && pnpm e2e
 lint:
-	.venv/bin/ruff check backend tests scripts
-	.venv/bin/ruff format --check backend tests scripts
+	.venv/bin/ruff check backend tests scripts db_tests
+	.venv/bin/ruff format --check backend tests scripts db_tests
 	cd frontend && pnpm lint
 typecheck:
-	.venv/bin/mypy backend tests scripts
+	.venv/bin/mypy backend tests scripts db_tests
 	cd frontend && pnpm typecheck
 build:
 	cd frontend && pnpm build
@@ -37,3 +37,10 @@ doctor test-gpu test-hardware:
 
 test-camera:
 	$(PY) scripts/hardware.py test-camera
+
+DB_COMMANDS = db-up db-down db-status db-migrate db-current db-history db-check
+.PHONY: $(DB_COMMANDS) test-db
+$(DB_COMMANDS):
+	PYTHONPATH=backend/src $(PY) -m scripts.db $@
+test-db:
+	$(PY) -m pytest -q db_tests

@@ -100,3 +100,29 @@ test("unknown route returns to overview", async () => {
   expect(screen.getByRole("heading", { name: "Aegis Mesh" })).toBeVisible();
   await screen.findByText("Backend online");
 });
+
+test.each([
+  ["unavailable", "unknown", "Database unavailable"],
+  ["connected", "mismatch", "Connected · Check schema and migrations"],
+  ["connected", "current", "Connected · Schema current"],
+  ["unconfigured", "unknown", "Database not configured"],
+])(
+  "shows database %s / %s independently of liveness",
+  async (database, schema_status, message) => {
+    const original = fetch;
+    vi.stubGlobal("fetch", (url: string) =>
+      url.endsWith("/readiness")
+        ? Promise.resolve(
+            Response.json({
+              database,
+              schema_status,
+              ready: schema_status === "current",
+            }),
+          )
+        : original(url),
+    );
+    mount("/settings");
+    await screen.findByText(message);
+    expect(screen.getAllByText("Backend online").length).toBeGreaterThan(0);
+  },
+);

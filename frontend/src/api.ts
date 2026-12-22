@@ -48,3 +48,25 @@ export const statusQuery = {
   refetchInterval: config.poll,
   networkMode: "always" as const,
 };
+
+const readiness = z
+  .discriminatedUnion("database", [
+    z.object({
+      database: z.literal("connected"),
+      ready: z.boolean(),
+      schema_status: z.enum(["current", "mismatch"]),
+    }),
+    z.object({
+      database: z.enum(["unconfigured", "unavailable"]),
+      ready: z.literal(false),
+      schema_status: z.literal("unknown"),
+    }),
+  ])
+  .refine((row) => row.ready === (row.schema_status === "current"));
+export const readinessQuery = {
+  queryKey: ["persistence"],
+  queryFn: ({ signal }: { signal: AbortSignal }) =>
+    get("/readiness", readiness, signal),
+  retry: false,
+  refetchInterval: config.poll,
+};

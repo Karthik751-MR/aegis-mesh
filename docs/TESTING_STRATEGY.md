@@ -20,3 +20,10 @@ Run make check on Fedora. Pytest uses the application lifespan and a synthetic e
 `make check` runs synthetic hardware tests in `tests/test_hardware.py`. Fixtures cover valid and malformed NVIDIA CSV, missing utilities and devices, denied access, unsupported counters and formats, command failures, timeouts, CPU-only operation, resolution deduplication, capture gating and incomplete frame counts. No physical devices are required.
 
 For manual runs use the [Fedora commands](../README.md#optional-fedora-diagnostics). Compare sandbox and host evidence separately. Verify the reported free VRAM directly because driver reservations can affect totals. Record CUDA computation independently. Check that `make test-hardware` leaves streaming unverified. Only with fresh consent run `make test-camera` once. Require a successful exit, three V4L2 progress markers and the active width and height. Record errors or incomplete evidence without saving images or automatically retrying.
+
+## Phase 2A database gate
+Run make check and separately make test-db. The first covers settings, redaction, malformed imports, unconfigured and unavailable readiness, frontend database states and existing regressions. The second requires rootless Podman and actual PostgreSQL. Failure to start PostgreSQL fails the gate. No SQLite fallback or silent skips.
+
+Each run uses randomly named aegis-test containers on dynamic loopback ports with fresh credentials and anonymous storage. Test code builds its own database configuration. Before migrations it checks the database name, port separation and empty schema. The downgrade case uses its own disposable instance. Cleanup checks the test prefix and ownership label and removes only that container and its anonymous volumes. If interrupted, inspect ownership and names before cleanup. Never prune shared storage.
+
+Verify Alembic head, repeated upgrade retaining a synthetic identity, schema comparison, downgrade and re-upgrade, constraints, owner reads, immutable revisions, rollback, two concurrent writers, restricted grants and restart recovery through a live pool. Keep external service and backup rehearsals separate.

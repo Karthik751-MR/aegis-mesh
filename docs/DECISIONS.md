@@ -15,3 +15,9 @@ Accepted for planning on 2026-12-22. Revisit through a dated entry with evidence
 - 08. Fedora Linux is primary per developer correction. Windows remains a portability goal. Use project-local pyenv 3.12.14 and an isolated root .venv. The supervisor uses POSIX process groups.
 - 09. Use pnpm 12.3.4 exclusively. TypeScript 7 failed with typescript-eslint 8.76.0. TypeScript 6.0.3 passed lint and type checks.
 - 10. Validate JSON at the UI boundary and hide stale capabilities on connection failure. Use OpenAPI JSON directly to keep API documentation independent of a CDN.
+
+## Phase 2A · 2026-12-22
+- 11. Revise decision 03 after confirming Fedora rootless Podman works with host approval. Use PostgreSQL 17 with a persistent volume and loopback binding. External PostgreSQL remains supported. No system service installation.
+- 12. Synchronous SQLAlchemy 2 and Psycopg 3 keep transaction, migration and test semantics consistent. FastAPI runs the synchronous readiness route in its worker pool. Revisit if measured concurrency warrants an async stack.
+- 13. Split Phase 2 into persistence and later authentication/governance. Bring inert skill revision storage forward from Phase 3 to validate ownership and concurrency now. Defer resource binding, execution and review. Keep Core as sole owner.
+- 14. Keep Phase 1 shell release metadata and health contract stable. Expose separate persistence readiness. The shell stays useful during database outages. PostgreSQL 17 is compatible with [pgvector](https://github.com/pgvector/pgvector), but dimensions, distance metric and workload are undefined. No extension, vectors or indexes installed.

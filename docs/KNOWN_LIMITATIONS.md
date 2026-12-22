@@ -14,3 +14,6 @@ The combined supervisor and Makefile target Fedora/POSIX. Windows and other brow
 
 ## Pre-Phase 2 update · 2026-12-22
 [Approved host checks](PROGRESS.md) verified GPU communication, VRAM and one short webcam stream. The sandbox still cannot access those devices. Memory readings are snapshots and do not establish model capacity. CUDA driver support alone cannot verify computation. No workload, sustained capture, frame quality, measured frame rate or inference accuracy was tested. The camera probe targets /dev/video0 and discrete sizes only. Device numbering can change. Other nodes may carry metadata. Check enumeration before consenting to capture.
+
+## Phase 2A
+Rootless Podman requires approved host execution in this sandbox. The local image tag tracks major 17. Only Fedora with the managed 17.12 instance was tested. External server configuration, production TLS, full backup restoration, Windows, load and failover remain unverified. Readiness checks migration head and readable columns. Run integration tests for schema drift. No password storage, access enforcement, review service, retention automation or execution exists. Owner filters depend on trusted internal callers. The draft import subset cannot guarantee free text contains no sensitive information. Use synthetic data only.

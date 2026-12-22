@@ -63,3 +63,29 @@ v4l2-ctl -d /dev/video0 --list-formats-ext
 ```
 
 These commands do not request frames. Use the separate camera target only when ready for live capture.
+
+## Phase 2A · PostgreSQL on Fedora
+The read-only shell still starts without PostgreSQL. For persistence run from the project root after setup with rootless Podman available. Check `podman info` and ensure loopback port 55432 is free. Use the official PostgreSQL 17 image. The first pull needs network access.
+
+```sh
+podman pull docker.io/library/postgres:17
+make db-up
+make db-migrate
+make db-check
+make dev
+```
+
+Start the API after the first database setup so it discovers the generated credentials. Open Settings to check the database or query [readiness](http://127.0.0.1:8000/api/v1/readiness). The existing health endpoint continues to report process liveness. A fresh cluster will report a schema mismatch until migrated.
+
+| Command | Requirement and effect |
+|---|---|
+| `make db-up` | Rootless Podman. Creates or starts aegis-mesh-pg17 on 127.0.0.1:55432 and preserves its named volume |
+| `make db-down` | Stops the managed container, retaining data and credentials |
+| `make db-status` | Checks configured PostgreSQL connectivity and prints safe readiness fields |
+| `make db-migrate` | Requires PostgreSQL and migration credentials. Applies pending Alembic revisions |
+| `make db-current` | Reads the installed PostgreSQL revision |
+| `make db-history` | Lists local migration history with no server |
+| `make db-check` | Requires a reachable server, expected migration head and readable mapped columns |
+| `make test-db` | Required separate integration suite using disposable PostgreSQL containers. No development server required |
+
+Run both `make check` and `make test-db` for database changes. Normal automated checks require no database server. Keep the ignored .aegis directory private and retain it alongside the volume. See [database operations](docs/DATABASE_DESIGN.md) for external connections, roles, isolation, backup and recovery. The repository is [Karthik751-MR/aegis-mesh](https://github.com/Karthik751-MR/aegis-mesh).

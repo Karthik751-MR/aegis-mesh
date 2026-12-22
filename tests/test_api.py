@@ -105,7 +105,12 @@ def test_exception() -> None:
 
 def test_openapi(client: TestClient) -> None:
     schema = client.get("/api/openapi.json").json()
-    assert set(schema["paths"]) == {"/api/v1/health", "/api/v1/info", "/api/v1/modules"}
+    assert set(schema["paths"]) == {
+        "/api/v1/health",
+        "/api/v1/info",
+        "/api/v1/modules",
+        "/api/v1/readiness",
+    }
 
 
 def test_log_privacy(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:

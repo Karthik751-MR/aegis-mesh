@@ -22,4 +22,4 @@ Draft202012Validator.check_schema(schema)
 Draft202012Validator(schema).validate(sample)
 ```
 
-Semantic validation and execution are future work.
+Phase 2A accepts a restricted storage subset. Core enforces bounded strict JSON, closed version 1.0, contiguous history from one, symbolic references, earlier prerequisites, compatible action and approval kinds, consistent fact sets and verification coverage. Alternatives must retain prerequisites and effects. Human text is restricted to letters, digits, underscores, spaces and simple punctuation. Content remains untrusted and inert. Catalog resolution, comprehensive semantic review, sensitive content screening and execution are deferred.

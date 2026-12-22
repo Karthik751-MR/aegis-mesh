@@ -22,7 +22,12 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react";
-import { InvalidResponse, statusQuery, type Module } from "./api";
+import {
+  InvalidResponse,
+  readinessQuery,
+  statusQuery,
+  type Module,
+} from "./api";
 import { Button } from "./components/ui/button";
 import { Mesh } from "./Mesh";
 
@@ -216,6 +221,9 @@ export default function App() {
     localStorage.setItem("theme", light ? "light" : "dark");
   }, [light]);
   const query = useQuery(statusQuery);
+  const readiness = useQuery({ ...readinessQuery, enabled: query.isSuccess });
+  const service =
+    query.isSuccess && readiness.isSuccess ? readiness.data : null;
   const data = query.isError ? undefined : query.data;
   const invalid = query.error instanceof InvalidResponse;
   const status = query.isPending
@@ -377,10 +385,25 @@ export default function App() {
                   </Button>
                   <h2>Local API</h2>
                   <p>{status}</p>
+                  <h2>Database</h2>
+                  <p aria-live="polite">
+                    {!service
+                      ? "Database status unknown"
+                      : service.ready
+                        ? "Connected · Schema current"
+                        : service.database === "connected"
+                          ? "Connected · Check schema and migrations"
+                          : service.database === "unconfigured"
+                            ? "Database not configured"
+                            : "Database unavailable"}
+                  </p>
                   <Button
                     variant="outline"
                     disabled={query.isFetching}
-                    onClick={() => query.refetch()}
+                    onClick={() => {
+                      void query.refetch();
+                      void readiness.refetch();
+                    }}
                   >
                     <RefreshCw />
                     Check connection

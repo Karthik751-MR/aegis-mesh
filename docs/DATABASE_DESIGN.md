@@ -1,5 +1,82 @@
-# Proposed PostgreSQL model
-Use UUID primary keys, UTC timestamps, explicit foreign keys and owner-scoped reads. Core owns all writes. Add tables incrementally via Alembic. Store typed searchable fields relationally and bounded, schema-validated fact payloads in JSONB.
+# Core persistence · Phase 2A
+
+## Implemented in Alembic 0001
+PostgreSQL 17 stores five domain tables plus Alembic's version marker. The database is infrastructure inside Aegis Core. No user or skill mutation routes exist.
+
+```mermaid
+erDiagram
+    users ||--o{ user_roles : holds
+    roles ||--o{ user_roles : assigns
+    users ||--o{ skills : owns
+    skills ||--|{ skill_revisions : preserves
+    users {
+        uuid id PK
+        varchar handle UK
+        timestamptz created_at
+    }
+    roles {
+        varchar name PK
+    }
+    user_roles {
+        uuid user_id PK,FK
+        varchar role PK,FK
+        timestamptz created_at
+    }
+    skills {
+        uuid id PK
+        uuid owner_id FK
+        varchar status
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    skill_revisions {
+        uuid skill_id PK,FK
+        integer revision PK
+        varchar name
+        varchar description
+        varchar environment
+        varchar schema_version
+        varchar digest
+        jsonb body
+        timestamptz created_at
+    }
+```
+
+- User IDs are random UUIDs. Handles are unique lowercase identifiers. Only viewer, operator and administrator role names are seeded. Membership pairs are unique. There are no passwords, default users or implied grants.
+- A skill uses its portable UUID globally. Ownership is relational. Drafts accept new revisions. Archived skills reject them. Owner and update time share an index. The latest revision is the greatest revision number, with no duplicate current pointer.
+- Every revision contains the complete validated 1.0 document, including declared verification predicates and history. Searchable metadata is checked against JSONB. SHA-256 covers sorted compact JSON using Python ASCII escaping. It identifies content only. No verification result or approval is inferred from imported claims.
+- Creation timestamps use PostgreSQL transaction time. The mutable skill starts with the same update time. Writers set updated_at to database clock time when appending a revision or changing lifecycle. Immutable rows need no update timestamp. Connections use UTC and timestamps retain timezone semantics.
+- All foreign keys restrict deletion. Preserve referenced revisions. Future removal must revoke access first, review retention and legal holds, then anonymize identifying fields or remove unreferenced data under a reviewed policy. Do not cascade through historical records. Review backups separately.
+
+## Transactions and validation
+Use `transaction(engine)` in aegis.core.db.connection. It owns one synchronous SQLAlchemy session, commits on success, rolls back on exceptions and closes even after failure. Repositories flush without committing. The context translates integrity failures to Conflict and driver failures to StoreError. Never expose raw driver exceptions. Keep blocking work in synchronous FastAPI handlers or workers and outside the event loop.
+
+Core's skills repository accepts bytes via save and requires an owner UUID for save, latest, history and owned. A new skill and revision one commit atomically. Later saves lock the owner's skill row with SELECT FOR UPDATE at READ COMMITTED, reread the predecessor, check the history prefix and require the next number. The composite primary key backs up serialization. Two concurrent submissions of the same next revision yield one success. Reload after conflicts. See [skill format](SKILL_FORMAT.md) for import restrictions.
+
+## Fedora deployment
+Use [startup instructions](../README.md#phase-2a--postgresql-on-fedora). Rootless Podman runs docker.io/library/postgres:17 with the persistent aegis-mesh-pg17-data volume, private SELinux labels and a loopback-only binding. It checks project labels before reusing resources. Never relabel a home directory or system data. If 55432 is occupied, leave that service alone and provision a separate instance. The bootstrap password file is readable by the container UID inside the private 0700 .aegis directory. Protect this directory and its 0600 runtime and migration files. Loss of these files requires controlled credential recovery. Do not regenerate them against an existing volume.
+
+For separate PostgreSQL 17 infrastructure, provision an empty dedicated database with two non-superuser login roles. Grant CONNECT and public schema USAGE to both aegis_owner and aegis_app. Only aegis_owner should have schema CREATE. Remove PUBLIC create privileges and unrelated access. Use independent randomly generated passwords. The migration grants runtime reads, skill and revision inserts and updates to skill status and update time only. Runtime cannot manage identities, alter revisions or perform DDL. Keep the administrator outside the application.
+
+Set AEGIS_ENVIRONMENT to development, test or production. Supply AEGIS_DB__HOST, PORT, NAME, PASSWORD, POOL_SIZE, TIMEOUT and TLS using the full AEGIS_DB__ prefix on each key as in .env.example. Default pool size is four, no overflow, pre-ping enabled, connection and pool wait two seconds, lock timeout three seconds and statement timeout ten seconds. Production and non-loopback hosts require verify-full and a trusted libpq CA. Inject AEGIS_MIGRATION_PASSWORD only into the migration process. Run status and migration commands directly for external databases. Managed up/down are reserved for local development. Restart the API after credential changes. Lifespan shutdown disposes the pool.
+
+## Migrations and recovery
+Review make db-history and make db-current. Back up before changes. Run make db-migrate, then make db-check. Upgrade uses a transaction and an advisory lock. The API never updates schema on startup. Add explicit revisions under backend/migrations/versions with named constraints and reviewed grants. Use the connection-injected Alembic configuration in scripts/db.py. Compare the resulting schema against ORM metadata using Alembic check in the isolated suite.
+
+For a local logical backup, use a new private filename outside tracked content and protect it as sensitive data. For example, from the project root with the managed database running:
+
+```sh
+umask 077
+mkdir -p backups
+podman exec aegis-mesh-pg17 pg_dump -U postgres -Fc aegis_dev > "backups/aegis-$(date +%Y%m%d-%H%M%S).dump"
+```
+
+Check the dump exit status and list its contents with pg_restore --list. Rehearse recovery on a separate empty instance with matching roles, using pg_restore --exit-on-error --single-transaction against the new database as a restoration operator. Verify ownership, grants, version, row counts and representative digests before switching configuration. Never restore over the original database. Store encrypted offline copies and test restoration before relying on them.
+
+Downgrading 0001 to base drops all five tables. Only the disposable integration test calls Alembic downgrade, after confirming a new empty cluster before upgrade. For databases containing data, roll back via a compatible application release or a verified backup restored separately. Prefer corrective forward migrations.
+
+## Planned extensions
+The table below describes the later target design. Only identity stubs, role membership and versioned skills above are live. Defer passwords, sessions, permissions, policy, approvals and audit decisions to governance work. Task observations, workflow definitions, executions, outcomes and checkpoints await the recovery and adapter contracts. Provider records and vector search await measured requirements.
 
 | Entities | Relationships and integrity |
 |---|---|
@@ -13,7 +90,7 @@ Use UUID primary keys, UTC timestamps, explicit foreign keys and owner-scoped re
 | operations, checkpoints | Unique (task_id, logical_key) across replans. Intent, input fingerprint, expected output, status and inverse metadata. Checkpoint references verified operation and snapshot |
 | events, audit, requests | Unique task event sequence. Append-only audit with actor, correlation ID, decision and reason. Unique actor, route and idempotency key with request digest and response reference |
 
-## Crash boundary
+## Planned crash boundary
 Lock the task row, check version, insert operation intent and event in one transaction. Release before file I/O. Use an exclusive workspace lease and no-clobber local writes. Reobserve and atomically commit verified outcome, checkpoint and event. Never hold a transaction while waiting for a human.
 
 After a crash, compare source identity and destination fingerprint to intent. Verified destination with expected source state permits reconciliation. Unchanged source with absent destination permits a newly authorized retry. Conflicts or missing evidence pause. Derive logical keys from stable input identity, rule revision and output purpose. Rebuild reports from unique verified row keys. Database rollback alone cannot restore files.

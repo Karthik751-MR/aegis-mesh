@@ -8,6 +8,7 @@ from typing import Annotated, Literal
 from uuid import uuid4
 
 from aegis.config import Settings
+from aegis.core.db.connection import Readiness, connect, probe
 from fastapi import FastAPI, Query, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
@@ -76,11 +77,15 @@ def failure(request: Request, status: int, code: str, message: str) -> JSONRespo
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    db = app.state.database
+    app.state.engine = connect(db) if db else None
     app.state.ready = True
     try:
         yield
     finally:
         app.state.ready = False
+        if app.state.engine is not None:
+            app.state.engine.dispose()
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -96,6 +101,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         openapi_url="/api/openapi.json",
         responses={422: {"model": Error}, 500: {"model": Error}},
     )
+    app.state.database = config.db
     app.add_middleware(
         CORSMiddleware,
         allow_origins=[config.ui_origin],
@@ -158,6 +164,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if not getattr(app.state, "ready", False):
             return failure(request, 503, "unavailable", "Application is not ready.")
         return Health()
+
+    @app.get(PREFIX + "/readiness")
+    def readiness(query: Annotated[NoQuery, Query()]) -> Readiness:
+        """Report persistence readiness independently of shell liveness."""
+        if not getattr(app.state, "ready", False):
+            return Readiness()
+        return probe(app.state.engine)
 
     @app.get(PREFIX + "/info")
     async def info(query: Annotated[NoQuery, Query()]) -> Info:
