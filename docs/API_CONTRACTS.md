@@ -12,7 +12,7 @@ Read-only loopback endpoints under /api/v1 require no credentials. All responses
 Unknown query fields and invalid filters return 422. Error envelopes use code, message and request_id. Invalid hosts return 400. Missing paths return 404. Server failures return 500 without exception details. CORS permits GET for the configured local UI origin. Logs contain event, status and request ID only.
 
 ## Full design for later phases
-Only health in the table below is already live. Session and mutation rules are future scope.
+Consult the live Phase 2B table below for account and skill endpoints. The remaining workflow contracts are proposals.
 Prefix /api/v1. JSON over loopback, same-origin session cookie and CSRF token for mutations after login. IDs are opaque UUIDs. Use UTC RFC 3339 timestamps. Derive actor from session. Reject unknown fields. Require Idempotency-Key on job creation and execution commands. Repeat identical requests with the original result, reject changed bodies under the same key. Require If-Match with the current task ETag on existing-task mutations except stop.
 
 | Method and path | Request → response |
@@ -49,3 +49,26 @@ GET /api/v1/readiness returns HTTP 200 for a successful status observation, incl
 | connected | current | true |
 
 The check verifies one expected Alembic head and readable mapped columns. Full schema comparison runs separately. The original health, info and modules contracts remain unchanged. No mutation endpoints are live.
+
+## Phase 2B · Live browser API
+This section supersedes the proposed session routes. Use /api/v1 and the [browser request requirements](AUTHENTICATION.md#browser-and-api-boundary). JSON uses snake_case for transport fields. The nested .aegis body retains its own schema. All mutations require an exact Origin and X-Aegis-CSRF header. Session cookies are only issued via Set-Cookie.
+
+| Method and path | Input and successful result |
+|---|---|
+| POST /auth/register | display_name, email, password. 202 for valid requests including duplicates |
+| POST /auth/login | email, password. 204 with rotated cookie |
+| GET /auth/me | Current account ID, display name, canonical email, email_verified false, roles and permissions. Guest returns null. Also serves profile retrieval |
+| PATCH /users/me | display_name only. Returns updated account |
+| POST /users/me/change-password | current_password and password. 204 revokes all sessions |
+| POST /auth/logout or /auth/logout-all | Empty JSON object. 204 revokes one or all sessions and clears the cookie |
+| GET /auth/sessions | Active sessions with management UUID, current flag, creation, activity and expiry times |
+| DELETE /auth/sessions/{session_id} | Revoke an owned session. 204 |
+| GET /auth/events | Last 30 own event kinds and timestamps |
+| GET /admin/events | Last 50 event kinds and timestamps, administrator plus explicit review permission |
+| GET /skills | Latest owned skill summaries |
+| POST /skills | Raw revision-one .aegis JSON. 201 with a new local skill_id, revision, name, creation time and body |
+| GET /skills/{skill_id} | Latest owned document |
+| GET /skills/{skill_id}/revisions | Owned revision documents in ascending order |
+| POST /skills/{skill_id}/revisions | Full validated next document with matching local skillId and unchanged history prefix. 201 with stored revision |
+
+A new local ID on import prevents UUID collisions revealing another owner's procedures. Use the returned body for edits. Authentication failure returns 401, authorization or CSRF rejection 403, missing or foreign resource 404, conflicting revision 409, oversized or unbounded body 413, inappropriate media type 415, invalid fields 422, throttling 429 and unavailable storage 503. Responses retain the public error envelope and no-store policy.

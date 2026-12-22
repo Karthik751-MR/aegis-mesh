@@ -29,7 +29,7 @@ def main(action: str) -> int:
         print("Database unconfigured")
         return 1
     password = None
-    if action == "db-migrate":
+    if action in ("db-migrate", "create-admin", "sessions-cleanup"):
         secret = os.getenv("AEGIS_MIGRATION_PASSWORD")
         if not secret and settings.managed:
             secret = (LOCAL / "migration").read_text().strip()
@@ -38,6 +38,12 @@ def main(action: str) -> int:
         password = SecretStr(secret)
     engine = connect(db, password)
     try:
+        if action in ("create-admin", "sessions-cleanup"):
+            from scripts.accounts import bootstrap, cleanup
+
+            (bootstrap if action == "create-admin" else cleanup)(engine)
+            print("Completed", action)
+            return 0
         if action in ("db-current", "db-migrate"):
             with engine.begin() as conn:
                 cfg = migrations()

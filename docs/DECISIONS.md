@@ -21,3 +21,10 @@ Accepted for planning on 2026-12-22. Revisit through a dated entry with evidence
 - 12. Synchronous SQLAlchemy 2 and Psycopg 3 keep transaction, migration and test semantics consistent. FastAPI runs the synchronous readiness route in its worker pool. Revisit if measured concurrency warrants an async stack.
 - 13. Split Phase 2 into persistence and later authentication/governance. Bring inert skill revision storage forward from Phase 3 to validate ownership and concurrency now. Defer resource binding, execution and review. Keep Core as sole owner.
 - 14. Keep Phase 1 shell release metadata and health contract stable. Expose separate persistence readiness. The shell stays useful during database outages. PostgreSQL 17 is compatible with [pgvector](https://github.com/pgvector/pgvector), but dimensions, distance metric and workload are undefined. No extension, vectors or indexes installed.
+
+## Phase 2B · 2026-12-22
+- 15. Use a host-only opaque cookie and persisted session digest. Immediate server revocation and cross-restart continuity fit the modular monolith. No JWTs or browser credential storage.
+- 16. For JSON browser APIs use the OWASP custom request header technique with exact Origin and restricted credentialed CORS. This replaces the proposed synchronizer token. No HTML form submissions to the API.
+- 17. Extend users and the three existing roles. Preserve disabled legacy owners. Default new viewers may manage their own inert drafts. Administrator event review adds no access to other owners' skills. Advanced approvals remain deferred.
+- 18. Canonicalize mailbox case and return the same 202 on duplicates. The unique constraint and atomic conflict handling prevent takeover through duplicate enrollment. No email verification is inferred.
+- 19. Keep the overview public for diagnostic access. Protect dashboard, account, security, library and review pages. A local UUID per new import prevents global portable IDs acting as an ownership probe.

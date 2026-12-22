@@ -1,4 +1,4 @@
-# Core persistence · Phase 2A
+# Core persistence
 
 ## Implemented in Alembic 0001
 PostgreSQL 17 stores five domain tables plus Alembic's version marker. The database is infrastructure inside Aegis Core. No user or skill mutation routes exist.
@@ -76,7 +76,7 @@ Check the dump exit status and list its contents with pg_restore --list. Rehears
 Downgrading 0001 to base drops all five tables. Only the disposable integration test calls Alembic downgrade, after confirming a new empty cluster before upgrade. For databases containing data, roll back via a compatible application release or a verified backup restored separately. Prefer corrective forward migrations.
 
 ## Planned extensions
-The table below describes the later target design. Only identity stubs, role membership and versioned skills above are live. Defer passwords, sessions, permissions, policy, approvals and audit decisions to governance work. Task observations, workflow definitions, executions, outcomes and checkpoints await the recovery and adapter contracts. Provider records and vector search await measured requirements.
+The table below describes the later target design. See the Phase 2B extension below for implemented credentials, sessions, permissions and events. Policy, approvals and audit decisions remain deferred. Task observations, workflow definitions, executions, outcomes and checkpoints await the recovery and adapter contracts. Provider records and vector search await measured requirements.
 
 | Entities | Relationships and integrity |
 |---|---|
@@ -96,3 +96,52 @@ Lock the task row, check version, insert operation intent and event in one trans
 After a crash, compare source identity and destination fingerprint to intent. Verified destination with expected source state permits reconciliation. Unchanged source with absent destination permits a newly authorized retry. Conflicts or missing evidence pause. Derive logical keys from stable input identity, rule revision and output purpose. Rebuild reports from unique verified row keys. Database rollback alone cannot restore files.
 
 Index owner plus updated time, pending operations by status and task events by sequence. Restrict deletion of referenced revisions. Purge expired sessions and unneeded observations by retention policy. Test migrations from empty and prior versions with backup restore.
+
+## Phase 2B · Alembic 0002
+The existing five tables and revision 0001 remain intact. The following extends the Phase 2A diagram.
+
+```mermaid
+erDiagram
+    users ||--o{ user_roles : has
+    roles ||--o{ user_roles : grants
+    roles ||--o{ role_permissions : maps
+    users ||--o{ login_sessions : opens
+    users o|--o{ auth_events : generates
+    users ||--o{ skills : owns
+    skills ||--|{ skill_revisions : preserves
+    users {
+        uuid id PK
+        varchar handle UK
+        varchar email UK
+        varchar display_name
+        varchar password_hash
+        boolean active
+    }
+    role_permissions {
+        varchar role PK,FK
+        varchar permission PK
+    }
+    login_sessions {
+        uuid id PK
+        uuid user_id FK
+        varchar digest UK
+        timestamptz created_at
+        timestamptz last_activity
+        timestamptz idle_until
+        timestamptz expires_at
+        timestamptz revoked_at
+        varchar reason
+    }
+    auth_events {
+        uuid id PK
+        uuid user_id FK
+        varchar kind
+        timestamptz created_at
+    }
+```
+
+Legacy handles and owner IDs remain unchanged. Legacy users start disabled with nullable credential fields. Active users must have an email, display name and password hash. Canonical addresses are unique. No legacy account is claimed via registration. Review any future enrollment procedure separately.
+
+The runtime may insert users, edit names and password hashes and insert viewer memberships under a PostgreSQL row policy. Only a privileged operator manages higher roles and account status. The role map is read-only to the runtime. Revocation and activity updates have column grants. Authentication events are append-only to runtime. The owner operates retention with make sessions-cleanup. This extends the original 0001 grants.
+
+Login and authenticated requests lock the account row in the same transaction that checks credentials or session state. The database trigger revokes sessions when the account is disabled. Idle and absolute expiry are checked before use regardless of cleanup. Downgrade to 0001 removes credentials, grants, events, session history and the disable trigger. Rehearse only in isolated test databases. Never use it as ordinary account recovery.

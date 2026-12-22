@@ -87,7 +87,12 @@ for (const [width, height] of [
         .click();
       await expect(
         page.getByRole("heading", {
-          name: name === "Overview" ? "Aegis Mesh" : name,
+          name:
+            name === "Overview"
+              ? "Aegis Mesh"
+              : name === "Skill Library"
+                ? "Sign in"
+                : name,
           exact: true,
         }),
       ).toBeVisible();

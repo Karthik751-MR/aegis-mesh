@@ -1,4 +1,4 @@
-"""Read-only local application metadata and lifecycle probes."""
+"""Local application composition, lifecycle and HTTP boundary."""
 
 import json
 import logging
@@ -7,8 +7,10 @@ from contextlib import asynccontextmanager
 from typing import Annotated, Literal
 from uuid import uuid4
 
+from aegis.api.accounts import COOKIE, router
 from aegis.config import Settings
-from aegis.core.db.connection import Readiness, connect, probe
+from aegis.core.auth import Attempts, Denied
+from aegis.core.db.connection import Conflict, Readiness, StoreError, connect, probe
 from fastapi import FastAPI, Query, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
@@ -89,7 +91,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
-    """Construct an isolated application without database or model dependencies."""
+    """Keep the public shell available independently of persistence."""
     config = settings or Settings()
     log.setLevel(config.log_level)
     app = FastAPI(
@@ -101,11 +103,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         openapi_url="/api/openapi.json",
         responses={422: {"model": Error}, 500: {"model": Error}},
     )
+    app.state.settings = config
+    app.state.attempts = Attempts()
     app.state.database = config.db
     app.add_middleware(
         CORSMiddleware,
         allow_origins=[config.ui_origin],
-        allow_methods=["GET"],
+        allow_methods=["GET", "POST", "DELETE", "PATCH"],
+        allow_headers=["X-Aegis-CSRF", "Content-Type"],
+        allow_credentials=True,
         expose_headers=["X-Request-ID"],
     )
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1"])
@@ -116,11 +122,39 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     ) -> Response:
         request.state.request_id = str(uuid4())
         try:
+            if request.method in {"POST", "PATCH", "DELETE", "PUT"}:
+                if (
+                    request.headers.get("origin") != config.ui_origin
+                    or request.headers.get("x-aegis-csrf") != "1"
+                ):
+                    raise Denied(403)
+                if (
+                    request.method != "DELETE"
+                    and request.headers.get("content-type", "").split(";")[0]
+                    != "application/json"
+                ):
+                    raise Denied(415)
+                limit = (
+                    262144 if request.url.path.startswith(PREFIX + "/skills") else 8192
+                )
+                length = request.headers.get(
+                    "content-length", "0" if request.method == "DELETE" else ""
+                )
+                if (
+                    not length.isdigit()
+                    or int(length) > limit
+                    or request.headers.get("transfer-encoding")
+                ):
+                    raise Denied(413)
+                if request.url.path.startswith(PREFIX + "/skills"):
+                    request.state.raw = await request.body()
             response = await call_next(request)
             if response.status_code == 400:
                 response = failure(
                     request, 400, "bad_request", "Host or origin rejected."
                 )
+        except Denied as error:
+            response = failure(request, error.status, "rejected", "Request rejected.")
         except Exception:
             response = failure(
                 request, 500, "internal_error", "Request could not be completed."
@@ -139,9 +173,49 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         )
         return response
 
+    @app.exception_handler(Denied)
+    async def denied(request: Request, exc: Denied) -> Response:
+        result = failure(
+            request,
+            exc.status,
+            "rejected",
+            {
+                401: "Authentication required or credentials invalid.",
+                403: "Access denied.",
+                404: "Resource not found.",
+                409: "Request could not be completed.",
+                422: "Invalid input.",
+                429: "Too many attempts. Try later.",
+            }.get(exc.status, "Request rejected."),
+        )
+        if exc.kind == "invalid_session":
+            result.delete_cookie(
+                COOKIE,
+                path="/api/v1",
+                httponly=True,
+                secure=config.secure_cookie,
+                samesite="strict",
+            )
+        if exc.status == 429:
+            result.headers["Retry-After"] = "60"
+        return result
+
+    @app.exception_handler(StoreError)
+    async def storage(request: Request, exc: StoreError) -> Response:
+        if isinstance(exc, Conflict):
+            return failure(request, 409, "conflict", "Request could not be completed.")
+        return failure(request, 503, "unavailable", "Service unavailable.")
+
+    app.include_router(
+        router,
+        responses={
+            code: {"model": Error} for code in (401, 403, 404, 409, 413, 415, 429, 503)
+        },
+    )
+
     @app.exception_handler(RequestValidationError)
     async def invalid(request: Request, exc: RequestValidationError) -> Response:
-        return failure(request, 422, "invalid_request", "Check query parameters.")
+        return failure(request, 422, "invalid_request", "Check request fields.")
 
     @app.exception_handler(HTTPException)
     async def http_error(request: Request, exc: HTTPException) -> Response:

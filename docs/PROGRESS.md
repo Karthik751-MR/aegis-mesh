@@ -25,11 +25,18 @@ Verified make setup and make check on Fedora, including a separate clean export 
 Verified the empty official remote, reviewed outgoing files and backed up unpublished history privately. Replaced personal commit email metadata with the repository-local GitHub noreply address. Trees, timestamps and messages matched. Published c6b66be, 0c8c1f8 and 601046e and verified the remote tip. Expanded ignore coverage and documented the permanent workflow.
 
 ## Phase 2A · 2026-12-22 · Complete on Fedora
-Core now owns PostgreSQL identity stubs, seeded roles, memberships, owned skills and immutable revisions. Added bounded .aegis import validation, transaction handling, migration 0001, separate readiness and Settings status. No public mutations or authentication. The Phase 2A commit remains local per the milestone instruction.
+Core now owns PostgreSQL identity stubs, seeded roles, memberships, owned skills and immutable revisions. Added bounded .aegis import validation, transaction handling, migration 0001, separate readiness and Settings status. No public mutations or authentication. Published and synchronized 4923daa after acceptance.
 
 Rootless Podman worked with host approval. Verified PostgreSQL 17.12 on 127.0.0.1:55432, missing schema before migration, current head afterward and the same current schema after a managed stop/start. Verified the running shell, health, modules and readiness through the development proxy. Disposable databases confirmed repeated upgrade, schema comparison, separate downgrade and re-upgrade, concurrent revision conflict, rollback, runtime restrictions and a synthetic skill surviving restart with API reconnection.
 
 Passed make check and make test-db. The 49 existing tests plus 27 new Python, 4 new frontend and 17 PostgreSQL tests total 97. Ruff, ESLint, Prettier, strict mypy, TypeScript, Vite build and pip check passed. Existing HTTPX warning remains. External deployment, production TLS and backup recovery rehearsal remain unverified.
 
+## Phase 2B · 2026-12-22 · Fedora
+Extended the existing user and role model with Alembic 0002, Argon2id credentials, database sessions, permission mappings, authentication events and owner-only skill endpoints. Added account entry, dashboard, profile, security, event review and library pages. Public overview and service checks remain available. See [account guide](AUTHENTICATION.md).
+
+Verified fresh and legacy upgrades in disposable PostgreSQL, including a preserved owner and two revisions. The development database had zero users, skills and revisions before upgrade and passed db-check at 0002. No test identities or administrator were created there. Tested concurrent duplicate registration, permissions, independent browser sessions, revocation, isolation, rate limits and outage recovery. Generated synthetic screenshots for 1440 and 375 px.
+
+Quality gates cover 71 Python unit/API tests, 14 Vitest tests, 40 PostgreSQL tests including 23 authentication tests, 6 workspace Playwright tests and 7 account Playwright tests. Count the 23 repeated by make test-auth only once. Ruff, ESLint, Prettier, strict mypy, TypeScript, production build and pip check passed. Existing Starlette HTTPX deprecation and environment warnings remain. Browser 503 handling uses an intercepted response alongside a separate real PostgreSQL interruption in integration tests.
+
 ## Next milestone
-Phase 2B awaits explicit instruction. Authentication, authorization, consent and governance gates in the [roadmap](DEVELOPMENT_ROADMAP.md) remain open.
+Phase 2C awaits explicit instruction. Advanced policy, consent and governance acceptance gates remain open.

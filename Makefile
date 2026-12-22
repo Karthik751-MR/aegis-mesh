@@ -11,7 +11,7 @@ setup:
 dev:
 	$(PY) scripts/dev.py
 backend:
-	$(PY) -m uvicorn aegis.api.app:create_app --factory --app-dir backend/src --host 127.0.0.1 --port 8000 --no-access-log
+	$(PY) -m uvicorn aegis.api.app:create_app --factory --app-dir backend/src --host 127.0.0.1 --port 8000 --no-access-log --no-proxy-headers
 frontend:
 	cd frontend && pnpm dev
 test:
@@ -38,9 +38,14 @@ doctor test-gpu test-hardware:
 test-camera:
 	$(PY) scripts/hardware.py test-camera
 
-DB_COMMANDS = db-up db-down db-status db-migrate db-current db-history db-check
+DB_COMMANDS = create-admin sessions-cleanup db-up db-down db-status db-migrate db-current db-history db-check
 .PHONY: $(DB_COMMANDS) test-db
 $(DB_COMMANDS):
 	PYTHONPATH=backend/src $(PY) -m scripts.db $@
 test-db:
 	$(PY) -m pytest -q db_tests
+
+.PHONY: test-auth
+test-auth:
+	$(PY) -m pytest -q db_tests/test_auth.py
+	PYTHONPATH=backend/src $(PY) -m scripts.auth_browser

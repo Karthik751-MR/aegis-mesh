@@ -30,6 +30,11 @@ The owner authorizes pushes of completed milestones only to https://github.com/K
 6. Report repository URL, branch, commit hash and message, push status, remote verification and working tree status for every milestone.
 
 ## PostgreSQL conventions
-Core owns synchronous SQLAlchemy units of work. Use a worker thread for blocking API operations. Validate untrusted skill bytes before writing. Scope every skill query to the authenticated owner once authentication exists. Keep mutation endpoints closed until then.
+Core owns synchronous SQLAlchemy units of work. Use a worker thread for blocking API operations. Validate untrusted skill bytes before writing. Scope every skill query to the authenticated owner once authentication exists. Keep any additional mutation endpoints closed until corresponding controls exist.
 
 Use rootless Podman and loopback bindings for local PostgreSQL. Request scoped host execution when isolated. Keep bootstrap, migration and runtime credentials separate and out of Git and logs. Never target development or external data for destructive tests. Use explicit Alembic revisions, review generated SQL, constraints and grants, and run make test-db alongside make check. No automatic migrations on API startup, schema resets or ORM create_all.
+
+## Authentication conventions
+Use Core's persisted opaque cookie sessions, request-scoped principal and permission checks. Never trust client roles or owner IDs. Keep owner filtering even for administrators. Preserve explicit Origin and CSRF header checks on all browser mutations. Never expose secrets through logs, validation details, URLs, screenshots or environment dumps. No real personal data in fixtures. Use the interactive admin command only for an explicitly requested account.
+
+Run make check, make test-db and make test-auth sequentially for identity changes. Browser test ports are shared. Use fresh rootless Podman test instances for all account writes, migrations and outage tests. Never run browser account tests against development data. Follow docs/AUTHENTICATION.md.

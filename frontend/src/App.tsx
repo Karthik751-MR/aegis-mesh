@@ -29,6 +29,8 @@ import {
   type Module,
 } from "./api";
 import { Button } from "./components/ui/button";
+import { Accounts } from "./Account";
+import { privatePaths, useIdentity, type Identity } from "./account";
 import { Mesh } from "./Mesh";
 
 type Page = {
@@ -82,7 +84,7 @@ const tools: Page[] = [
     id: "skills",
     name: "Skill Library",
     icon: BookOpen,
-    summary: "No skill library connected",
+    summary: "Manage your private procedures.",
     phase: 3,
     detail: "Review and manage versioned .aegis procedures before use.",
   },
@@ -107,7 +109,7 @@ const tools: Page[] = [
     id: "governance",
     name: "Governance",
     icon: ShieldCheck,
-    summary: "Access controls are not configured",
+    summary: "Policy management is planned",
     phase: 2,
     detail: "Manage roles, resource permissions and recording consent.",
   },
@@ -118,7 +120,13 @@ const groups = [
   { title: "Workspace", items: [overview, ...modules.slice(1)] },
   { title: "Management", items: tools },
 ];
-function Navigation({ close }: { close?: () => void }) {
+function Navigation({
+  close,
+  identity,
+}: {
+  close?: () => void;
+  identity: Identity;
+}) {
   const item = ({ id, name, icon: Icon }: typeof settings) => (
     <NavLink key={id} to={"/" + id} onClick={close}>
       <Icon />
@@ -149,6 +157,17 @@ function Navigation({ close }: { close?: () => void }) {
         </section>
       ))}
       <div className="bottom">
+        {identity.user ? (
+          <>
+            {item({ id: "dashboard", name: "Dashboard", icon: LayoutGrid })}
+            {item({ id: "account", name: "Profile", icon: Monitor })}
+            {item({ id: "security", name: "Security", icon: ShieldCheck })}
+            {identity.user.permissions.includes("events.review") &&
+              item({ id: "admin", name: "Security review", icon: ShieldCheck })}
+          </>
+        ) : (
+          item({ id: "login", name: "Sign in", icon: ShieldCheck })
+        )}
         {item(settings)}
         <div className="local">
           <Monitor />
@@ -211,7 +230,19 @@ export default function App() {
   const current =
     [overview, ...modules, ...tools, settings].find(
       (p) => "/" + p.id === route.pathname,
-    )?.name ?? "Page not found";
+    )?.name ??
+    (
+      {
+        "/login": "Sign in",
+        "/register": "Create account",
+        "/dashboard": "Dashboard",
+        "/account": "Profile",
+        "/security": "Security",
+        "/admin": "Security review",
+        "/unauthorized": "Access denied",
+      } as Record<string, string>
+    )[route.pathname] ??
+    "Page not found";
   useEffect(() => {
     document.title = current + " · Aegis Mesh";
     drawer.current?.close();
@@ -224,6 +255,7 @@ export default function App() {
   const readiness = useQuery({ ...readinessQuery, enabled: query.isSuccess });
   const service =
     query.isSuccess && readiness.isSuccess ? readiness.data : null;
+  const identity = useIdentity(query.isSuccess, query.isPending);
   const data = query.isError ? undefined : query.data;
   const invalid = query.error instanceof InvalidResponse;
   const status = query.isPending
@@ -255,7 +287,7 @@ export default function App() {
         Skip to content
       </a>
       <aside>
-        <Navigation />
+        <Navigation identity={identity} />
       </aside>
       <dialog
         ref={drawer}
@@ -264,7 +296,7 @@ export default function App() {
           if (e.target === drawer.current) drawer.current.close();
         }}
       >
-        <Navigation close={() => drawer.current?.close()} />
+        <Navigation identity={identity} close={() => drawer.current?.close()} />
       </dialog>
       <div className="workspace">
         <header>
@@ -361,18 +393,29 @@ export default function App() {
                 </>
               }
             />
-            {[...modules, ...tools].map((page) => (
-              <Route
-                key={page.id}
-                path={"/" + page.id}
-                element={
-                  <Preview
-                    page={page}
-                    row={data?.modules.find((m) => m.id === page.id)}
-                  />
-                }
-              />
-            ))}
+            {[...privatePaths, "/login", "/register", "/unauthorized"].map(
+              (path) => (
+                <Route
+                  key={path}
+                  path={path}
+                  element={<Accounts identity={identity} />}
+                />
+              ),
+            )}
+            {[...modules, ...tools]
+              .filter((page) => page.id !== "skills")
+              .map((page) => (
+                <Route
+                  key={page.id}
+                  path={"/" + page.id}
+                  element={
+                    <Preview
+                      page={page}
+                      row={data?.modules.find((m) => m.id === page.id)}
+                    />
+                  }
+                />
+              ))}
             <Route
               path="/settings"
               element={

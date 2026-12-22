@@ -1,7 +1,6 @@
 """Integration tests construct disposable clusters, never accept a target URL."""
 
 import json
-from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 from pathlib import Path
@@ -10,7 +9,7 @@ from uuid import UUID, uuid4
 
 import pytest
 from aegis.api.app import create_app
-from aegis.config import Database, Settings
+from aegis.config import Settings
 from aegis.core.db.connection import (
     HEAD,
     Conflict,
@@ -28,6 +27,7 @@ from pydantic import SecretStr
 from sqlalchemy import Engine, inspect, select, text
 from sqlalchemy.exc import IntegrityError
 
+from db_tests.conftest import Target, upgrade
 from scripts.postgres import Cluster
 
 SAMPLE = Path("docs/examples/board.aegis").read_bytes()
@@ -41,48 +41,6 @@ def document(key: UUID, number: int = 1) -> bytes:
         body["history"].append({"revision": 2, "summary": "New revision"})
         body["name"] = "Second"
     return json.dumps(body).encode()
-
-
-@pytest.fixture(scope="module")
-def cluster(
-    tmp_path_factory: pytest.TempPathFactory,
-) -> Iterator[tuple[Cluster, Database, Engine]]:
-    instance = Cluster("aegis-test-" + uuid4().hex, tmp_path_factory.mktemp("isolated"))
-    db = instance.start()
-    owner = connect(db, SecretStr((instance.directory / "migration").read_text()))
-    try:
-        with owner.connect() as conn:
-            if (
-                db.port == 55432
-                or conn.scalar(text("SELECT current_database()")) != "aegis_test"
-                or inspect(conn).get_table_names()
-            ):
-                pytest.fail("Expected a fresh disposable database")
-        yield instance, db, owner
-    finally:
-        owner.dispose()
-        instance.remove_test()
-
-
-type Target = tuple[Cluster, Database, Engine]
-
-
-def upgrade(owner: Engine) -> None:
-    with owner.begin() as conn:
-        cfg = migrations()
-        cfg.attributes["connection"] = conn
-        command.upgrade(cfg, "head")
-
-
-@pytest.fixture(scope="module")
-def runtime(cluster: Target) -> Iterator[Engine]:
-    _, db, owner = cluster
-    upgrade(owner)
-    engine = connect(db)
-    try:
-        yield engine
-    finally:
-        engine.dispose()
 
 
 def identity(owner: Engine) -> UUID:
@@ -105,7 +63,7 @@ def test_schema_history_and_preservation(runtime: Engine, cluster: Target) -> No
         assert (
             conn.scalar(text("SELECT version_num FROM alembic_version"))
             == HEAD
-            == "0001"
+            == "0002"
         )
     with transaction(runtime) as s:
         assert s.get(User, uid)
@@ -128,7 +86,22 @@ def test_disposable_downgrade(tmp_path: Path) -> None:
             create_app(Settings(environment="test", db=db)), base_url="http://localhost"
         ) as client:
             assert client.get("/api/v1/readiness").json()["schema_status"] == "mismatch"
+            with owner.begin() as conn:
+                cfg = migrations()
+                cfg.attributes["connection"] = conn
+                command.upgrade(cfg, "0001")
+                uid, key = uuid4(), uuid4()
+                conn.execute(
+                    text("INSERT INTO users(id,handle) VALUES(:id,'legacy')"),
+                    {"id": uid},
+                )
+            with transaction(owner) as db_session:
+                save(db_session, uid, document(key))
+                save(db_session, uid, document(key, 2))
             upgrade(owner)
+            with transaction(owner) as db_session:
+                assert len(history(db_session, uid, key)) == 2
+                assert not db_session.get_one(User, uid).active
             assert client.get("/api/v1/readiness").json()["ready"]
             with owner.begin() as conn:
                 cfg = migrations()

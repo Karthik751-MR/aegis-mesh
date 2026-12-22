@@ -38,7 +38,16 @@ class User(Created, Base):
     __tablename__ = "users"
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
     handle: Mapped[str] = mapped_column(String(48), unique=True)
+    email: Mapped[str | None] = mapped_column(String(254), unique=True)
+    display_name: Mapped[str | None] = mapped_column(String(80))
+    password_hash: Mapped[str | None] = mapped_column(String(256))
+    active: Mapped[bool] = mapped_column(server_default="false")
     __table_args__ = (
+        CheckConstraint("email IS NULL OR email=lower(email)", name="canonical"),
+        CheckConstraint(
+            "NOT active OR (email IS NOT NULL AND display_name IS NOT NULL AND password_hash IS NOT NULL)",
+            name="credentials",
+        ),
         CheckConstraint("handle ~ '^[a-z][a-z0-9_]{0,47}$'", name="handle"),
     )
 
@@ -105,3 +114,39 @@ class Revision(Created, Base):
             name="metadata",
         ),
     )
+
+
+class RolePermission(Base):
+    __tablename__ = "role_permissions"
+    role: Mapped[str] = mapped_column(
+        ForeignKey("roles.name", ondelete="RESTRICT"), primary_key=True
+    )
+    permission: Mapped[str] = mapped_column(String(40), primary_key=True)
+
+
+class LoginSession(Created, Base):
+    __tablename__ = "login_sessions"
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"))
+    digest: Mapped[str] = mapped_column(String(64), unique=True)
+    last_activity: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    idle_until: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    reason: Mapped[str | None] = mapped_column(String(32))
+    __table_args__ = (
+        Index("ix_sessions_user", "user_id", "revoked_at"),
+        Index("ix_sessions_expiry", "idle_until"),
+        CheckConstraint("idle_until <= expires_at", name="lifetime"),
+        CheckConstraint("(revoked_at IS NULL) = (reason IS NULL)", name="revocation"),
+    )
+
+
+class AuthEvent(Created, Base):
+    __tablename__ = "auth_events"
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    user_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="RESTRICT")
+    )
+    kind: Mapped[str] = mapped_column(String(40))
+    __table_args__ = (Index("ix_auth_events_user", "user_id", "created_at"),)

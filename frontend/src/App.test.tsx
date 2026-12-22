@@ -126,3 +126,61 @@ test.each([
     expect(screen.getAllByText("Backend online").length).toBeGreaterThan(0);
   },
 );
+
+test("guest cannot see account details while identity is pending", async () => {
+  const original = fetch;
+  vi.stubGlobal("fetch", (url: string) =>
+    url.endsWith("/auth/me")
+      ? Promise.resolve(Response.json(null))
+      : original(url),
+  );
+  mount("/account");
+  expect(screen.queryByLabelText("Display name")).not.toBeInTheDocument();
+  await screen.findByRole("heading", { name: "Sign in" });
+  expect(screen.getByLabelText("Password", { exact: true })).toHaveAttribute(
+    "autocomplete",
+    "current-password",
+  );
+  await userEvent.click(screen.getByLabelText("Show password"));
+  expect(screen.getByLabelText("Password", { exact: true })).toHaveAttribute(
+    "type",
+    "text",
+  );
+});
+test("registration rejects mismatched passphrases locally", async () => {
+  const original = fetch;
+  vi.stubGlobal("fetch", (url: string) =>
+    url.endsWith("/auth/me")
+      ? Promise.resolve(Response.json(null))
+      : original(url),
+  );
+  mount("/register");
+  await userEvent.type(
+    await screen.findByLabelText("Display name"),
+    "Synthetic",
+  );
+  await userEvent.type(
+    screen.getByLabelText("Email address"),
+    "fixture@example.org",
+  );
+  await userEvent.type(
+    screen.getByLabelText("New password", { exact: true }),
+    crypto.randomUUID(),
+  );
+  await userEvent.type(
+    screen.getByLabelText("Confirm password", { exact: true }),
+    crypto.randomUUID(),
+  );
+  await userEvent.click(screen.getByRole("button", { name: "Create account" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent("do not match");
+});
+test("expired account is distinct from service failure", async () => {
+  const original = fetch;
+  vi.stubGlobal("fetch", (url: string) =>
+    url.endsWith("/auth/me")
+      ? Promise.resolve(Response.json({}, { status: 401 }))
+      : original(url),
+  );
+  mount("/security");
+  await screen.findByText(/Your session ended/);
+});

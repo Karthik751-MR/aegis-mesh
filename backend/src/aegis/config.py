@@ -38,9 +38,17 @@ class Settings(BaseSettings):
         env_nested_delimiter="__",
         hide_input_in_errors=True,
     )
-    ui_origin: Literal["http://127.0.0.1:5173", "http://localhost:5173"] = (
-        "http://127.0.0.1:5173"
+    ui_origin: str = Field(
+        default="http://127.0.0.1:5173",
+        pattern=r"^https?://(127\.0\.0\.1|localhost)(:517[34])?$",
     )
+    idle_seconds: int = Field(default=1800, ge=120, le=86400)
+    absolute_seconds: int = Field(default=28800, ge=120, le=604800)
+
+    @property
+    def secure_cookie(self) -> bool:
+        return self.ui_origin.startswith("https://")
+
     log_level: Literal["INFO", "WARNING", "ERROR"] = Field(default="INFO")
     environment: Literal["development", "test", "production"] = "development"
     db: Database | None = None
@@ -52,6 +60,10 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def configure(self) -> Self:
+        if self.idle_seconds > self.absolute_seconds:
+            raise ValueError("Idle timeout exceeds session lifetime")
+        if self.environment == "production" and not self.secure_cookie:
+            raise ValueError("HTTPS origin required")
         if self.environment == "production" and (
             not self.db or self.db.tls != "verify-full"
         ):

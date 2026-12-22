@@ -51,3 +51,8 @@ React Router maps the nine destinations and a separate Core detail view. App.tsx
 
 ## Phase 2A implementation
 Persistence now lives under backend/src/aegis/core/db. Core validates skill bytes in core/skills.py. Central settings supply the API lifespan with a lazily connected pool. The synchronous readiness endpoint runs in a worker thread. Settings polls it independently from shell liveness, so database outages do not hide the module directory. Alembic revisions live under backend/migrations and separate PostgreSQL integration tests under db_tests.
+
+## Phase 2B · Core identity
+The composition root in api/app.py configures exact-origin CORS, mutation checks and safe response handling. api/accounts.py declares public schemas and dependencies, core/auth.py owns credentials, session policy, permission resolution and authentication events. SQLAlchemy sessions use function-scoped dependencies so writes commit before a successful response. Denied requests roll back changes before recording a separate security event. Role permissions and sessions share the existing PostgreSQL store. No new functional module or external service.
+
+React uses account.ts for identity state, response validation, safe redirects and cross-tab invalidation. Account.tsx owns the entry forms and checks access before mounting protected pages. Public overview, preview modules and Settings remain available. Personal data is never put into theme storage. See [account guide](AUTHENTICATION.md).

@@ -1,0 +1,69 @@
+"""Run the browser suite on a fresh disposable PostgreSQL cluster only."""
+
+import os
+import subprocess
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from uuid import uuid4
+
+from aegis.core.db.connection import connect, migrations
+from alembic import command
+from pydantic import SecretStr
+from sqlalchemy import inspect, text
+
+from scripts.postgres import Cluster
+
+
+def main() -> None:
+    with TemporaryDirectory() as directory:
+        cluster = Cluster("aegis-test-" + uuid4().hex, Path(directory))
+        db = cluster.start()
+        try:
+            owner = connect(
+                db, SecretStr((cluster.directory / "migration").read_text())
+            )
+            try:
+                with owner.begin() as conn:
+                    if (
+                        db.port == 55432
+                        or conn.scalar(text("SELECT current_database()"))
+                        != "aegis_test"
+                        or inspect(conn).get_table_names()
+                    ):
+                        raise RuntimeError("Expected isolated database")
+                    cfg = migrations()
+                    cfg.attributes["connection"] = conn
+                    command.upgrade(cfg, "head")
+            finally:
+                owner.dispose()
+            env = {
+                k: v
+                for k, v in os.environ.items()
+                if not k.startswith(("AEGIS_", "PG"))
+            }
+            env.update(
+                AEGIS_ENVIRONMENT="test",
+                AEGIS_DB__PORT=str(db.port),
+                AEGIS_DB__NAME=db.name,
+                AEGIS_DB__PASSWORD=db.password.get_secret_value(),
+                AEGIS_UI_ORIGIN="http://127.0.0.1:5174",
+            )
+            subprocess.run(
+                [
+                    "pnpm",
+                    "exec",
+                    "playwright",
+                    "test",
+                    "--config",
+                    "playwright.auth.config.ts",
+                ],
+                cwd="frontend",
+                env=env,
+                check=True,
+            )
+        finally:
+            cluster.remove_test()
+
+
+if __name__ == "__main__":
+    main()

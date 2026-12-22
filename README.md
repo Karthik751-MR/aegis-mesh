@@ -89,3 +89,24 @@ Start the API after the first database setup so it discovers the generated crede
 | `make test-db` | Required separate integration suite using disposable PostgreSQL containers. No development server required |
 
 Run both `make check` and `make test-db` for database changes. Normal automated checks require no database server. Keep the ignored .aegis directory private and retain it alongside the volume. See [database operations](docs/DATABASE_DESIGN.md) for external connections, roles, isolation, backup and recovery. The repository is [Karthik751-MR/aegis-mesh](https://github.com/Karthik751-MR/aegis-mesh).
+
+## Phase 2B · Accounts
+Use the existing repository-root Python 3.12.14 environment. After upgrading from Phase 2A, install the updated lock and migrate the local PostgreSQL database before signing in.
+
+```sh
+.venv/bin/python -m pip install -r requirements.lock
+make db-up
+make db-migrate
+make db-check
+make dev
+```
+
+Use [127.0.0.1](http://127.0.0.1:5173/register) consistently in the browser. The same-origin Vite proxy forwards /api. Use synthetic information during development. Registration creates a viewer. Sign in separately, then open Dashboard, Profile, Security or Skill Library. The public overview and diagnostics remain available without an account. Email addresses are unverified. There is no email delivery or recovery service.
+
+| Command | Purpose |
+|---|---|
+| `make create-admin` | Create a new administrator interactively in the configured database. Requires a trusted terminal and migration credentials. No default password |
+| `make sessions-cleanup` | Delete expired or revoked sessions and authentication events older than 90 days in the configured database |
+| `make test-auth` | Run isolated authentication integration tests and a separate Playwright suite with disposable accounts |
+
+Run make check, make test-db and make test-auth sequentially. Browser suites share test ports. See [account and security guide](docs/AUTHENTICATION.md) for the permission matrix and limitations.

@@ -14,4 +14,4 @@ All numbers are proposed acceptance targets. Each phase requires recorded test e
 | 8 | Integration | Replay one end-to-end task per domain offline with shared history and skills. Exercise model loss, revocation, stop and stale approval. Demonstrate two real local model capabilities or report gate blocked |
 | 9 | Evaluation and demo | Run all five strategies on paired scenarios, publish seeds, failures, resource data and metric intervals. Rehearse three live scenarios twice and document deviations |
 
-Phase 2A covers the database portion of Phase 2 and inert revision persistence from Phase 3. Phase 2B retains the pending identity and governance requirements. Phase 2 remains open until its full gate passes.
+Phase 2A covers the database portion of Phase 2 and inert revision persistence from Phase 3. Phase 2B covers authentication, sessions and authorization. Phase 2C retains consent and advanced governance requirements. Phase 2 remains open until its full gate passes.

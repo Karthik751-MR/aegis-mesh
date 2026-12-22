@@ -110,6 +110,25 @@ def test_openapi(client: TestClient) -> None:
         "/api/v1/info",
         "/api/v1/modules",
         "/api/v1/readiness",
+        *(
+            "/api/v1/" + path
+            for path in (
+                "auth/register",
+                "auth/login",
+                "auth/logout",
+                "auth/logout-all",
+                "auth/me",
+                "auth/sessions",
+                "auth/sessions/{session_id}",
+                "auth/events",
+                "admin/events",
+                "users/me",
+                "users/me/change-password",
+                "skills",
+                "skills/{skill_id}",
+                "skills/{skill_id}/revisions",
+            )
+        ),
     }
 
 

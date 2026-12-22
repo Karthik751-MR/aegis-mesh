@@ -11,3 +11,8 @@ Assume hostile imports, misleading model outputs, stale browser events, concurre
 
 ## Phase 2A boundaries
 Use the [database operations guide](DATABASE_DESIGN.md) for isolated roles and private credentials. An owner-scoped repository requires a trusted caller. It cannot authenticate users or authorize requests. Keep these operations internal. Runtime writes are limited by grants, and new connections reject superuser, role/database creation, RLS bypass and schema creation privileges. Protect the developer OS account, which controls Podman and migration files. Never log credentials, validation payloads, SQL parameters or raw driver exceptions.
+
+## Phase 2B · Implemented controls
+The [account security guide](AUTHENTICATION.md) supersedes the earlier unauthenticated shell assumptions. Login, registration, session cookies, password changes, per-request permission checks, redacted events and own-skill access are implemented. Public endpoints reveal only shell metadata, readiness and guest status. Per-resource filters apply even to administrators. Imported skills remain untrusted and inert. The service account is trusted to implement ownership. The membership insert policy is an additional database safeguard. No general tenant isolation guarantee exists for a compromised database credential.
+
+Use only synthetic accounts in tests. Never log bearer values, password hashes, password submissions, email addresses, session headers or SQL bind values. Do not enable Uvicorn access logging, proxy header trust or debug traces for local credential traffic. Admin bootstrap must not promote an existing registration. Keep the operator terminal and backups private.
