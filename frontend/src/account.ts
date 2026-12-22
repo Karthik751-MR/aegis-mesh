@@ -110,6 +110,7 @@ export const privatePaths = [
   "/security",
   "/admin",
   "/skills",
+  "/governance",
 ];
 export function destination(search: string) {
   const next = new URLSearchParams(search).get("next");

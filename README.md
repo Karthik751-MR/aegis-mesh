@@ -3,7 +3,7 @@
 
 Aegis-Mesh: An AI Control Plane for Secure Enterprise AI Governance and Multi-Model Orchestration
 
-Phase 1 provides a runnable local shell and a read-only API. The research question is whether one recovery engine can preserve completed work across browser guidance, board restoration and interrupted file processing. These capabilities are previews.
+Phase 2C provides a local shell, authenticated skill storage and [governance](docs/GOVERNANCE.md) in Aegis Core. The research question is whether one recovery engine can preserve completed work across browser guidance, board restoration and interrupted file processing. These capabilities are previews.
 
 ## Reading guide
 - Start with [vision and MVP](docs/PROJECT_VISION.md), [progress](docs/PROGRESS.md), [roadmap](docs/DEVELOPMENT_ROADMAP.md) and [limitations](docs/KNOWN_LIMITATIONS.md).
@@ -37,7 +37,7 @@ Setup creates the root .venv if missing, verifies isolation and patch version, u
 | make e2e | Playwright with a separate API on 18001 and UI on 5174 |
 | make check | All checks above plus pip check |
 
-Browser checks default to installed Chrome. Alternatively install the Playwright Chromium browser with `cd frontend && pnpm exec playwright install chromium` and run `PLAYWRIGHT_CHANNEL=chromium make check` from the root. Keep test ports free. Screenshots go to frontend/test-results. Expected proxy failures during deliberate interruption are followed by a verified reconnect. Production hosting is outside Phase 1.
+Browser checks default to installed Chrome. Alternatively install the Playwright Chromium browser with `cd frontend && pnpm exec playwright install chromium` and run `PLAYWRIGHT_CHANNEL=chromium make check` from the root. Keep test ports free. Optional screenshots go to frontend/test-results. Expected proxy failures during deliberate interruption are followed by a verified reconnect. Production hosting is outside Phase 1.
 
 ## Optional Fedora diagnostics
 Run from the repository root with the existing Python 3.12.14 environment. Hardware probes are separate from `make check` and the application.
@@ -110,3 +110,8 @@ Use [127.0.0.1](http://127.0.0.1:5173/register) consistently in the browser. The
 | `make test-auth` | Run isolated authentication integration tests and a separate Playwright suite with disposable accounts |
 
 Run make check, make test-db and make test-auth sequentially. Browser suites share test ports. See [account and security guide](docs/AUTHENTICATION.md) for the permission matrix and limitations.
+
+## Phase 2C · Governance
+After Phase 2B, use the same environment and lockfiles. Back up any valued data, run `make db-up`, `make db-migrate` and `make db-check` for Alembic 0003, then `make dev`. Sign in and open [Governance](http://127.0.0.1:5173/governance). Start with Simulator for synthetic decisions. My requests and Consents store real records. An independent operator or administrator is needed to review a draft receipt. No browser, camera, file or model adapter is active.
+
+Read [governance](docs/GOVERNANCE.md) for examples, the policy matrix and integration requirements. Run `make test-policies` for pure decisions, `make test-governance` for decisions and disposable PostgreSQL workflows, or `make test-consent` for focused consent checks. The standard check includes policy and UI tests. Run the full database and account browser gates separately. Browser screenshot output is opt-in via AEGIS_TEST_SCREENSHOTS=1 for explicitly authorized synthetic runs.

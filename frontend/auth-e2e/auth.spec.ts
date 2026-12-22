@@ -51,7 +51,7 @@ const person = () => ({
   email: randomUUID() + "@example.org",
   password: randomUUID(),
 });
-type Person = ReturnType<typeof person>;
+type Person = { email: string; password: string };
 function button(page: Page, name: string) {
   return page.getByRole("button", { name, exact: true });
 }
@@ -89,10 +89,11 @@ for (const width of [1440, 375]) {
     const user = person();
     await page.goto("/register");
     await expect(page.getByLabel("Display name")).toBeVisible();
-    await page.screenshot({
-      path: info.outputPath("register.png"),
-      fullPage: true,
-    });
+    if (process.env.AEGIS_TEST_SCREENSHOTS === "1")
+      await page.screenshot({
+        path: info.outputPath("register.png"),
+        fullPage: true,
+      });
     await signup(page, user);
     await page.goto("/login");
     await expect(page.getByLabel("Password", { exact: true })).toBeVisible();
@@ -101,10 +102,11 @@ for (const width of [1440, 375]) {
     await page.evaluate(() =>
       Promise.all(document.getAnimations().map((a) => a.finished)),
     );
-    await page.screenshot({
-      path: info.outputPath("login.png"),
-      fullPage: true,
-    });
+    if (process.env.AEGIS_TEST_SCREENSHOTS === "1")
+      await page.screenshot({
+        path: info.outputPath("login.png"),
+        fullPage: true,
+      });
     await signin(page, user);
     await page.reload();
     await expect(page.getByText("Morgan Sample")).toBeVisible();
@@ -114,10 +116,11 @@ for (const width of [1440, 375]) {
     await expect(page.getByText("Profile saved.")).toBeVisible();
     await page.getByText("Manage security", { exact: false }).click();
     await expect(page.getByText("This session")).toBeVisible();
-    await page.screenshot({
-      path: info.outputPath("security.png"),
-      fullPage: true,
-    });
+    if (process.env.AEGIS_TEST_SCREENSHOTS === "1")
+      await page.screenshot({
+        path: info.outputPath("security.png"),
+        fullPage: true,
+      });
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,
@@ -242,4 +245,171 @@ test("temporary database failure hides account data without logging out", async 
   await page.goto("/security");
   await button(page, "Sign out everywhere").click();
   await expect(page).toHaveURL(/\/login/);
+});
+
+const gov = "/api/v1/governance/";
+const headers = { "X-Aegis-CSRF": "1", Origin: "http://127.0.0.1:5174" };
+async function governance(page: Page) {
+  const user = person();
+  await signup(page, user);
+  await signin(page, user);
+  await page.goto("/governance");
+  await expect(
+    page.getByRole("heading", { name: "Governance", exact: true }),
+  ).toBeVisible();
+}
+async function confirmAction(page: Page, name: string) {
+  await button(page, name).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await button(page, "Confirm").click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+}
+function admin() {
+  const email = process.env.AEGIS_TEST_REVIEW_EMAIL,
+    password = process.env.AEGIS_TEST_REVIEW_PASSWORD;
+  if (!email || !password) throw Error("Missing disposable reviewer");
+  return { email, password };
+}
+for (const width of [1440, 768, 360]) {
+  test("synthetic decisions and keyboard access " + width, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, "mediaDevices", {
+        get() {
+          throw Error("Unexpected media access");
+        },
+      });
+    });
+    const errors: string[] = [];
+    page.on("pageerror", (err) => errors.push(err.message));
+    await governance(page);
+    await button(page, "Simulator").focus();
+    await page.keyboard.press("Enter");
+    for (const [name, result] of [
+      ["Camera access", "REQUIRE CONSENT"],
+      ["Permanent deletion", "DENY"],
+      ["Rename 50 files", "REQUIRE APPROVAL"],
+      ["My own skill", "ALLOW"],
+    ]) {
+      await page
+        .getByRole("combobox", { name: "Scenario", exact: true })
+        .selectOption({ label: name });
+      await expect(page.locator(".gov-status")).toHaveText(result);
+      await expect(
+        page.getByText("Synthetic result · Nothing executed"),
+      ).toBeVisible();
+    }
+    expect(await (await page.request.get(gov + "requests")).json()).toEqual([]);
+    await button(page, "Switch to light theme").click();
+    for (const tab of ["Policies", "Events", "Consents", "My requests"]) {
+      await button(page, tab).click();
+      await expect(page.getByText("Loading…")).toHaveCount(0);
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      ).toBe(true);
+    }
+    await button(page, "Camera").click();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
+}
+test("grant and revoke a session-bound consent", async ({ page }) => {
+  await governance(page);
+  await button(page, "My requests").click();
+  await confirmAction(page, "Camera");
+  await confirmAction(page, "Grant once");
+  await expect(page.getByText(/Consent · GRANTED/)).toBeVisible();
+  await button(page, "Consents").click();
+  await confirmAction(page, "Revoke");
+  await expect(page.getByText(/Consent · REVOKED/)).toBeVisible();
+  const [row] = await (await page.request.get(gov + "requests")).json();
+  expect(row.verdict.reason).toBe("INVALIDATED");
+  expect(row.verdict.decision).toBe("DENY");
+});
+test("assigned review, private access, audit and changed revision", async ({
+  page,
+  browser,
+}) => {
+  await governance(page);
+  const reviewer = await browser.newPage(),
+    stranger = await browser.newPage();
+  try {
+    const saved = await page.request.post("/api/v1/skills", {
+      headers,
+      data: JSON.parse(
+        (await import("node:fs")).readFileSync(
+          "../docs/examples/board.aegis",
+          "utf8",
+        ),
+      ),
+    });
+    expect(saved.status()).toBe(201);
+    const { skill_id, body } = await saved.json();
+    await button(page, "My requests").click();
+    await button(page, "Private draft review").click();
+    await confirmAction(page, "Request review");
+    await confirmAction(page, "Grant once");
+    const [row] = await (await page.request.get(gov + "requests")).json();
+    const path = gov + "requests/" + row.id;
+    await governance(stranger);
+    expect((await stranger.request.get(path)).status()).toBe(404);
+    expect(
+      (
+        await stranger.request.post(path + "/approve", { headers, data: {} })
+      ).status(),
+    ).toBe(404);
+    await signin(reviewer, admin());
+    await reviewer.goto("/governance");
+    await button(reviewer, "Approval inbox").click();
+    await confirmAction(reviewer, "Approve");
+    await expect(reviewer.locator(".gov-status")).toHaveText("APPROVED");
+    await button(reviewer, "Events").click();
+    await expect(
+      reviewer.getByText("request approved", { exact: true }),
+    ).toBeVisible();
+    expect((await (await page.request.get(path)).json()).verdict.decision).toBe(
+      "ALLOW",
+    );
+    body.revision = 2;
+    body.history.push({ revision: 2, summary: "Changed" });
+    expect(
+      (
+        await page.request.post("/api/v1/skills/" + skill_id + "/revisions", {
+          headers,
+          data: body,
+        })
+      ).status(),
+    ).toBe(201);
+    expect((await (await page.request.get(path)).json()).state).toBe(
+      "INVALIDATED",
+    );
+  } finally {
+    await reviewer.close();
+    await stranger.close();
+  }
+});
+test("administrator publishes a versioned resource limit", async ({ page }) => {
+  const reviewer = admin();
+  await signin(page, reviewer);
+  await page.goto("/governance");
+  await button(page, "Policies").click();
+  const card = page.locator("article").filter({ hasText: "Rename files" });
+  await card.getByText("Manage policy").click();
+  await card.getByLabel("Resource limit").fill("12");
+  await card.getByRole("button", { name: "Review changes" }).click();
+  await page.getByLabel("Current password").fill(reviewer.password);
+  await button(page, "Confirm").click();
+  await expect(card.getByText("echo.rename v2")).toBeVisible();
+  await card.getByText("Revision history").click();
+  await expect(card.getByText(/v1 · Enabled/)).toBeVisible();
+  await button(page, "Simulator").click();
+  await page
+    .getByRole("combobox", { name: "Scenario", exact: true })
+    .selectOption({ label: "Rename 50 files" });
+  await expect(page.getByText("Reason · LIMIT")).toBeVisible();
+  await page.getByLabel("Affected resources").fill("12");
+  await expect(page.locator(".gov-status")).toHaveText("REQUIRE APPROVAL");
 });

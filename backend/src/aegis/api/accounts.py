@@ -7,6 +7,7 @@ from typing import Annotated, Any, Literal
 from uuid import UUID, uuid4
 
 from aegis.core import auth
+from aegis.core import governance as gov
 from aegis.core.db import skills
 from aegis.core.db.connection import StoreError, transaction
 from aegis.core.db.models import AuthEvent, LoginSession, Revision, Skill
@@ -82,8 +83,14 @@ def session(request: Request) -> Iterator[Session]:
     if engine is None:
         raise StoreError()
     try:
+        refusal = None
         with transaction(engine) as db:
-            yield db
+            try:
+                yield db
+            except gov.Refusal as denied:
+                refusal = denied
+        if refusal:
+            raise refusal
     except auth.Denied as error:
         if error.kind not in {"invalid_session", "throttled"}:
             with transaction(engine) as audit:
@@ -99,7 +106,10 @@ def active(request: Request, db: DB, token: SessionCookie) -> auth.Actor:
         db,
         token or "",
         request.app.state.settings,
-        True,
+        not (
+            request.url.path.startswith("/api/v1/governance/")
+            and (request.method == "GET" or request.url.path.endswith("/simulate"))
+        ),
     )
 
 
@@ -243,9 +253,25 @@ def review(db: DB, actor: Principal) -> list[Event]:
     return [Event.model_validate(row, from_attributes=True) for row in rows]
 
 
+def check_skill(
+    db: Session,
+    actor: auth.Actor,
+    action: Literal["core.read", "core.revise"],
+    key: UUID | None,
+) -> None:
+    owned = (
+        key is None
+        or db.scalar(
+            select(Skill.id).where(Skill.id == key, Skill.owner_id == actor.user.id)
+        )
+        is not None
+    )
+    gov.check(db, actor, action, owned=owned)
+
+
 @router.get("/skills")
 def library(db: DB, actor: Principal) -> list[Saved]:
-    actor.require("skills.read")
+    gov.check(db, actor, "core.read")
     query = (
         select(Revision)
         .join(Skill)
@@ -260,26 +286,24 @@ def library(db: DB, actor: Principal) -> list[Saved]:
 
 @router.get("/skills/{skill_id}")
 def detail(skill_id: UUID, db: DB, actor: Principal) -> Document:
-    actor.require("skills.read")
+    check_skill(db, actor, "core.read", skill_id)
     row = skills.latest(db, actor.user.id, skill_id)
     if not row:
-        raise auth.Denied(404, user_id=actor.user.id)
+        gov.refuse(db, actor.user.id, "core.read", "SCOPE", 404)
     return Document.model_validate(row, from_attributes=True)
 
 
 @router.get("/skills/{skill_id}/revisions")
 def versions(skill_id: UUID, db: DB, actor: Principal) -> list[Document]:
-    actor.require("skills.read")
+    check_skill(db, actor, "core.read", skill_id)
     rows = skills.history(db, actor.user.id, skill_id)
     if not rows:
-        raise auth.Denied(404, user_id=actor.user.id)
+        gov.refuse(db, actor.user.id, "core.read", "SCOPE", 404)
     return [Document.model_validate(row, from_attributes=True) for row in rows]
 
 
 def persist(db: Session, actor: auth.Actor, raw: bytes, key: UUID | None) -> Document:
-    actor.require("skills.write")
-    if key and not skills.latest(db, actor.user.id, key):
-        raise auth.Denied(404, user_id=actor.user.id)
+    check_skill(db, actor, "core.revise", key)
     try:
         doc = validate(raw)
         if key is None and doc["revision"] == 1:

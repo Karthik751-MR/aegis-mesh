@@ -6,7 +6,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from uuid import uuid4
 
-from aegis.core.db.connection import connect, migrations
+from aegis.core import auth
+from aegis.core.db.connection import connect, migrations, transaction
 from alembic import command
 from pydantic import SecretStr
 from sqlalchemy import inspect, text
@@ -34,6 +35,13 @@ def main() -> None:
                     cfg = migrations()
                     cfg.attributes["connection"] = conn
                     command.upgrade(cfg, "head")
+                reviewer = auth.Registration(
+                    email=uuid4().hex + "@example.org",
+                    display_name="Test reviewer",
+                    password=SecretStr(uuid4().hex),
+                )
+                with transaction(owner) as session:
+                    auth.register(session, reviewer, admin=True)
             finally:
                 owner.dispose()
             env = {
@@ -43,6 +51,9 @@ def main() -> None:
             }
             env.update(
                 AEGIS_ENVIRONMENT="test",
+                AEGIS_TEST_SCREENSHOTS=os.environ.get("AEGIS_TEST_SCREENSHOTS", "0"),
+                AEGIS_TEST_REVIEW_EMAIL=reviewer.email,
+                AEGIS_TEST_REVIEW_PASSWORD=reviewer.password.get_secret_value(),
                 AEGIS_DB__PORT=str(db.port),
                 AEGIS_DB__NAME=db.name,
                 AEGIS_DB__PASSWORD=db.password.get_secret_value(),

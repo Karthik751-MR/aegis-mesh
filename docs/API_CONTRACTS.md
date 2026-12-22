@@ -72,3 +72,24 @@ This section supersedes the proposed session routes. Use /api/v1 and the [browse
 | POST /skills/{skill_id}/revisions | Full validated next document with matching local skillId and unchanged history prefix. 201 with stored revision |
 
 A new local ID on import prevents UUID collisions revealing another owner's procedures. Use the returned body for edits. Authentication failure returns 401, authorization or CSRF rejection 403, missing or foreign resource 404, conflicting revision 409, oversized or unbounded body 413, inappropriate media type 415, invalid fields 422, throttling 429 and unavailable storage 503. Responses retain the public error envelope and no-store policy.
+
+## Phase 2C · Live governance API
+Prefix /api/v1/governance. All routes require the Phase 2B cookie. Send JSON with exact Origin and X-Aegis-CSRF on every mutation. List queries for version history, requests, consents and events take offset ≥ 0 and limit 1–100 (default 25). Timestamps are UTC. See [scope and lifecycle](GOVERNANCE.md).
+
+| Route | Contract |
+|---|---|
+| GET /policies | Current rules, limits and versions |
+| GET /policies/{action} | Newest first, including compiled v1 |
+| POST /policies | Create first override for registered action with action, enabled, max_count, password and expected_version 1. Returns 201 |
+| PATCH /policies/{action} | Same fields except action. Current expected_version required. Appends revision |
+| POST /requests | action is ghost.observe, rewind.camera or core.review_draft. Only the last requires skill_id. Returns 201 with scoped summary |
+| GET /requests | view=mine or inbox for assigned authorized review |
+| GET /requests/{key} | Current scope, actor, reviewer, status, consent, deadlines and verdict |
+| POST /requests/{key}/{operation} | approve, reject or cancel with an empty JSON object |
+| GET /consents | Personal choice history as request summaries |
+| POST /consents | request_id, decision of grant or deny and optional mode once or session |
+| POST /consents/{key}/revoke | Request UUID and empty JSON object |
+| GET /events | Personal events by default, optional correlation_id filter. system=true requires administrator and events.review |
+| POST /simulate | action, optional count 1–1000 and condition normal, foreign, unscoped, revoked, expired, changed, approved or consented. Returns synthetic scenario, policy and verdict with executed false |
+
+Read operations can materialize expired or invalid requests. A verdict includes decision, reason, explanation and all missing requirements. Hidden resources return 404, prohibited decisions 403, stale or terminal changes and missing independent reviewers 409, invalid bodies 422 and unavailable storage 503. The API issues no executable capability. Simulated DENY is a successful evaluation. Unavailable adapters cannot execute even after consent.

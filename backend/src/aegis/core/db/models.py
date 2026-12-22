@@ -150,3 +150,80 @@ class AuthEvent(Created, Base):
     )
     kind: Mapped[str] = mapped_column(String(40))
     __table_args__ = (Index("ix_auth_events_user", "user_id", "created_at"),)
+
+
+class PolicyRevision(Created, Base):
+    __tablename__ = "policy_revisions"
+    action: Mapped[str] = mapped_column(String(48), primary_key=True)
+    version: Mapped[int] = mapped_column(primary_key=True)
+    enabled: Mapped[bool]
+    max_count: Mapped[int]
+    editor_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"))
+    __table_args__ = (
+        CheckConstraint("version > 1 AND max_count BETWEEN 1 AND 1000", name="limits"),
+    )
+
+
+class GovernanceRequest(Created, Base):
+    __tablename__ = "governance_requests"
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    actor_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"))
+    reviewer_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="RESTRICT")
+    )
+    session_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("login_sessions.id", ondelete="SET NULL")
+    )
+    action: Mapped[str] = mapped_column(String(48))
+    resource_id: Mapped[UUID]
+    resource_version: Mapped[int]
+    policy_version: Mapped[int]
+    scope_digest: Mapped[str] = mapped_column(String(64))
+    state: Mapped[str] = mapped_column(String(16))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    __table_args__ = (
+        Index("ix_requests_actor", "actor_id", "created_at"),
+        Index("ix_requests_reviewer", "reviewer_id", "state"),
+        CheckConstraint("actor_id <> reviewer_id", name="independent"),
+        CheckConstraint(
+            "state IN ('PENDING','CONSENTED','APPROVED','REJECTED','CANCELLED','CONSUMED','INVALIDATED','EXPIRED')",
+            name="state",
+        ),
+        CheckConstraint("resource_version > 0 AND policy_version > 0", name="versions"),
+    )
+
+
+class Consent(Created, Base):
+    __tablename__ = "consents"
+    request_id: Mapped[UUID] = mapped_column(
+        ForeignKey("governance_requests.id", ondelete="RESTRICT"), primary_key=True
+    )
+    mode: Mapped[str] = mapped_column(String(12))
+    state: Mapped[str] = mapped_column(String(16))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    __table_args__ = (
+        CheckConstraint("mode IN ('once','session')", name="mode"),
+        CheckConstraint(
+            "state IN ('GRANTED','DENIED','REVOKED','EXPIRED','CONSUMED','INVALIDATED')",
+            name="state",
+        ),
+    )
+
+
+class GovernanceEvent(Created, Base):
+    __tablename__ = "governance_events"
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    correlation_id: Mapped[UUID]
+    actor_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"))
+    owner_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"))
+    action: Mapped[str] = mapped_column(String(48))
+    kind: Mapped[str] = mapped_column(String(40))
+    decision: Mapped[str] = mapped_column(String(24))
+    reason: Mapped[str] = mapped_column(String(48))
+    policy_version: Mapped[int]
+    __table_args__ = (
+        Index("ix_events_owner", "owner_id", "created_at"),
+        Index("ix_events_correlation", "correlation_id"),
+    )

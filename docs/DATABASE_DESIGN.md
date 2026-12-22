@@ -76,7 +76,7 @@ Check the dump exit status and list its contents with pg_restore --list. Rehears
 Downgrading 0001 to base drops all five tables. Only the disposable integration test calls Alembic downgrade, after confirming a new empty cluster before upgrade. For databases containing data, roll back via a compatible application release or a verified backup restored separately. Prefer corrective forward migrations.
 
 ## Planned extensions
-The table below describes the later target design. See the Phase 2B extension below for implemented credentials, sessions, permissions and events. Policy, approvals and audit decisions remain deferred. Task observations, workflow definitions, executions, outcomes and checkpoints await the recovery and adapter contracts. Provider records and vector search await measured requirements.
+The table below describes the later target design. See the Phase 2B extension below for implemented credentials, sessions, permissions and events. See the 0003 section for implemented policy, consent, approval and audit records. Task observations, workflow definitions, executions, outcomes and checkpoints await the recovery and adapter contracts. Provider records and vector search await measured requirements.
 
 | Entities | Relationships and integrity |
 |---|---|
@@ -145,3 +145,16 @@ Legacy handles and owner IDs remain unchanged. Legacy users start disabled with 
 The runtime may insert users, edit names and password hashes and insert viewer memberships under a PostgreSQL row policy. Only a privileged operator manages higher roles and account status. The role map is read-only to the runtime. Revocation and activity updates have column grants. Authentication events are append-only to runtime. The owner operates retention with make sessions-cleanup. This extends the original 0001 grants.
 
 Login and authenticated requests lock the account row in the same transaction that checks credentials or session state. The database trigger revokes sessions when the account is disabled. Idle and absolute expiry are checked before use regardless of cleanup. Downgrade to 0001 removes credentials, grants, events, session history and the disable trigger. Rehearse only in isolated test databases. Never use it as ordinary account recovery.
+
+## Phase 2C · Alembic 0003
+
+| Relation | Authority and retention |
+|---|---|
+| policy_revisions | Append-only changes keyed by action and version above the compiled v1. Editor references users |
+| governance_requests | UUID for proposal and independent decision. References actor, optional assigned reviewer and original session. Immutable scope digest and versions. Runtime updates state and decision time only |
+| consents | At most one choice per request, inheriting actor, scope, purpose and session. Runtime updates state and revocation time only |
+| governance_events | UUID, actor and subject references, action, correlation, reason and outcome. Runtime may read and insert only |
+
+All creation and deadline timestamps use timezone-aware values. State, mode, version and independent reviewer checks supplement application transitions. Session cleanup nulls the reference, invalidating an outstanding binding on the next check. Polymorphic resource UUIDs are resolved inside Core. Foreign key restrictions preserve subjects and events. Indexes cover owner history, reviewer queues and correlation lookup. Role permission additions are listed in [governance](GOVERNANCE.md).
+
+Use ordinary forward migration with the separate owner credential. No automatic startup migration. Downgrading 0003 deletes governance history and mappings. Keep this rehearsal strictly on disposable data. The upgrade test preserves a 0002 session and legacy revisions. Database transactions serialize decisions and related events. Deadline enforcement does not depend on cleanup.

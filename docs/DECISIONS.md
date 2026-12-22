@@ -28,3 +28,9 @@ Accepted for planning on 2026-12-22. Revisit through a dated entry with evidence
 - 17. Extend users and the three existing roles. Preserve disabled legacy owners. Default new viewers may manage their own inert drafts. Administrator event review adds no access to other owners' skills. Advanced approvals remain deferred.
 - 18. Canonicalize mailbox case and return the same 202 on duplicates. The unique constraint and atomic conflict handling prevent takeover through duplicate enrollment. No email verification is inferred.
 - 19. Keep the overview public for diagnostic access. Protect dashboard, account, security, library and review pages. A local UUID per new import prevents global portable IDs acting as an ownership probe.
+
+## Phase 2C · 2026-12-22
+- 20. Keep the mandatory registry in Core and version only bounded action overrides. Disabling means deny. Adding capabilities requires code review.
+- 21. Use a single request row for assignment and decision, a separate owner choice and append-only events. Serialize transitions with PostgreSQL locks. Re-evaluate at use and on inspection without resubmission.
+- 22. Use an inert, private draft review receipt for real independent review. The reviewer sees identifiers only. Device proposals can record explicit choices while adapters remain unavailable.
+- 23. Run simulations through the same evaluator with synthetic viewer facts. Keep consumption internal and never infer execution from a verdict.

@@ -49,3 +49,11 @@ test-db:
 test-auth:
 	$(PY) -m pytest -q db_tests/test_auth.py
 	PYTHONPATH=backend/src $(PY) -m scripts.auth_browser
+
+.PHONY: test-governance test-policies test-consent
+test-governance:
+	$(PY) -m pytest -q tests/test_policy.py db_tests/test_governance.py
+test-policies:
+	$(PY) -m pytest -q tests/test_policy.py
+test-consent:
+	$(PY) -m pytest -q db_tests/test_governance.py -k consent

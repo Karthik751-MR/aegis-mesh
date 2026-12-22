@@ -38,5 +38,14 @@ Verified fresh and legacy upgrades in disposable PostgreSQL, including a preserv
 
 Quality gates cover 71 Python unit/API tests, 14 Vitest tests, 40 PostgreSQL tests including 23 authentication tests, 6 workspace Playwright tests and 7 account Playwright tests. Count the 23 repeated by make test-auth only once. Ruff, ESLint, Prettier, strict mypy, TypeScript, production build and pip check passed. Existing Starlette HTTPX deprecation and environment warnings remain. Browser 503 handling uses an intercepted response alongside a separate real PostgreSQL interruption in integration tests.
 
+## Phase 2C · 2026-12-22
+Core now owns 22 registered actions, a deterministic evaluator, versioned policy overrides, assigned approval, personal consent, event history and a read-only simulator. The four-module boundary is unchanged. See [governance](GOVERNANCE.md) for the acceptance walkthrough.
+
+Verified fresh migrations, an active 0002 account session and two preserved legacy skill revisions through 0003, isolated downgrade and re-upgrade, and PostgreSQL outage recovery. The managed development database migrated from 0002 to 0003 with zero users, sessions, authentication events, skills or revisions before and after. Readiness passed. No fixture accounts were created in development.
+
+Governance verification includes competing reviews and consumption, transaction rollback, expiration, material changes, scoped session checks, owner revocation stopping an observation double and synthetic canary exclusion. Browser screenshots were excluded. No inference, autonomous action, physical observation, file workflow or external provider was enabled.
+
+All 199 unique tests passed with no skips. The 138 previous tests gained 26 Python policy cases, 3 Vitest cases, 26 PostgreSQL cases and 6 authenticated Playwright cases. Totals are 97 Python unit/API, 17 Vitest, 66 PostgreSQL, 6 workspace Playwright and 13 authenticated Playwright. Focused reruns overlap those totals. The browser suite verified the four decision outcomes, private access rejection, approval with audit, consent revocation, revision invalidation, administrator policy changes and keyboard interaction at 1440, 768 and 360 px. Ruff, formatting, ESLint, strict mypy, TypeScript, production build and pip check passed. The existing Starlette HTTPX warning remains.
+
 ## Next milestone
-Phase 2C awaits explicit instruction. Advanced policy, consent and governance acceptance gates remain open.
+Phase 2C closes the Phase 2 gate. Phase 3 has not started and requires a separate instruction.

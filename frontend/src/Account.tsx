@@ -1,3 +1,4 @@
+import { Governance } from "./Governance";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -543,7 +544,9 @@ export function Accounts({ identity }: { identity: Identity }) {
         }
       />
     );
-  return (
+  return pathname === "/governance" ? (
+    <Governance key={identity.user.id} user={identity.user} />
+  ) : (
     <Private key={identity.user.id} identity={identity} user={identity.user} />
   );
 }

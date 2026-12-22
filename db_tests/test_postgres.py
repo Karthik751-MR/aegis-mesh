@@ -10,6 +10,7 @@ from uuid import UUID, uuid4
 import pytest
 from aegis.api.app import create_app
 from aegis.config import Settings
+from aegis.core import auth
 from aegis.core.db.connection import (
     HEAD,
     Conflict,
@@ -28,6 +29,7 @@ from sqlalchemy import Engine, inspect, select, text
 from sqlalchemy.exc import IntegrityError
 
 from db_tests.conftest import Target, upgrade
+from db_tests.test_auth import account
 from scripts.postgres import Cluster
 
 SAMPLE = Path("docs/examples/board.aegis").read_bytes()
@@ -63,7 +65,7 @@ def test_schema_history_and_preservation(runtime: Engine, cluster: Target) -> No
         assert (
             conn.scalar(text("SELECT version_num FROM alembic_version"))
             == HEAD
-            == "0002"
+            == "0003"
         )
     with transaction(runtime) as s:
         assert s.get(User, uid)
@@ -98,8 +100,22 @@ def test_disposable_downgrade(tmp_path: Path) -> None:
             with transaction(owner) as db_session:
                 save(db_session, uid, document(key))
                 save(db_session, uid, document(key, 2))
+            with owner.begin() as conn:
+                cfg = migrations()
+                cfg.attributes["connection"] = conn
+                command.upgrade(cfg, "0002")
+            settings = Settings(environment="test", db=db)
+            registration = auth.Registration.model_validate(account())
+            with transaction(owner) as db_session:
+                auth.register(db_session, registration)
+            with transaction(owner) as db_session:
+                token = auth.login(db_session, registration, settings, "")
             upgrade(owner)
             with transaction(owner) as db_session:
+                assert (
+                    auth.authenticate(db_session, token, settings, False).user.email
+                    == registration.email
+                )
                 assert len(history(db_session, uid, key)) == 2
                 assert not db_session.get_one(User, uid).active
             assert client.get("/api/v1/readiness").json()["ready"]

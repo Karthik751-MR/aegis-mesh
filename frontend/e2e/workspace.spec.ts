@@ -53,10 +53,11 @@ for (const [width, height] of [
     await expect(page.getByRole("status")).toHaveText("Backend online");
     await expect(page.getByText("Foundation", { exact: true })).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
-    await page.screenshot({
-      path: testInfo.outputPath("overview.png"),
-      fullPage: true,
-    });
+    if (process.env.AEGIS_TEST_SCREENSHOTS === "1")
+      await page.screenshot({
+        path: testInfo.outputPath("overview.png"),
+        fullPage: true,
+      });
     await page.keyboard.press("Tab");
     await expect(page.locator(".card").first()).toBeFocused();
     await page.getByRole("button", { name: "Switch to light theme" }).click();
@@ -65,10 +66,11 @@ for (const [width, height] of [
       page.getByRole("button", { name: "Switch to dark theme" }),
     ).toBeVisible();
     await expect(page.getByRole("status")).toHaveText("Backend online");
-    await page.screenshot({
-      path: testInfo.outputPath("light.png"),
-      fullPage: true,
-    });
+    if (process.env.AEGIS_TEST_SCREENSHOTS === "1")
+      await page.screenshot({
+        path: testInfo.outputPath("light.png"),
+        fullPage: true,
+      });
     for (const name of [
       "Aegis Ghost",
       "Aegis Rewind",
@@ -90,7 +92,7 @@ for (const [width, height] of [
           name:
             name === "Overview"
               ? "Aegis Mesh"
-              : name === "Skill Library"
+              : name === "Skill Library" || name === "Governance"
                 ? "Sign in"
                 : name,
           exact: true,
@@ -121,7 +123,8 @@ test("real API interruption and restart", async ({ page }) => {
   await expect(status).toHaveText("Backend online");
   await stop();
   await expect(status).toHaveText("Backend offline");
-  await page.screenshot({ path: "test-results/offline.png", fullPage: true });
+  if (process.env.AEGIS_TEST_SCREENSHOTS === "1")
+    await page.screenshot({ path: "test-results/offline.png", fullPage: true });
   await expect(page.getByText("Status unknown")).toHaveCount(4);
   await start();
   await expect(status).toHaveText("Backend online");

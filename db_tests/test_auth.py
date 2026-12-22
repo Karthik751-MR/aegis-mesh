@@ -68,7 +68,12 @@ def test_registration(client: TestClient, cluster: Target) -> None:
     data = join(client)
     me = client.get(ROOT + "auth/me").json()
     assert me["roles"] == ["viewer"] and not me["email_verified"]
-    assert me["permissions"] == ["skills.read", "skills.write"]
+    assert me["permissions"] == [
+        "consent.manage",
+        "governance.own",
+        "skills.read",
+        "skills.write",
+    ]
     assert (
         client.post(
             ROOT + "auth/register", json={**data, "email": data["email"].upper()}
@@ -395,6 +400,12 @@ def test_account_outage_restores_session(client: TestClient, cluster: Target) ->
     instance.stop()
     try:
         assert client.get(ROOT + "auth/me").status_code == 503
+        assert (
+            client.post(
+                ROOT + "governance/requests", json={"action": "rewind.camera"}
+            ).status_code
+            == 503
+        )
         assert COOKIE in client.cookies
     finally:
         assert instance.start().port == db.port

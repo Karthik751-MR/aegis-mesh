@@ -20,3 +20,8 @@ Rootless Podman requires approved host execution in this sandbox. The local imag
 
 ## Phase 2B
 Local account authentication supersedes earlier unauthenticated shell limitations. Email verification, password recovery, MFA, breached-password screening, advanced policy, consent and enterprise audit remain deferred. The service targets one trusted local worker. Throttles reset on process restart. The proxy shares a source limit, and local services on the same host share cookie scope across ports. Background refresh is periodic. Browser-visible revocation can lag server enforcement. Rotation, isolation and browser checks do not establish production security. Internet deployment, external TLS, privileged operator procedures on real data and independent security assessment are unverified.
+
+## Phase 2C
+[Core governance](GOVERNANCE.md) supersedes the earlier deferred consent and policy work. Local policy edits control availability and resource ceilings only. Reviewer assignment uses the first eligible independent UUID. No queue balancing, notifications, reassignment, team grants or sharing. Only private review receipts have internal single-use consumption. Observation choices cannot activate devices. Revocation was checked with a session test double. No physical stop latency was measured.
+
+Expiry and invalidation are recorded lazily on access. The UI can lag server state. Pagination uses offsets and can shift under concurrent writes. The trusted runtime can insert audit rows and a privileged database operator can alter them. No external attestation, archival storage, governance retention job or production security assessment. Screenshot review was excluded. Browser checks cover DOM, interaction and layout.

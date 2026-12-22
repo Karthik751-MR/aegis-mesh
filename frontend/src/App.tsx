@@ -109,7 +109,7 @@ const tools: Page[] = [
     id: "governance",
     name: "Governance",
     icon: ShieldCheck,
-    summary: "Policy management is planned",
+    summary: "Review policies and consent",
     phase: 2,
     detail: "Manage roles, resource permissions and recording consent.",
   },
@@ -403,7 +403,7 @@ export default function App() {
               ),
             )}
             {[...modules, ...tools]
-              .filter((page) => page.id !== "skills")
+              .filter((page) => !privatePaths.includes("/" + page.id))
               .map((page) => (
                 <Route
                   key={page.id}

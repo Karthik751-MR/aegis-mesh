@@ -32,7 +32,7 @@ Required roles were seeded in 0001. Repeated upgrades safely initialize the perm
 | Operator | Yes | Yes | No |
 | Administrator | Yes | Yes | Yes, redacted |
 
-No role gives access to another owner's skills. Archive status blocks revisions. The administrator event endpoint requires both administrator membership and events.review. Editing an inert draft grants no execution rights. No workflow or policy permissions are seeded.
+No role gives access to another owner's skills. Archive status blocks revisions. The administrator event endpoint requires both administrator membership and events.review. Editing an inert draft grants no execution rights. Phase 2C adds the [governance permissions](GOVERNANCE.md#baseline-matrix).
 
 ## Operator procedures
 Run make create-admin from a trusted local terminal with the migration role available. Supply a new address and name interactively. Password entry uses getpass twice, rejects fallback echo and accepts no command arguments. Existing identities are never promoted. The administrator and bootstrap event commit together. There are no default credentials. To disable access, an authorized database operator can set users.active to false for the verified UUID in a reviewed transaction. No browser endpoint edits roles or status.

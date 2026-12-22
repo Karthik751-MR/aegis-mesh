@@ -111,6 +111,20 @@ def test_openapi(client: TestClient) -> None:
         "/api/v1/modules",
         "/api/v1/readiness",
         *(
+            "/api/v1/governance/" + path
+            for path in (
+                "policies",
+                "policies/{action}",
+                "requests",
+                "requests/{key}",
+                "requests/{key}/{operation}",
+                "consents",
+                "consents/{key}/revoke",
+                "events",
+                "simulate",
+            )
+        ),
+        *(
             "/api/v1/" + path
             for path in (
                 "auth/register",

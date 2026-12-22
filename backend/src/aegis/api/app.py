@@ -8,6 +8,7 @@ from typing import Annotated, Literal
 from uuid import uuid4
 
 from aegis.api.accounts import COOKIE, router
+from aegis.api.governance import router as governance_router
 from aegis.config import Settings
 from aegis.core.auth import Attempts, Denied
 from aegis.core.db.connection import Conflict, Readiness, StoreError, connect, probe
@@ -206,6 +207,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             return failure(request, 409, "conflict", "Request could not be completed.")
         return failure(request, 503, "unavailable", "Service unavailable.")
 
+    app.include_router(
+        governance_router,
+        prefix=PREFIX,
+        responses={
+            code: {"model": Error} for code in (401, 403, 404, 409, 413, 415, 429, 503)
+        },
+    )
     app.include_router(
         router,
         responses={
