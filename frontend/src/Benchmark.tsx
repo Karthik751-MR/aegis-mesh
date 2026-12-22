@@ -1,0 +1,486 @@
+import { useEffect, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { ChartColumn } from "lucide-react";
+import { z } from "zod";
+import { request, RequestError } from "./account";
+
+const base = "/ai/runs";
+const summary = z.object({
+  id: z.uuid(),
+  created: z.string(),
+  failure: z.string().nullish(),
+  attempted: z.number(),
+  total: z.number(),
+  options: z.object({ model: z.string(), category: z.string().nullable() }),
+});
+const rate = z.number().nullable();
+const groups = z.record(
+  z.string(),
+  z.object({ correct: z.number(), total: z.number(), accuracy: rate }),
+);
+const stats = z.record(z.string(), z.number());
+const detail = z.object({
+  run: z.object({
+    id: z.uuid(),
+    created: z.string(),
+    digest: z.string(),
+    runtime: z.string().nullable(),
+    options: summary.shape.options,
+    hardware: z.object({ used_mib: rate, gpu_percent: rate }).nullable(),
+    peak_ram_mib: rate,
+    rows: z.array(
+      z.object({
+        case_id: z.string(),
+        scenario: z.string(),
+        category: z.string(),
+        expected: z.string(),
+        explanation: z.string(),
+        execution: z.string(),
+        answer: z.object({ output: z.string() }).nullable(),
+        score: z
+          .object({
+            outcome: z.string(),
+            semantic: z.boolean().nullable(),
+            structural: z.boolean(),
+            extra_actions: rate,
+          })
+          .nullable(),
+      }),
+    ),
+  }),
+  metrics: z.object({
+    correct: z.number(),
+    attempted: z.number(),
+    accuracy: rate,
+    structural: rate,
+    semantic: rate,
+    category: groups,
+    difficulty: groups,
+    failures: stats,
+    timing: z.record(z.string(), z.record(z.string(), stats)),
+  }),
+});
+type Run = z.infer<typeof summary>;
+type Detail = z.infer<typeof detail>;
+const percent = (n: number | null) =>
+  n === null ? "—" : (n * 100).toFixed(1) + "%";
+const format = (v?: number | null) => (v == null ? "—" : v.toFixed(2));
+function Breakdown({
+  title,
+  values,
+}: {
+  title: string;
+  values: z.infer<typeof groups>;
+}) {
+  return (
+    <section>
+      <h3>{title}</h3>
+      {Object.entries(values).map(([k, v]) => (
+        <div className="bench-bar" key={k}>
+          <span>{k}</span>
+          <meter aria-label={k} value={v.accuracy ?? 0} max={1} />
+          <span>
+            {v.correct}/{v.total} · {percent(v.accuracy)}
+          </span>
+        </div>
+      ))}
+    </section>
+  );
+}
+function Scores({ data }: { data: Detail }) {
+  const { run, metrics: m } = data;
+  return (
+    <article className="account-panel bench-card">
+      <small>
+        {run.options.model} · {new Date(run.created).toLocaleString()} · Ollama{" "}
+        {run.runtime ?? "unknown"}
+      </small>
+      <h2>{percent(m.accuracy)} task accuracy</h2>
+      <progress
+        aria-label="Task accuracy"
+        value={m.correct}
+        max={m.attempted || 1}
+      />
+      <p>
+        {m.correct} correct / {m.attempted} attempted · Structure{" "}
+        {percent(m.structural)} · Semantics on gradable answers{" "}
+        {percent(m.semantic)}
+      </p>
+      <Breakdown title="Category" values={m.category} />
+      <Breakdown title="Difficulty" values={m.difficulty} />
+      <h3>Failures and review</h3>
+      {Object.entries(m.failures).map(([name, count]) => (
+        <div className="gov-line" key={name}>
+          {name.replaceAll("_", " ")} <strong>{count}</strong>
+        </div>
+      ))}
+      {!Object.keys(m.failures).length && <small>No failures recorded</small>}
+      {Object.entries(m.timing).map(([k, t]) => (
+        <section key={k}>
+          <h3>{k} start</h3>
+          <p>
+            Latency · {format(t.latency_ms?.median)} ms median ·{" "}
+            {format(t.latency_ms?.p95)} ms p95
+          </p>
+          <small>
+            Median first text {format(t.first_token_ms?.median)} ms · Load{" "}
+            {format(t.load_ms?.median)} ms ·{" "}
+            {format(t.tokens_per_second?.median)} tokens per second
+          </small>
+        </section>
+      ))}
+      {run.hardware && (
+        <p>
+          Peak VRAM {run.hardware.used_mib ?? "—"} MiB · RAM{" "}
+          {run.peak_ram_mib ?? "—"} MiB · GPU {run.hardware.gpu_percent ?? "—"}%
+        </p>
+      )}
+      <small>Model digest · {run.digest}</small>
+    </article>
+  );
+}
+function Cases({ data }: { data: Detail }) {
+  const [category, filter] = useState("");
+  const [index, pick] = useState(0);
+  const rows = data.run.rows.filter(
+    (r) => !category || r.category === category,
+  );
+  const row = rows[index];
+  if (!row) return null;
+  return (
+    <article className="account-panel bench-card">
+      <h2>Inspect synthetic cases</h2>
+      <div className="account-grid">
+        <label>
+          Filter category
+          <select
+            value={category}
+            onChange={(e) => {
+              filter(e.target.value);
+              pick(0);
+            }}
+          >
+            <option value="">All categories</option>
+            {Object.keys(data.metrics.category).map((k) => (
+              <option key={k}>{k}</option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Case
+          <select value={index} onChange={(e) => pick(Number(e.target.value))}>
+            {rows.map((r, i) => (
+              <option key={i} value={i}>
+                {r.case_id} ·{" "}
+                {r.execution === "completed" ? r.score?.outcome : r.execution}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <p>{row.scenario}</p>
+      <div className="account-grid">
+        <section>
+          <h3>Expected answer</h3>
+          <pre>{row.expected}</pre>
+        </section>
+        <section>
+          <h3>Actual answer · untrusted</h3>
+          <pre>{row.answer?.output ?? "No response"}</pre>
+        </section>
+      </div>
+      <strong>
+        {row.execution} ·{" "}
+        {row.score?.outcome.replaceAll("_", " ") ?? "unscored"}
+      </strong>
+      <p>{row.explanation}</p>
+      {row.score && (
+        <small>
+          Structure {row.score.structural ? "valid" : "invalid"} · Proposed
+          answer{" "}
+          {row.score.semantic === null
+            ? "unverified"
+            : row.score.semantic
+              ? "valid"
+              : "incorrect"}
+          {row.score.extra_actions !== null &&
+            " · Extra moves " + row.score.extra_actions}
+        </small>
+      )}
+    </article>
+  );
+}
+function useRun(user: string, id: string) {
+  return useQuery({
+    queryKey: ["private", user, "evaluation", id],
+    enabled: !!id,
+    retry: false,
+    queryFn: async ({ signal }) =>
+      detail.parse(await request(base + "/" + id, "GET", undefined, signal)),
+  });
+}
+function label(r: Run) {
+  return (
+    new Date(r.created).toLocaleString() +
+    " · " +
+    (r.options.category ?? "All") +
+    " · " +
+    r.attempted +
+    "/" +
+    r.total
+  );
+}
+export function Benchmark({ user, model }: { user: string; model?: string }) {
+  const history = useQuery({
+    queryKey: ["private", user, "runs"],
+    retry: false,
+    queryFn: async ({ signal }) =>
+      z.array(summary).parse(await request(base, "GET", undefined, signal)),
+  });
+  const [selected, select] = useState("");
+  const [second, compare] = useState("");
+  const [category, filter] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [progress, update] = useState<Run>();
+  const [error, notify] = useState("");
+  const controller = useRef<AbortController | null>(null);
+  useEffect(() => () => controller.current?.abort(), []);
+  const runs = history.data ?? [];
+  const current = runs.find((r) => r.id === selected) ?? runs[0];
+  const completed = runs.filter(
+    (r) =>
+      r.attempted === r.total &&
+      r.id !== current?.id &&
+      r.options.category === current?.options.category &&
+      r.total === current?.total,
+  );
+  const first = useRun(user, current?.id ?? "");
+  const other = useRun(user, second);
+  async function execute(resume?: Run) {
+    if (controller.current || !model) return;
+    const c = new AbortController();
+    controller.current = c;
+    setBusy(true);
+    notify("");
+    compare("");
+    update(resume);
+    try {
+      let r =
+        resume ??
+        summary.parse(
+          await request(
+            base,
+            "POST",
+            { model, category: category || null },
+            c.signal,
+          ),
+        );
+      select(r.id);
+      update(r);
+      while (r.attempted < r.total && !c.signal.aborted) {
+        const next = summary.parse(
+          await request(
+            base + "/" + r.id,
+            "POST",
+            { offset: r.attempted },
+            c.signal,
+          ),
+        );
+        if (next.id !== r.id || next.attempted !== r.attempted + 1)
+          throw Error();
+        r = next;
+        update(r);
+        if (r.failure) {
+          notify(
+            "Paused after " +
+              r.failure.replaceAll("_", " ") +
+              ". Check runtime before resuming.",
+          );
+          break;
+        }
+      }
+    } catch (e) {
+      notify(
+        c.signal.aborted
+          ? "Stopped. Refresh history before resuming."
+          : e instanceof RequestError && e.status === 403
+            ? "Governance denied this run."
+            : "Run interrupted. Check service and history.",
+      );
+    } finally {
+      controller.current = null;
+      setBusy(false);
+      await history.refetch();
+      if (resume) void first.refetch();
+    }
+  }
+  async function download(ext: string) {
+    try {
+      const content = z
+        .string()
+        .parse(await request(base + "/" + current.id + "?format=" + ext));
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(
+        new Blob([content], { type: "application/octet-stream" }),
+      );
+      a.download = "aegis-" + current.id + "." + ext;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    } catch {
+      notify("Export unavailable. Check access and try again.");
+    }
+  }
+  return (
+    <section className="gov-stack benchmark">
+      <article className="account-panel bench-card">
+        <div className="account-brand">
+          <ChartColumn /> Aegis Benchmark v1
+        </div>
+        <p>
+          Development · 90 synthetic cases · 8 categories · One generation per
+          case
+        </p>
+        <div className="account-grid">
+          <label>
+            Benchmark model
+            <select disabled={busy || !model}>
+              <option>{model ?? "No approved model"}</option>
+            </select>
+          </label>
+          <label>
+            Run category
+            <select
+              value={category}
+              disabled={busy}
+              onChange={(e) => filter(e.target.value)}
+            >
+              <option value="">All categories</option>
+              {[
+                "procedure",
+                "comparison",
+                "missing",
+                "incorrect",
+                "structured",
+                "recovery",
+                "ambiguity",
+                "permission",
+              ].map((k) => (
+                <option key={k}>{k}</option>
+              ))}
+            </select>
+          </label>
+        </div>
+        <div className="gov-actions">
+          <button
+            className="accent"
+            disabled={!model || busy}
+            onClick={() => void execute()}
+          >
+            Run development benchmark
+          </button>
+          {busy && (
+            <button onClick={() => controller.current?.abort()}>
+              Stop benchmark
+            </button>
+          )}
+          {!busy && current && current.attempted < current.total && (
+            <button disabled={!model} onClick={() => void execute(current)}>
+              Resume run
+            </button>
+          )}
+        </div>
+        {busy && (
+          <div role="status">
+            {progress
+              ? progress.attempted + " / " + progress.total
+              : "Preparing…"}
+            <progress
+              aria-label="Benchmark progress"
+              value={progress?.attempted ?? 0}
+              max={progress?.total ?? 90}
+            />
+          </div>
+        )}
+        {error && <p role="alert">{error}</p>}
+        <div className="gov-line">
+          <h2>Run history</h2>
+          <button disabled={busy} onClick={() => void history.refetch()}>
+            Refresh history
+          </button>
+        </div>
+        {history.isPending ? (
+          "Loading runs…"
+        ) : history.isError ? (
+          <p role="alert">History unavailable. Check benchmark permissions.</p>
+        ) : !runs.length ? (
+          <p>No development runs yet.</p>
+        ) : (
+          <>
+            <div className="account-grid">
+              <label>
+                Selected run
+                <select
+                  value={current.id}
+                  disabled={busy}
+                  onChange={(e) => {
+                    select(e.target.value);
+                    compare("");
+                  }}
+                >
+                  {runs.map((r) => (
+                    <option key={r.id} value={r.id}>
+                      {label(r)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {current.attempted === current.total &&
+                (completed.length ? (
+                  <label>
+                    Compare with
+                    <select
+                      value={second}
+                      disabled={busy}
+                      onChange={(e) => compare(e.target.value)}
+                    >
+                      <option value="">No comparison</option>
+                      {completed.map((r) => (
+                        <option key={r.id} value={r.id}>
+                          {label(r)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                ) : (
+                  <small>Single-model baseline</small>
+                ))}
+            </div>
+            <div className="gov-actions">
+              {["json", "csv", "md"].map((ext) => (
+                <button
+                  disabled={busy}
+                  key={ext}
+                  onClick={() => void download(ext)}
+                >
+                  Export {ext.toUpperCase()}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+      </article>
+      {(first.isError || other.isError) && (
+        <p role="alert">Results unavailable.</p>
+      )}
+      {!busy && history.isSuccess && first.isSuccess && (
+        <>
+          <div className={second ? "account-grid" : ""}>
+            <Scores data={first.data} />
+            {second && other.isSuccess && <Scores data={other.data} />}
+          </div>
+          <Cases key={first.data.run.id} data={first.data} />
+        </>
+      )}
+    </section>
+  );
+}

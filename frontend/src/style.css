@@ -775,3 +775,58 @@ button.primary-action:hover {
 .models .gov-stack {
   min-width: 0;
 }
+.benchmark .bench-card {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  overflow-wrap: anywhere;
+}
+.benchmark pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--bg);
+  padding: 12px;
+  border-radius: 9px;
+}
+.benchmark section,
+.benchmark label,
+.benchmark select {
+  min-width: 0;
+  max-width: 100%;
+}
+.benchmark progress,
+.bench-bar meter {
+  width: 100%;
+  accent-color: var(--mint);
+}
+.bench-bar {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+}
+.bench-bar span:first-child,
+.benchmark h3 {
+  text-transform: capitalize;
+}
+.benchmark h3 {
+  color: var(--cyan);
+  font-weight: 600;
+}
+@media (max-width: 550px) {
+  .bench-bar {
+    grid-template-columns: 1fr auto;
+  }
+  .bench-bar meter {
+    grid-row: 2;
+    grid-column: 1/-1;
+  }
+  .benchmark .gov-actions {
+    flex-wrap: wrap;
+  }
+}

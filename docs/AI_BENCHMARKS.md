@@ -38,3 +38,6 @@ After the run Ollama reported 454547209 bytes resident out of 454547209 loaded. 
 The first ever smoke attempt timed out at 45 seconds with a 504. The model became GPU-resident. A separate warm smoke returned Mars in 10078.55 ms including 10045.71 ms to first text. The precise source of the initial delays was not isolated. The default request deadline was raised to 90 seconds before the ten trials above. Initial smoke attempts are separate from the benchmark sample.
 
 A separate final model-cold smoke check after stopping and restarting the managed runtime returned Mars in 2393.30 ms API time, including 2205.89 ms load and 2342.61 ms to first text. Ollama reported 44 input and 3 output tokens. The inventory subsequently showed unloaded. This confirmation is outside the ten-trial sample.
+
+## Phase 03B.1
+The original ten-trial benchmark remains reproducible. The [new development baseline](BENCHMARK_BASELINE.md) uses the [frozen v1 protocol](BENCHMARK_METHODOLOGY.md) with independent grades. Comparing the two percentages as a change in model performance would confound the tasks and scoring rules.

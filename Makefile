@@ -69,3 +69,11 @@ test-ai:
 .PHONY: test-ai-live
 test-ai-live:
 	AEGIS_TEST_LIVE_AI=1 PYTHONPATH=backend/src $(PY) -m scripts.auth_browser
+
+BENCHMARK_COMMANDS = benchmark-validate benchmark-smoke benchmark-baseline benchmark-report
+.PHONY: $(BENCHMARK_COMMANDS) test-benchmark
+$(BENCHMARK_COMMANDS):
+	PYTHONPATH=backend/src $(PY) -m scripts.evaluate $(patsubst benchmark-%,%,$@)
+test-benchmark:
+	$(PY) -m pytest -q tests/test_evaluation.py db_tests/test_experiments.py
+	cd frontend && pnpm exec vitest run src/Benchmark.test.tsx

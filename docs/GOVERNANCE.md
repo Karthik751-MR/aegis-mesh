@@ -106,3 +106,6 @@ The registry now has 26 actions. All four additions are subject to the same mand
 | core.benchmark | ai.benchmark and the core.generate gate | Administrator |
 
 The backend uses trusted configuration for the sole local model and checks its digest before generation. A benchmark request cannot bypass a disabled generation policy. The local call has no tool authority and creates no further grants. External transfers stay prohibited. The current API request UUID links successful authorization and outcome events. Ordinary status polling creates no successful audit rows. See [local runtime boundaries](AI_RUNTIME.md).
+
+## Phase 03B.1 · Evaluation
+The [run API](API_CONTRACTS.md) reuses core.benchmark and core.generate for each advance. Inventory additionally requires core.models and result reads require core.diagnostics. The CLI uses disposable administrator sessions and baseline rules. A denial leaves the cursor unchanged. Synthetic permission questions use an independent fictional policy and cannot approve or execute anything.

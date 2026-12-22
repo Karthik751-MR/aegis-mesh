@@ -54,5 +54,12 @@ The user-local Ollama 0.40.25 archive and single qwen2.5:0.5b model were checksu
 
 All 267 routine tests passed without skips. The previous 199 gained 47 provider and resource cases, 11 PostgreSQL integration cases, 8 UI tests and 2 Playwright tests. Totals are 144 Python unit/API, 25 Vitest, 77 PostgreSQL, 6 workspace Playwright and 15 authenticated Playwright. Focused reruns overlap. Two additional live browser executions verified the actual model interface and denial paths, with a simulated outage response. A separate real stop, offline check and restart passed. No webcam or screen capture. Ruff, formatting, ESLint, strict Python and TypeScript checks, production build, pip check and all requested make gates passed. Existing Starlette HTTPX and environment warnings remain.
 
+## Phase 03B.1 · 2026-12-22 · Complete
+Core adds [Aegis Benchmark v1](AEGIS_BENCHMARK.md) inside Model Management. Validated 150 synthetic cases across eight categories, split 90/30/30 by family. Private final materials remain outside Git. Preserved four modules, 26 actions, migration 0004 and locked dependencies. No model acquisition, device capture, routing, memory or production recovery work.
+
+The live [Qwen development baseline](BENCHMARK_BASELINE.md) used three smoke cases and resumed for 87 more. All 90 returned answers, 69 stopped normally, 14 passed structure and 3 earned credit. Warm median 74.41 ms and p95 279.01 ms. Sampled peak 652 MiB VRAM and 7529 MiB RAM system-wide. Verified JSON, CSV and Markdown exports, rechecked every grade and independently recomputed counts and latency. No validation or held-out inference.
+
+Passed make check, test-db, test-auth, test-governance, test-ai and test-benchmark sequentially with no skips. 299 unique tests comprise 170 Python, 29 Vitest, 79 disposable PostgreSQL, 6 workspace and 15 authenticated Playwright. Focused gates overlap. Authenticated browsers used intercepted provider data and included the benchmark controls at 1440, 768 and 360 px. Lint, strict types, formatting, production build and dependency checks passed. The existing Starlette HTTPX warning remains.
+
 ## Next milestone
-Phase 03B has not started. Its scope requires separate instruction.
+Phase 03B.2 is pending separate instruction. The broader Phase 3 roadmap still requires multiple provider capabilities and memory work.

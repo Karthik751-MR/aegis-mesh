@@ -40,3 +40,8 @@ Accepted for planning on 2026-12-22. Revisit through a dated entry with evidence
 - 25. Promote the locked HTTPX client to runtime use. Bound the whole generation, consume streaming data internally and return a validated response. An initial cold timeout motivated a 90-second ceiling.
 - 26. Seed explicit permissions in revision 0004. Record metadata-only authorization and outcome separately to release SQL locks before local compute.
 - 27. Run real smoke and benchmark requests through isolated authenticated FastAPI with synthetic accounts. Measure task correctness independently from schema validity and HTTP success.
+
+## Phase 03B.1 · 2026-12-22
+- 28. Extend the existing authenticated benchmark harness. One guarded request advances one slot. This bounds authorization lifetime and supports browser cancellation without background credentials.
+- 29. Store synthetic research checkpoints locally with owner isolation and read-only shared CLI baselines. Portable experiments need no additional PostgreSQL grants or migration. Revisit for multiple workers, distributed research or retention requirements.
+- 30. Freeze the dataset with split digests. Keep final bytes private. Grade exact contracts and simulations independently of runtime success. Withhold automatic credit from free explanations.

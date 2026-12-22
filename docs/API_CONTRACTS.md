@@ -108,3 +108,16 @@ All routes use /api/v1/ai, the existing cookie and role checks. POST requires JS
 Generation returns request_id matching X-Request-ID, provider, model, digest, inert output, reason, input_tokens, output_tokens, load_ms, generation_ms, first_token_ms, elapsed_ms and tokens_per_second. Unreported provider metrics are null. The adapter measures elapsed time through response assembly and the first nonempty chunk. The browser receives one validated JSON response. Abort the HTTP request to cancel. A detected disconnect is recorded as cancelled (499).
 
 401 and 403 protect access. Input violations return 413 or 422. Saturation returns 429. Invalid or excessive provider responses return 502. Disabled service, offline runtime, model absence, unapproved digest, insufficient memory and database failure return 503 with a safe code. Deadline expiry returns 504. No automatic generation retries. See [runtime guide](AI_RUNTIME.md).
+
+## Phase 03B.1 · Development experiments
+
+Under /api/v1/ai, all operations require the benchmark and generation gates. POST uses the existing Origin and CSRF checks. No upload, arbitrary prompt or destination. See the [run guide](AEGIS_BENCHMARK.md).
+
+| Route | Contract |
+|---|---|
+| POST /runs | Closed options default to v1 development, approved model, all categories and difficulties, 1 trial, seed 42 and limit 96. Returns id, created, options, attempted, total and optional failure |
+| POST /runs/{key} | Requires model inventory access. Body contains integer offset matching attempted. Advances one slot and returns updated summary. Provider failures are persisted. Stale or active requests return 409 |
+| GET /runs | Requires diagnostics access. Latest 50 owner or shared CLI development summaries |
+| GET /runs/{key} | Same access. Returns run and metrics, or a JSON string containing an export with format=json, csv or md |
+
+Unknown owner-local IDs return 404. Denials prevent scheduling. Abort the active request to stop and fetch history to reconcile. Synthetic answers remain inert. The isolated CLI uses a separate internal artifact root.

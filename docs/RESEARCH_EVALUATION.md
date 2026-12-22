@@ -30,3 +30,6 @@ Use scripted replay for paired comparisons. Report live human timing separately 
 - Replanning latency spans new evidence to validated preview. Record median and p95, peak resident memory and CPU time per run.
 - Duplicate prevention = replay opportunities with no extra output and exactly one valid result / all replay opportunities. Rollback success = verified restorations / eligible requested inverses.
 - Report raw counts, paired differences and 95% bootstrap intervals by scenario. Vary disruption weight including zero and compare exact versus approximate search on overlapping sizes. Report measured performance separately from estimated plan cost.
+
+## Phase 03B.1 evidence
+[Aegis Benchmark v1](AEGIS_BENCHMARK.md) establishes a proposal-quality baseline with [predefined scoring](BENCHMARK_METHODOLOGY.md). The [development results](BENCHMARK_BASELINE.md) evaluate text only. The recovery strategy experiments and live verification above remain proposals. Freeze candidate configurations before using validation and protect the final split from selection.

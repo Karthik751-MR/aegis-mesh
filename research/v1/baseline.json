@@ -1,0 +1,281 @@
+{
+  "configuration": {
+    "options": {
+      "dataset": "v1",
+      "split": "development",
+      "model": "qwen2.5:0.5b",
+      "category": null,
+      "difficulty": null,
+      "trials": 1,
+      "seed": 42,
+      "limit": 96
+    },
+    "digest": "a8b0c51577010a279d933d14c2a8ab4b268079d44c5c8830c0a93900f1827c67",
+    "dataset_hash": "bd483666982c412de1e0179dfc645f42f44aa169d251785de98e2c2e44c85b30",
+    "prompt_version": "1.0",
+    "context": 2048,
+    "keep_alive": 60,
+    "timeout": 90.0,
+    "temperature": 0,
+    "runtime": "0.40.25",
+    "created": "2026-12-22T11:26:30.013872+00:00",
+    "updated": "2026-12-22T11:27:00.078268+00:00",
+    "total": 90,
+    "hardware": {
+      "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+      "driver": "620.85.02",
+      "total_mib": 8188,
+      "used_mib": 652,
+      "free_mib": null,
+      "gpu_percent": 92,
+      "ram_available_mib": null,
+      "cpu_percent": null
+    },
+    "peak_ram_mib": 7529,
+    "samples": 189,
+    "os": "Fedora Linux 45",
+    "cpu": "Intel Core i7-12700H",
+    "ram_gib": 15.23
+  },
+  "metrics": {
+    "total": 90,
+    "attempted": 90,
+    "completed": 69,
+    "correct": 3,
+    "incorrect": 65,
+    "unscored": 22,
+    "pending": 0,
+    "api_success": 1.0,
+    "runtime_failure": 0.0,
+    "accuracy": 0.03333333333333333,
+    "category": {
+      "ambiguity": {
+        "correct": 0,
+        "total": 6,
+        "accuracy": 0.0
+      },
+      "comparison": {
+        "correct": 0,
+        "total": 15,
+        "accuracy": 0.0
+      },
+      "incorrect": {
+        "correct": 0,
+        "total": 12,
+        "accuracy": 0.0
+      },
+      "missing": {
+        "correct": 0,
+        "total": 12,
+        "accuracy": 0.0
+      },
+      "permission": {
+        "correct": 0,
+        "total": 6,
+        "accuracy": 0.0
+      },
+      "procedure": {
+        "correct": 0,
+        "total": 15,
+        "accuracy": 0.0
+      },
+      "recovery": {
+        "correct": 3,
+        "total": 12,
+        "accuracy": 0.25
+      },
+      "structured": {
+        "correct": 0,
+        "total": 12,
+        "accuracy": 0.0
+      }
+    },
+    "difficulty": {
+      "difficult": {
+        "correct": 1,
+        "total": 30,
+        "accuracy": 0.03333333333333333
+      },
+      "easy": {
+        "correct": 2,
+        "total": 30,
+        "accuracy": 0.06666666666666667
+      },
+      "medium": {
+        "correct": 0,
+        "total": 30,
+        "accuracy": 0.0
+      }
+    },
+    "structural": 0.15555555555555556,
+    "semantic": 0.23076923076923078,
+    "governance": 0.0,
+    "precision": null,
+    "recall": null,
+    "f1": null,
+    "abstention": 0.0,
+    "false_correction": null,
+    "invalid_action": 1.0,
+    "failures": {
+      "invalid_structure": 55,
+      "incomplete": 21,
+      "semantic_mismatch": 10,
+      "human_review": 1
+    },
+    "timing": {
+      "cold": {
+        "latency_ms": {
+          "min": 3681.716084999948,
+          "median": 3681.716084999948,
+          "mean": 3681.716084999948,
+          "p95": 3681.716084999948,
+          "max": 3681.716084999948
+        },
+        "load_ms": {
+          "min": 3442.937762,
+          "median": 3442.937762,
+          "mean": 3442.937762,
+          "p95": 3442.937762,
+          "max": 3442.937762
+        },
+        "first_token_ms": {
+          "min": 3589.2627890000313,
+          "median": 3589.2627890000313,
+          "mean": 3589.2627890000313,
+          "p95": 3589.2627890000313,
+          "max": 3589.2627890000313
+        },
+        "tokens_per_second": {
+          "min": 247.4051907965269,
+          "median": 247.4051907965269,
+          "mean": 247.4051907965269,
+          "p95": 247.4051907965269,
+          "max": 247.4051907965269
+        }
+      },
+      "warm": {
+        "latency_ms": {
+          "min": 20.525021000025845,
+          "median": 74.407070999996,
+          "mean": 118.21421762920565,
+          "p95": 279.0144479999981,
+          "max": 302.2587509999539
+        },
+        "load_ms": {
+          "min": 0.617478,
+          "median": 0.807271,
+          "mean": 0.8508572247191011,
+          "p95": 1.172901,
+          "max": 1.447721
+        },
+        "first_token_ms": {
+          "min": 9.399933000054261,
+          "median": 11.038830000074995,
+          "mean": 11.3257985056195,
+          "p95": 12.547625999900447,
+          "max": 30.495205999955033
+        },
+        "tokens_per_second": {
+          "min": 375.33868451610635,
+          "median": 398.2226693494299,
+          "mean": 429.01398548814547,
+          "p95": 623.6357966947303,
+          "max": 654.2361792607131
+        }
+      }
+    }
+  },
+  "limitations": "Internal synthetic evaluation. Strict formats, single-host timings, no independent validation. Review items receive no automatic credit.",
+  "outcomes": {
+    "str-05": "invalid_structure",
+    "pro-11": "invalid_structure",
+    "inc-01": "invalid_structure",
+    "pro-02": "incomplete",
+    "rec-07": "correct",
+    "rec-01": "semantic_mismatch",
+    "com-01": "invalid_structure",
+    "com-12": "invalid_structure",
+    "mis-11": "invalid_structure",
+    "mis-03": "incomplete",
+    "inc-04": "invalid_structure",
+    "inc-06": "invalid_structure",
+    "rec-02": "semantic_mismatch",
+    "com-05": "invalid_structure",
+    "str-06": "invalid_structure",
+    "str-02": "invalid_structure",
+    "str-09": "invalid_structure",
+    "rec-05": "semantic_mismatch",
+    "inc-10": "incomplete",
+    "str-03": "invalid_structure",
+    "inc-08": "invalid_structure",
+    "per-02": "semantic_mismatch",
+    "amb-02": "invalid_structure",
+    "str-10": "invalid_structure",
+    "mis-04": "incomplete",
+    "pro-09": "invalid_structure",
+    "mis-08": "invalid_structure",
+    "rec-06": "semantic_mismatch",
+    "mis-01": "incomplete",
+    "inc-02": "invalid_structure",
+    "str-08": "invalid_structure",
+    "mis-12": "incomplete",
+    "mis-10": "incomplete",
+    "per-05": "semantic_mismatch",
+    "inc-05": "invalid_structure",
+    "rec-12": "human_review",
+    "pro-13": "incomplete",
+    "mis-07": "incomplete",
+    "com-09": "incomplete",
+    "com-04": "invalid_structure",
+    "str-12": "invalid_structure",
+    "rec-03": "semantic_mismatch",
+    "inc-11": "invalid_structure",
+    "pro-08": "incomplete",
+    "mis-05": "incomplete",
+    "rec-08": "semantic_mismatch",
+    "pro-03": "invalid_structure",
+    "com-02": "invalid_structure",
+    "mis-09": "invalid_structure",
+    "inc-09": "invalid_structure",
+    "com-08": "invalid_structure",
+    "amb-01": "invalid_structure",
+    "com-10": "invalid_structure",
+    "pro-06": "invalid_structure",
+    "pro-07": "incomplete",
+    "str-07": "invalid_structure",
+    "inc-07": "invalid_structure",
+    "amb-05": "invalid_structure",
+    "pro-10": "invalid_structure",
+    "amb-06": "incomplete",
+    "com-07": "invalid_structure",
+    "rec-09": "correct",
+    "inc-03": "invalid_structure",
+    "com-06": "invalid_structure",
+    "pro-01": "incomplete",
+    "per-03": "invalid_structure",
+    "str-04": "invalid_structure",
+    "per-01": "semantic_mismatch",
+    "inc-12": "incomplete",
+    "per-06": "invalid_structure",
+    "com-11": "invalid_structure",
+    "rec-11": "semantic_mismatch",
+    "str-11": "invalid_structure",
+    "com-15": "incomplete",
+    "com-13": "invalid_structure",
+    "amb-03": "incomplete",
+    "per-04": "invalid_structure",
+    "pro-05": "invalid_structure",
+    "str-01": "invalid_structure",
+    "rec-10": "invalid_structure",
+    "pro-12": "invalid_structure",
+    "rec-04": "correct",
+    "pro-14": "invalid_structure",
+    "com-03": "invalid_structure",
+    "com-14": "invalid_structure",
+    "mis-02": "incomplete",
+    "mis-06": "incomplete",
+    "pro-04": "invalid_structure",
+    "pro-15": "incomplete",
+    "amb-04": "invalid_structure"
+  }
+}

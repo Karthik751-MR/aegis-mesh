@@ -1,6 +1,9 @@
 """Local synthetic measurements via the real API and a disposable identity."""
 
 import json
+from collections.abc import Iterator
+from contextlib import contextmanager
+from pathlib import Path
 from threading import Event, Thread
 from time import perf_counter
 
@@ -43,7 +46,10 @@ def watch(stop: Event, samples: list[Hardware]) -> None:
         samples.append(sample())
 
 
-def run(config: Settings, smoke: bool) -> None:
+@contextmanager
+def authenticated(
+    config: Settings, directory: Path | None = None
+) -> Iterator[TestClient]:
     with isolated() as (db, account):
         settings = config.model_copy(
             update={
@@ -52,8 +58,10 @@ def run(config: Settings, smoke: bool) -> None:
                 "ui_origin": "http://127.0.0.1:5173",
             }
         )
+        app = create_app(settings)
+        app.state.evaluation_directory = directory
         with TestClient(
-            create_app(settings),
+            app,
             base_url=settings.ui_origin,
             headers={"origin": settings.ui_origin, "x-aegis-csrf": "1"},
         ) as client:
@@ -65,88 +73,91 @@ def run(config: Settings, smoke: bool) -> None:
                 },
             )
             login.raise_for_status()
-            status = client.get(ROOT + "ai/status")
-            if status.status_code != 200:
-                raise RuntimeError(status.json()["code"])
-            info = Status.model_validate(status.json())
-            if not info.models:
-                raise RuntimeError("model_missing")
-            print(info.model_dump_json())
-            print("baseline", sample().model_dump_json())
-            readings: list[Hardware] = []
-            stop = Event()
-            worker = Thread(target=watch, args=(stop, readings))
-            worker.start()
-            failures = 0
-            attempted = 0
-            passed = 0
-            print(
-                "initial residency",
-                "loaded" if info.models[0].loaded else "unloaded",
-                "context",
-                info.context,
-                "limit",
-                info.output_limit,
-            )
-            try:
-                for task in ["fact"] if smoke else list(CASES) * 2:
-                    attempted += 1
-                    begin = perf_counter()
-                    response = client.post(
-                        ROOT + "ai/generate" if smoke else ROOT + "ai/benchmark",
-                        json={"text": CASES[task]} if smoke else {"task": task},
-                    )
-                    elapsed = (perf_counter() - begin) * 1000
-                    if response.status_code != 200:
-                        print(task, response.status_code, response.json()["code"])
-                        failures += 1
-                        if smoke or response.status_code in (503, 504):
-                            break
-                        continue
-                    answer = Answer.model_validate(response.json())
-                    correct = score(task, answer.output)
-                    passed += int(correct)
-                    print(
-                        json.dumps(
-                            {
-                                "task": task,
-                                "api_ms": round(elapsed, 2),
-                                "correct": correct,
-                                "schema_valid": True if task == "json" else None,
-                                **answer.model_dump(
-                                    mode="json", exclude={"digest", "request_id"}
-                                ),
-                            }
-                        ),
-                        flush=True,
-                    )
-            finally:
-                stop.set()
-                worker.join()
-            after = Diagnostics.model_validate(
-                client.get(ROOT + "ai/diagnostics").json()
-            )
-            print("after", after.model_dump_json())
-            print("samples", len(readings))
-            for field in (
-                "used_mib",
-                "free_mib",
-                "gpu_percent",
-                "ram_available_mib",
-                "cpu_percent",
-            ):
-                values = [
-                    getattr(s, field) for s in readings if getattr(s, field) is not None
-                ]
-                if values:
-                    print(field, min(values), max(values))
-            print(
-                "attempts",
-                attempted,
-                "request failures",
-                failures,
-                "task checks passed",
-                passed,
-            )
-            if failures:
-                raise RuntimeError(f"{failures} failed request(s)")
+            yield client
+
+
+def run(config: Settings, smoke: bool) -> None:
+    with authenticated(config) as client:
+        status = client.get(ROOT + "ai/status")
+        if status.status_code != 200:
+            raise RuntimeError(status.json()["code"])
+        info = Status.model_validate(status.json())
+        if not info.models:
+            raise RuntimeError("model_missing")
+        print(info.model_dump_json())
+        print("baseline", sample().model_dump_json())
+        readings: list[Hardware] = []
+        stop = Event()
+        worker = Thread(target=watch, args=(stop, readings))
+        worker.start()
+        failures = 0
+        attempted = 0
+        passed = 0
+        print(
+            "initial residency",
+            "loaded" if info.models[0].loaded else "unloaded",
+            "context",
+            info.context,
+            "limit",
+            info.output_limit,
+        )
+        try:
+            for task in ["fact"] if smoke else list(CASES) * 2:
+                attempted += 1
+                begin = perf_counter()
+                response = client.post(
+                    ROOT + "ai/generate" if smoke else ROOT + "ai/benchmark",
+                    json={"text": CASES[task]} if smoke else {"task": task},
+                )
+                elapsed = (perf_counter() - begin) * 1000
+                if response.status_code != 200:
+                    print(task, response.status_code, response.json()["code"])
+                    failures += 1
+                    if smoke or response.status_code in (503, 504):
+                        break
+                    continue
+                answer = Answer.model_validate(response.json())
+                correct = score(task, answer.output)
+                passed += int(correct)
+                print(
+                    json.dumps(
+                        {
+                            "task": task,
+                            "api_ms": round(elapsed, 2),
+                            "correct": correct,
+                            "schema_valid": True if task == "json" else None,
+                            **answer.model_dump(
+                                mode="json", exclude={"digest", "request_id"}
+                            ),
+                        }
+                    ),
+                    flush=True,
+                )
+        finally:
+            stop.set()
+            worker.join()
+        after = Diagnostics.model_validate(client.get(ROOT + "ai/diagnostics").json())
+        print("after", after.model_dump_json())
+        print("samples", len(readings))
+        for field in (
+            "used_mib",
+            "free_mib",
+            "gpu_percent",
+            "ram_available_mib",
+            "cpu_percent",
+        ):
+            values = [
+                getattr(s, field) for s in readings if getattr(s, field) is not None
+            ]
+            if values:
+                print(field, min(values), max(values))
+        print(
+            "attempts",
+            attempted,
+            "request failures",
+            failures,
+            "task checks passed",
+            passed,
+        )
+        if failures:
+            raise RuntimeError(f"{failures} failed request(s)")

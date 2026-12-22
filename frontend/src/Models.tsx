@@ -1,3 +1,4 @@
+import { Benchmark } from "./Benchmark";
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Activity, Cpu, HardDrive, ShieldCheck } from "lucide-react";
@@ -367,6 +368,13 @@ export function Models({ user }: { user: Profile }) {
                 </article>
               )}
             </div>
+          )}
+          {admin && user.permissions.includes("ai.benchmark") && (
+            <Benchmark
+              key={user.id}
+              user={user.id}
+              model={info?.models[0]?.name}
+            />
           )}
         </div>
       )}

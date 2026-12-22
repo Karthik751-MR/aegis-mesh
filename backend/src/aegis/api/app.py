@@ -8,6 +8,7 @@ from typing import Annotated, Literal
 from uuid import uuid4
 
 from aegis.api.accounts import COOKIE, router
+from aegis.api.experiments import router as experiments_router
 from aegis.api.governance import router as governance_router
 from aegis.api.inference import router as ai_router
 from aegis.config import Settings
@@ -221,6 +222,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "Local inference request could not be completed.",
         )
 
+    app.include_router(
+        experiments_router,
+        prefix=PREFIX,
+    )
     app.include_router(
         ai_router,
         prefix=PREFIX,

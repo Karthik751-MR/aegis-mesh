@@ -240,7 +240,7 @@ class Ollama:
                 "num_ctx": c.ai_context_length,
                 "num_predict": limit,
                 "temperature": 0,
-                "seed": 42,
+                "seed": getattr(prompt, "seed", 42),
             },
         }
         if structured:

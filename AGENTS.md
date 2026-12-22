@@ -44,3 +44,6 @@ Read docs/GOVERNANCE.md before adding capabilities. Keep the closed registry, ev
 
 ## Phase 03A inference
 Read docs/AI_RUNTIME.md and docs/AI_BENCHMARKS.md. Preserve local-only inference in Core, literal loopback targets, pinned model identity, bounded execution and policy checks before provider calls. Treat output as inert text. Never store prompt or response bodies in audit or logs. No downloads during startup or routine tests. Keep runtime assets under ignored .aegis/ai. Use make test-ai for isolated tests. Keep host-only make ai-smoke, make ai-benchmark and make test-ai-live separate and label actual and simulated results. Do not stop unrelated user services.
+
+## Phase 03B.1 evaluation
+Read docs/AEGIS_BENCHMARK.md and docs/BENCHMARK_METHODOLOGY.md. Preserve v1 bytes and prompt version. Keep private final materials and raw outputs under ignored .aegis/evaluation. Never commit private answers or send them to providers. Use development for routine work, reserve validation for authorized comparisons and final for locked evaluation. Run make benchmark-validate and make test-benchmark. Real smoke and baseline are separate authorized host operations. Preserve the checkpoint and count failures. Keep evaluation-only simulations isolated from operational code.
