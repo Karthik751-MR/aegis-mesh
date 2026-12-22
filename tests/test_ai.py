@@ -163,6 +163,8 @@ def test_provider_errors(error: str, code: str) -> None:
             raise httpx.ConnectError("canary")
         if error == "redirect":
             return httpx.Response(307, headers={"location": "https://example.org/"})
+        if req.url.path == "/api/ps":
+            return httpx.Response(200, json={"models": []})
         if req.url.path == "/api/tags":
             entries = [ENTRY]
             if error == "missing":
@@ -206,6 +208,8 @@ def test_provider_errors(error: str, code: str) -> None:
 @pytest.mark.parametrize("metadata", [False, True])
 def test_stream(metadata: bool) -> None:
     def handler(req: httpx.Request) -> httpx.Response:
+        if req.url.path == "/api/ps":
+            return httpx.Response(200, json={"models": []})
         if req.url.path == "/api/tags":
             return httpx.Response(200, json={"models": [ENTRY]})
         payload = json.loads(req.content)
@@ -286,3 +290,121 @@ def test_disabled_without_provider_traffic() -> None:
         await p.close()
 
     asyncio.run(run())
+
+
+@pytest.mark.parametrize(
+    "fault",
+    [
+        "none",
+        "missing",
+        "digest",
+        "quantization",
+        "parameters",
+        "size",
+        "cloud",
+        "duplicate",
+        "wrong_stream",
+        "busy",
+        "oom",
+    ],
+)
+def test_candidate(fault: str) -> None:
+    from aegis.core.inference import LARGE, PINS
+
+    candidate = dict(
+        name=LARGE,
+        digest=PINS[LARGE],
+        size=4683087332,
+        details={"parameter_size": "7.6B", "quantization_level": "Q4_K_M"},
+    )
+    if fault == "digest":
+        candidate["digest"] = DIGEST
+    if fault == "quantization":
+        candidate["details"] = {"parameter_size": "7.6B", "quantization_level": "F16"}
+    if fault == "parameters":
+        candidate["details"] = {
+            "parameter_size": "494.03M",
+            "quantization_level": "Q4_K_M",
+        }
+    if fault == "size":
+        candidate["size"] = 1
+    if fault == "cloud":
+        candidate["remote_host"] = "invalid"
+    calls = []
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        calls.append(req.url.path)
+        if req.url.path == "/api/version":
+            return httpx.Response(200, json={"version": "0.40.25"})
+        if req.url.path == "/api/tags":
+            return httpx.Response(
+                200,
+                json={
+                    "models": [ENTRY]
+                    + [candidate]
+                    * (0 if fault == "missing" else 2 if fault == "duplicate" else 1)
+                },
+            )
+        if req.url.path == "/api/ps":
+            return httpx.Response(
+                200, json={"models": [ENTRY] if fault == "busy" else []}
+            )
+        assert (
+            req.url.path == "/api/generate"
+            and json.loads(req.content)["model"] == LARGE
+        )
+        if fault == "oom":
+            return httpx.Response(500, text="out of memory")
+        return httpx.Response(
+            200, json={**DONE, "model": MODEL if fault == "wrong_stream" else LARGE}
+        )
+
+    async def run() -> None:
+        c = config()
+        provider = Ollama(c, httpx.MockTransport(handler))
+        runtime = Runtime(c, provider)
+        try:
+            prompt = Prompt(text="Synthetic", model=LARGE)
+            if fault == "none":
+                assert [m.name for m in (await provider.status()).models] == [
+                    MODEL,
+                    LARGE,
+                ]
+                a = await runtime.generate(uuid4(), prompt)
+                assert (a.model, a.digest) == (LARGE, PINS[LARGE])
+                assert Prompt(text="Default").model == MODEL
+            else:
+                expected = {
+                    "missing": "model_missing",
+                    "wrong_stream": "invalid_response",
+                    "busy": "model_in_use",
+                    "oom": "insufficient_memory",
+                }.get(fault, "model_unapproved")
+                with pytest.raises(Failure, match=expected):
+                    await runtime.generate(uuid4(), prompt)
+                assert not runtime.slots.locked()
+                assert calls.count("/api/generate") == int(
+                    fault in ("wrong_stream", "oom")
+                )
+        finally:
+            await provider.close()
+
+    asyncio.run(run())
+
+
+def test_restart_avoids_active_listener(monkeypatch: pytest.MonkeyPatch) -> None:
+    import socket
+
+    monkeypatch.setattr(ai, "unit", lambda: None)
+    monkeypatch.setattr(ai, "binary", lambda: "ollama")
+
+    def busy(self: socket.socket, address: tuple[str, int]) -> None:
+        assert address == ("127.0.0.1", 11435)
+        raise OSError("address busy")
+
+    monkeypatch.setattr(socket.socket, "bind", busy)
+    monkeypatch.setattr(
+        "subprocess.run", lambda *_a, **_k: pytest.fail("unexpected server start")
+    )
+    with pytest.raises(OSError, match="busy"):
+        ai.start(config())

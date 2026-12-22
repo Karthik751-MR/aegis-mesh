@@ -15,6 +15,14 @@ MODEL: Literal["qwen2.5:0.5b"] = "qwen2.5:0.5b"
 DIGEST = "a8b0c51577010a279d933d14c2a8ab4b268079d44c5c8830c0a93900f1827c67"
 
 
+type ModelName = Literal["qwen2.5:0.5b", "qwen2.5:7b"]
+LARGE: Literal["qwen2.5:7b"] = "qwen2.5:7b"
+PINS: dict[ModelName, str] = {
+    MODEL: DIGEST,
+    LARGE: "845dbda0ea48ed749caafd9e6037047aa19acfcfd82e704d7ca97d631a0b697e",
+}
+
+
 class Failure(Exception):
     def __init__(self, code: str, status: int = 503):
         super().__init__(code)
@@ -23,7 +31,7 @@ class Failure(Exception):
 
 
 class Prompt(Closed):
-    model: Literal["qwen2.5:0.5b"] = MODEL
+    model: ModelName = MODEL
     text: str = Field(min_length=1, max_length=1024, repr=False)
     max_tokens: int | None = Field(default=None, strict=True, ge=1, le=256)
     purpose: Literal["synthetic"] = "synthetic"
@@ -48,6 +56,7 @@ class Model(Closed):
     size_bytes: int
     parameters: str | None = None
     quantization: str | None = None
+    family: str = "qwen2"
     loaded: bool
     capabilities: tuple[str, ...] = ("text", "structured_json", "provider_stream")
 
@@ -74,6 +83,7 @@ class Hardware(Closed):
 
 
 class Diagnostics(Closed):
+    model: ModelName | None = None
     hardware: Hardware
     residency: Literal["GPU", "CPU", "mixed", "unloaded", "unknown"]
     model_vram_bytes: int | None = None
@@ -83,7 +93,7 @@ class Diagnostics(Closed):
 class Answer(Closed):
     request_id: UUID
     provider: str = "ollama"
-    model: str = MODEL
+    model: ModelName = MODEL
     digest: str = DIGEST
     output: str = Field(repr=False)
     reason: str | None

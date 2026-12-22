@@ -143,3 +143,59 @@ test("failure analysis filters and returns from an empty outcome", async () => {
   await userEvent.selectOptions(filter, "semantic_mismatch");
   expect(screen.getByText("<b>B</b>")).toBeVisible();
 });
+test("model comparison pairs synthetic outputs and highlights regression", async () => {
+  const other = crypto.randomUUID();
+  const candidate = {
+    ...summary,
+    options: {
+      ...summary.options,
+      model: "qwen2.5:7b",
+      profile: "F1",
+      limit: 512,
+    },
+  };
+  const prior = {
+    ...summary,
+    id: other,
+    options: { ...summary.options, profile: "E1", limit: 512 },
+  };
+  mount(async (path) =>
+    Response.json(
+      path.endsWith("runs")
+        ? [candidate, prior]
+        : path.endsWith(other)
+          ? {
+              ...detail,
+              run: {
+                ...detail.run,
+                ...prior,
+                rows: [
+                  {
+                    ...row,
+                    answer: { output: "A" },
+                    score: { ...row.score, outcome: "correct", semantic: true },
+                  },
+                  detail.run.rows[1],
+                ],
+              },
+            }
+          : {
+              ...detail,
+              run: { ...detail.run, ...candidate, digest: "b".repeat(64) },
+            },
+    ),
+  );
+  await userEvent.selectOptions(
+    await screen.findByLabelText("Compare with"),
+    other,
+  );
+  expect(await screen.findByText("Model comparison")).toBeVisible();
+  expect(screen.getByText("Regressed 1")).toBeVisible();
+  expect(screen.getByText("Still uncredited 1")).toBeVisible();
+  await userEvent.selectOptions(
+    screen.getByLabelText("Filter change"),
+    "Regressed",
+  );
+  expect(screen.getByLabelText("Filter change")).toHaveValue("Regressed");
+  expect(screen.getByText("<b>B</b>")).toBeVisible();
+});

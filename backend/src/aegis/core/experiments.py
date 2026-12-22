@@ -13,11 +13,11 @@ from uuid import UUID, uuid4
 from pydantic import Field, model_validator
 
 from .evaluation import COUNTS, DATA, Difficulty, Grade, Task, grade, load, render
-from .inference import DIGEST, MODEL, Answer, Failure, Hardware
+from .inference import DIGEST, LARGE, MODEL, PINS, Answer, Failure, Hardware, ModelName
 from .policy import Closed
 from .protocol import TrialPrompt, improved, schema_kind
 
-type Profile = Literal["B1", "C1", "D1", "E1"]
+type Profile = Literal["B1", "C1", "D1", "E1", "F1"]
 LIMITS: dict[Profile, int] = {"B1": 256, "C1": 512, "D1": 512, "E1": 512}
 
 
@@ -25,7 +25,7 @@ class Options(Closed):
     profile: Profile | None = None
     dataset: Literal["v1"] = "v1"
     split: Literal["development", "validation"] = "development"
-    model: Literal["qwen2.5:0.5b"] = MODEL
+    model: ModelName = MODEL
     category: str | None = None
     difficulty: Difficulty | None = None
     trials: int = Field(default=1, strict=True, ge=1, le=5)
@@ -36,10 +36,13 @@ class Options(Closed):
     def known(self) -> Self:
         if self.category is not None and self.category not in COUNTS:
             raise ValueError("unknown category")
+        if self.model == LARGE and self.split != "development":
+            raise ValueError("development only")
         if self.profile:
             if (
                 self.split != "development"
-                or self.limit != LIMITS[self.profile]
+                or self.limit != (512 if self.profile == "F1" else LIMITS[self.profile])
+                or self.model != (LARGE if self.profile == "F1" else MODEL)
                 or self.seed != 42
                 or self.trials != 1
                 or self.category
@@ -54,10 +57,11 @@ class Options(Closed):
         if self.profile and task.dataset_split != "development":
             raise ValueError("reserved split")
         return TrialPrompt(
-            text=improved(task) if self.profile == "E1" else task.prompt(),
+            model=self.model,
+            text=improved(task) if self.profile in ("E1", "F1") else task.prompt(),
             max_tokens=self.limit,
             seed=self.seed,
-            kind=schema_kind(task) if self.profile in ("D1", "E1") else None,
+            kind=schema_kind(task) if self.profile in ("D1", "E1", "F1") else None,
         )
 
 
@@ -173,7 +177,11 @@ def read(directory: Path, key: UUID) -> Experiment:
 
 
 def rescore(e: Experiment) -> Experiment:
-    if e.options.split != "development" or e.dataset_hash != fingerprint(e.options):
+    if (
+        e.digest != PINS[e.options.model]
+        or e.options.split != "development"
+        or e.dataset_hash != fingerprint(e.options)
+    ):
         raise Failure("incompatible_dataset", 409)
     tasks = schedule(e.options)
     if len(tasks) != e.total or len(e.rows) > len(tasks):
@@ -181,7 +189,11 @@ def rescore(e: Experiment) -> Experiment:
     rows = []
     for t, r in zip(tasks[: len(e.rows)], e.rows, strict=True):
         if (
-            r.case_id != t.case_id
+            (
+                r.answer
+                and (r.answer.model != e.options.model or r.answer.digest != e.digest)
+            )
+            or r.case_id != t.case_id
             or r.category != t.task_category
             or r.difficulty != t.difficulty
             or r.scenario != e.options.prompt(t).text

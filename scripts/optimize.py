@@ -15,13 +15,18 @@ from aegis.core.experiments import (
     save,
     schedule,
 )
-from aegis.core.inference import DIGEST
+from aegis.core.inference import LARGE, PINS
 from pydantic import Field
 
 from scripts.evaluate import execute
 
 ROOT = PRIVATE / "optimization-v1"
 A = UUID("4a63a4c3-ba60-452f-a443-80b31b764ca3")
+
+
+E = Options(profile="E1", limit=512)
+F = Options(profile="F1", limit=512, model=LARGE)
+SMOKE = 23
 
 
 class ResearchSettings(Settings):
@@ -44,6 +49,7 @@ def wrong(t: Task) -> str:
 
 
 def audit() -> None:
+    verify_pair()
     count = 0
     for t in load():
         if t.evaluation_method == "human":
@@ -97,9 +103,9 @@ def checkpoint(o: Options) -> Experiment:
     if (
         e.options != o
         or e.dataset_hash != fingerprint(o)
-        or e.digest != DIGEST
+        or e.digest != PINS[o.model]
         or e.total != 90
-        or e.prompt_version != ("1.1" if o.profile == "E1" else "1.0")
+        or e.prompt_version != ("1.1" if o.profile in ("E1", "F1") else "1.0")
         or (e.context, e.timeout, e.keep_alive, e.temperature) != (2048, 90, 60, 0)
         or (
             e.runtime != "0.40.25"
@@ -108,6 +114,47 @@ def checkpoint(o: Options) -> Experiment:
     ):
         raise ValueError("incompatible run")
     return rescore(e)
+
+
+def verify_pair() -> None:
+    tasks = schedule(E)
+    if tasks != schedule(F):
+        raise ValueError("case order drift")
+    for t in tasks:
+        a, b = E.prompt(t), F.prompt(t)
+        if (
+            a.model_dump(exclude={"model"}) != b.model_dump(exclude={"model"})
+            or a.output_schema() != b.output_schema()
+            or len(b.text.encode()) + 512 + 128 > 2048
+        ):
+            raise ValueError("protocol drift")
+
+
+def candidate(smoke: bool) -> None:
+    import fcntl
+
+    verify_pair()
+    if not checkpoint(E).done:
+        raise SystemExit("Complete E1 before F1")
+    path = ROOT / "F1"
+    path.mkdir(mode=0o700, exist_ok=True)
+    with (ROOT / "lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        saved = checkpoint(F) if (path / "current").exists() else None
+        if not smoke and (not saved or len(saved.rows) < SMOKE):
+            raise SystemExit("Review benchmark-model-smoke before continuing")
+        if not saved or not saved.done:
+            config = ResearchSettings(
+                ai_max_output_tokens=512,
+                ai_context_length=2048,
+                ai_model_keep_alive=60,
+                ai_request_timeout=90,
+                ai_max_concurrent_requests=1,
+            )
+            execute(F, smoke, False, path, config, SMOKE)
+        e = checkpoint(F)
+        if e.done and not (PRIVATE / "baseline" / f"{e.id}.json").exists():
+            save(PRIVATE / "baseline", e)
 
 
 def report() -> None:
@@ -136,6 +183,17 @@ def report() -> None:
                     ROOT / f"{profile}-vs-{other.options.profile or 'A'}.{ext}"
                 ).write_text(export(current, ext, other))
         previous = current
+    if (ROOT / "F1" / "current").exists():
+        from aegis.core.reports import paired_export
+
+        verify_pair()
+        f = checkpoint(F)
+        if not f.done:
+            raise SystemExit("F1 incomplete")
+        for ext in ("json", "csv", "md"):
+            (ROOT / f"F1-vs-E1.{ext}").write_text(paired_export(previous, f, ext))
+        stats = compare(previous, f)
+        print("E1 F1", *(stats[k] for k in ("improved", "regressed", "unchanged")))
 
 
 def series(smoke: bool) -> None:
@@ -176,6 +234,10 @@ def series(smoke: bool) -> None:
 
 if __name__ == "__main__":
     match sys.argv[1:]:
+        case ["model-smoke"]:
+            candidate(True)
+        case ["model"]:
+            candidate(False)
         case ["compare"]:
             report()
         case ["audit"]:

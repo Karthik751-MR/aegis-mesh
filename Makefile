@@ -78,7 +78,7 @@ test-benchmark:
 	$(PY) -m pytest -q tests/test_evaluation.py tests/test_optimization.py db_tests/test_experiments.py
 	cd frontend && pnpm exec vitest run src/Benchmark.test.tsx
 
-OPTIMIZATION_COMMANDS = benchmark-audit benchmark-experiment-smoke benchmark-experiments benchmark-compare
+OPTIMIZATION_COMMANDS = benchmark-audit benchmark-experiment-smoke benchmark-experiments benchmark-compare benchmark-model-smoke benchmark-model
 .PHONY: $(OPTIMIZATION_COMMANDS)
 $(OPTIMIZATION_COMMANDS):
 	PYTHONPATH=backend/src $(PY) -m scripts.optimize $(patsubst benchmark-%,%,$@)

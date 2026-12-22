@@ -134,6 +134,35 @@ def compare(previous: Experiment, current: Experiment) -> dict[str, object]:
         or [r.case_id for r in previous.rows] != [r.case_id for r in current.rows]
     ):
         raise Failure("incompatible_runs", 409)
+    if previous.digest != current.digest and (
+        (
+            previous.options.limit,
+            previous.options.seed,
+            previous.context,
+            previous.timeout,
+            previous.keep_alive,
+            previous.temperature,
+            previous.prompt_version,
+            previous.runtime,
+        )
+        != (
+            current.options.limit,
+            current.options.seed,
+            current.context,
+            current.timeout,
+            current.keep_alive,
+            current.temperature,
+            current.prompt_version,
+            current.runtime,
+        )
+        or (previous.options.profile in ("D1", "E1", "F1"))
+        != (current.options.profile in ("D1", "E1", "F1"))
+        or any(
+            (a.scenario, a.expected) != (b.scenario, b.expected)
+            for a, b in zip(previous.rows, current.rows, strict=True)
+        )
+    ):
+        raise Failure("incompatible_runs", 409)
     delta = [
         int(b.correct) - int(a.correct)
         for a, b in zip(previous.rows, current.rows, strict=True)
@@ -151,6 +180,18 @@ def compare(previous: Experiment, current: Experiment) -> dict[str, object]:
         improved=delta.count(1),
         regressed=delta.count(-1),
         unchanged=delta.count(0),
+        retained=sum(
+            a.correct and b.correct
+            for a, b in zip(previous.rows, current.rows, strict=True)
+        ),
+        persistent_errors=sum(
+            a.execution == b.execution == "completed"
+            and a.score is not None
+            and b.score is not None
+            and a.score.outcome in ("invalid_structure", "semantic_mismatch")
+            and b.score.outcome in ("invalid_structure", "semantic_mismatch")
+            for a, b in zip(previous.rows, current.rows, strict=True)
+        ),
         previous=summary(previous),
         current=summary(current),
     )

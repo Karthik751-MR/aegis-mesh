@@ -45,3 +45,7 @@ The original ten-trial benchmark remains reproducible. The [new development base
 ## Phase 03B.2A
 
 [Five configurations on the same 90 development cases](BENCHMARK_EXPERIMENTS.md) show unchanged 3/90 accuracy with plain decoding at 96, 256 and 512 tokens. At 512, schemas yielded 6/90 and revised instructions with schemas yielded 13/90. See the [failure audit](BENCHMARK_FAILURE_ANALYSIS.md) before interpreting the larger structural gains.
+
+## Phase 03B.2B
+
+[Experiment F](MODEL_COMPARISON.md) ran 90 real development requests on the installed Qwen 2.5 7B. The archived E result was 13/90. F earned 29/90 with a 160.19 ms warm median, 59.08 median decode tokens/s across all starts and 4639 MiB observed peak host VRAM. Two separate synthetic probes tested uncertainty and restart recovery. All six fictional permission decisions were incorrect. See [suitability limits](LANGUAGE_MODEL_EVALUATION.md).

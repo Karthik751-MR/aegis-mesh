@@ -442,6 +442,13 @@ test(
         },
       ],
     };
+    mock.models.push({
+      ...mock.models[0],
+      name: "qwen2.5:7b",
+      digest: "b".repeat(64),
+      parameters: "7.6B",
+      size_bytes: 4683087332,
+    });
     await page.route("**/api/v1/ai/status", (route) =>
       offline
         ? route.fulfill({ status: 503, json: { code: "runtime_offline" } })
@@ -499,6 +506,14 @@ test(
     await expect(page.getByText(/ms elapsed · .*tokens\/s/)).toBeVisible();
     await expect(page.getByText("Aegis Benchmark v1")).toBeVisible();
     await expect(button(page, "Run development benchmark")).toBeEnabled();
+    if (!liveAI) {
+      for (const name of ["Approved model", "Benchmark model"]) {
+        const selector = page.getByRole("combobox", { name, exact: true });
+        await expect(selector).toHaveValue("qwen2.5:0.5b");
+        await selector.selectOption("qwen2.5:7b");
+        await expect(selector).toHaveValue("qwen2.5:7b");
+      }
+    }
     for (const width of [1440, 768, 360]) {
       await page.setViewportSize({ width, height: 900 });
       expect(

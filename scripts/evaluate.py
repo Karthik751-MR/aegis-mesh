@@ -62,6 +62,7 @@ def execute(
     fresh: bool,
     directory: Path = RUNS,
     settings: Settings | None = None,
+    smoke_count: int = 3,
 ) -> None:
     marker = directory / "current"
     with authenticated(settings or Settings(), directory) as client:
@@ -76,7 +77,7 @@ def execute(
             raise SystemExit(
                 "Different checkpoint configuration. Supply matching options or --new."
             )
-        until = min(3, e.total) if smoke else e.total
+        until = min(smoke_count, e.total) if smoke else e.total
         if len(e.rows) >= until:
             print("Already recorded", key, len(e.rows))
             return

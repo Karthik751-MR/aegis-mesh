@@ -102,7 +102,7 @@ All routes use /api/v1/ai, the existing cookie and role checks. POST requires JS
 |---|---|
 | GET /status | Authenticated approved inventory, version, UTC check time, configured limits, capabilities, installed sizes, digests and loaded state. Empty list if absent |
 | GET /diagnostics | Administrator. Host counters, model memory and processor placement. Null for missing measurements |
-| POST /generate | Operator or administrator. Required text. Optional model qwen2.5:0.5b, purpose synthetic and positive integer max_tokens within configured ceiling |
+| POST /generate | Operator or administrator. Required text. Optional model qwen2.5:0.5b (default) or qwen2.5:7b, purpose synthetic and positive integer max_tokens within configured ceiling |
 | POST /benchmark | Administrator. Fixed task fact, steps, compare, json or error. Same response schema as generate. JSON task must satisfy the closed misplaced pair schema |
 
 Generation returns request_id matching X-Request-ID, provider, model, digest, inert output, reason, input_tokens, output_tokens, load_ms, generation_ms, first_token_ms, elapsed_ms and tokens_per_second. Unreported provider metrics are null. The adapter measures elapsed time through response assembly and the first nonempty chunk. The browser receives one validated JSON response. Abort the HTTP request to cancel. A detected disconnect is recorded as cancelled (499).
@@ -124,4 +124,8 @@ Unknown owner-local IDs return 404. Denials prevent scheduling. Abort the active
 
 ## Phase 03B.2A
 
-GET /api/v1/ai/runs/{key} adds analysis with aligned diagnostic lists, explicit ratios, token totals and pooled timings. Run details include evaluator and prompt versions. Development reads rescore in memory. Supplying against as a second UUID with format requests a paired export. Both IDs must pass identical owner or shared CLI access checks. Incompatible or incomplete comparisons return 409. Options include a nullable profile. B1 through E1 require the isolated harness and fixed development settings. Browser starts with elevated profiles are denied. Historical evaluator 1.0 checkpoints remain readable. Start a new run instead of appending 1.1 grades to an old partial run.
+GET /api/v1/ai/runs/{key} adds analysis with aligned diagnostic lists, explicit ratios, token totals and pooled timings. Run details include evaluator and prompt versions. Development reads rescore in memory. Supplying against as a second UUID with format requests a paired export. Both IDs must pass identical owner or shared CLI access checks. Incompatible or incomplete comparisons return 409. Options include a nullable profile. B1 through F1 require the isolated harness and fixed development settings. Browser starts with elevated profiles are denied. Historical evaluator 1.0 checkpoints remain readable. Start a new run instead of appending 1.1 grades to an old partial run.
+
+## Phase 03B.2B
+
+Inventory lists installed approved tags in default-first order, with family, digest, parameters, quantization, installed size, capabilities and loaded state. Administrator diagnostics identify the single loaded approved model or return null if unavailable or ambiguous. The generate and run contracts accept only the two pinned model identifiers. A different resident model returns 429 model_in_use on generation. No model installation or force-unload endpoint. F1 requires 7B and the isolated full development protocol. A cross-model paired export requires matching schedule, input, references, decoder mode, settings, runtime and evaluator. Selection cannot grant a permission or alter policy.

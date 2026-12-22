@@ -69,6 +69,16 @@ Added [versioned profiles](INFERENCE_OPTIMIZATION.md), internal schema forwardin
 
 Passed make check, test-db, test-auth, test-governance, test-ai, test-benchmark, benchmark-validate and benchmark-audit. 323 unique tests passed with no skips (193 Python, 30 Vitest, 79 disposable PostgreSQL, 6 workspace and 15 authenticated browser). Focused suites overlap. A direct pytest invocation lacked the project import path. The repository module invocation passed. An initially ambiguous browser throughput locator was scoped to the inference result and the full authenticated suite passed on rerun. The existing Starlette HTTPX deprecation warning remains.
 
+## Phase 03B.2B · 2026-12-22 · Complete
+
+Integrated the pinned Apache 2.0 Qwen 2.5 7B Q4_K_M candidate through the existing Ollama adapter. Added explicit approved selection, residency checks, idle switching, startup recovery, guarded F1 checkpoints, paired model inspection and sanitized exports. Preserved the 0.5B default, four modules, 26 actions, migration 0004 and locked dependencies.
+
+[Experiment F](MODEL_COMPARISON.md) used 23 smoke slots and 67 continuation slots with identical prompts, output limits and evaluator to E. Two separate synthetic probes bring new real requests to 92. F earned 29/90 against E's 13/90, with 24 gains and eight regressions. F had 90 valid structures, 60 semantic failures, one human review, zero length stops, 160.19 ms warm median and 4639 MiB sampled peak host VRAM. No reserved inference. Cross-checked 180 distinct E and F requests and all three sanitized exports. Reinvoking the completed benchmark offline left both checkpoints unchanged.
+
+The [suitability assessment](LANGUAGE_MODEL_EVALUATION.md) records every failed target and limitations. No permission task passed. Neither model can confer any authority. The managed service unloaded normally and recovered from a restart after fixing the Linux TIME_WAIT preflight. No unrelated service changes. The project unit is offline again.
+
+All 339 unique tests passed with no skips (207 Python, 32 Vitest, 79 disposable PostgreSQL, 6 workspace and 15 authenticated browser). Passed make check, test-db, test-auth, test-governance, test-ai, test-benchmark, benchmark-validate, benchmark-audit and benchmark-compare. Focused suites overlap. An initial authenticated UI test failed to locate the wrapped select by label. The exact combobox role and accessible name worked on rerun with both model values checked. Routine provider tests were simulated. The existing Starlette HTTPX deprecation warning remains.
+
 ## Next milestone
 
-Phase 03B.2B awaits explicit instruction. E is a development reference only. No reliable board planning, permission discrimination or abstention was demonstrated. The broader Phase 3 roadmap still requires multiple provider capabilities and memory work.
+Phase 03B.3 awaits explicit instruction. This comparison does not complete the broader Phase 3 provider and memory requirements.

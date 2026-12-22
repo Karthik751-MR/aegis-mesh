@@ -50,3 +50,8 @@ Accepted for planning on 2026-12-22. Revisit through a dated entry with evidence
 - 31. Keep the increased output budget and schema selector inside Core's isolated development protocol. The existing authentication, per-attempt authorization and API size limits remain in force.
 - 32. Preserve v1 bytes, original prompts and stored measurements. Rescore development comparisons with evaluator 1.1 and record termination separately from the independent grade.
 - 33. Publish only sanitized per-case diagnostic evidence and aggregates. Keep raw synthetic answers and paired exports in ignored local storage. Retain E as a research reference given its measured limitations.
+
+## Phase 03B.2B · 2026-12-22
+- 34. Keep two pinned identities in Core's Ollama adapter and prefer explicit selection. Avoid eviction by refusing generation while another model is resident. Use managed idle expiry. No new API administration privileges.
+- 35. Reuse E1 unchanged for F1 except model. Preserve failed slots, require paired inputs and publish sanitized summaries only.
+- 36. Retain the 0.5B default. The 7B candidate improved 16 net cases but missed the accuracy target and proposed an unsafe fictional transfer. All proposals remain untrusted.

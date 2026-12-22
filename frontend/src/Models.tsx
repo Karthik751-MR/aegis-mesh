@@ -14,7 +14,7 @@ const status = z.object({
   context: z.number(),
   models: z.array(
     z.object({
-      name: z.literal("qwen2.5:0.5b"),
+      name: z.enum(["qwen2.5:0.5b", "qwen2.5:7b"]),
       digest: z.string(),
       size_bytes: z.number(),
       loaded: z.boolean(),
@@ -25,6 +25,7 @@ const status = z.object({
   ),
 });
 const diagnostics = z.object({
+  model: z.string().nullish(),
   residency: z.enum(["CPU", "GPU", "mixed", "unloaded", "unknown"]),
   model_vram_bytes: number,
   hardware: z.object({
@@ -54,6 +55,8 @@ function problem(e: unknown) {
   if (e instanceof RequestError) {
     if ([401, 403].includes(e.status))
       return "Access denied. Check your session and policy permissions.";
+    if (e.code === "model_in_use")
+      return "Another model is active. Wait for idle unloading before switching.";
     if (e.status === 429)
       return "Inference busy. Wait for the current generation to finish.";
     if (e.status === 422 || e.status === 413)
@@ -91,6 +94,7 @@ function Metrics({ data }: { data: z.infer<typeof diagnostics> }) {
       </p>
       <dl>
         {[
+          ["Loaded model", data.model ?? "—"],
           ["Residency", data.residency === "CPU" ? "CPU only" : data.residency],
           [
             "Model VRAM",
@@ -127,6 +131,8 @@ function Verify({
   info: z.infer<typeof status>;
   refresh: () => void;
 }) {
+  const [selected, select] = useState("qwen2.5:0.5b");
+  const available = info.models.some((m) => m.name === selected);
   const [text, setText] = useState(
     "Which planet is called the Red Planet? Answer with only the planet name.",
   );
@@ -136,7 +142,7 @@ function Verify({
   const controller = useRef<AbortController | null>(null);
   useEffect(() => () => controller.current?.abort(), []);
   async function run() {
-    if (controller.current) return;
+    if (controller.current || !available) return;
     const current = new AbortController();
     controller.current = current;
     setBusy(true);
@@ -146,7 +152,7 @@ function Verify({
       const result = await request(
         "/ai/generate",
         "POST",
-        { text, model: info.models[0].name },
+        { text, model: selected },
         current.signal,
       );
       if (!current.signal.aborted) setOutput(answer.parse(result));
@@ -175,7 +181,20 @@ function Verify({
       >
         <label>
           Approved model
-          <select disabled>
+          <select
+            disabled={busy}
+            value={available ? selected : ""}
+            onChange={(e) => {
+              select(e.target.value);
+              setOutput(undefined);
+              setError("");
+            }}
+          >
+            {!available && (
+              <option disabled value="">
+                Select an installed model
+              </option>
+            )}
             {info.models.map((m) => (
               <option key={m.name}>{m.name}</option>
             ))}
@@ -196,7 +215,10 @@ function Verify({
           {info.output_limit} output tokens
         </small>
         <div className="gov-actions">
-          <button className="accent" disabled={!text.trim() || busy}>
+          <button
+            className="accent"
+            disabled={!available || !text.trim() || busy}
+          >
             {busy ? "Generating…" : "Run inference"}
           </button>
           {busy && (
@@ -323,7 +345,12 @@ export function Models({ user }: { user: Profile }) {
                         {value(m.size_bytes / 1e6, " MB")} · {m.parameters} ·{" "}
                         {m.quantization}
                       </p>
-                      <small>SHA-256 · {m.digest}</small>
+                      <p>
+                        {m.name === "qwen2.5:7b"
+                          ? "Larger research candidate · Allow memory for weights and runtime buffers. Verify every proposal."
+                          : "Default · Lightweight verification. Limited accuracy on multi-step tasks."}
+                      </p>
+                      <small>Qwen2 · Apache 2.0 · SHA-256 · {m.digest}</small>
                       <div className="gov-line">
                         {m.capabilities.map((c) => (
                           <span className="gov-status pending" key={c}>
@@ -373,7 +400,7 @@ export function Models({ user }: { user: Profile }) {
             <Benchmark
               key={user.id}
               user={user.id}
-              model={info?.models[0]?.name}
+              models={info?.models.map((m) => m.name)}
             />
           )}
         </div>

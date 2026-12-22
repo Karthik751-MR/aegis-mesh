@@ -1,6 +1,6 @@
 # Local inference in Aegis Core
 
-Phase 03A enables a single approved verification model. No account, skill, policy, database or shell feature needs a running inference server. The backend connects on authorized requests only. There is no installation, pull, GPU probe or model load on application startup.
+Core supports two pinned local Qwen models. The 0.5B verification model remains the default. No account, skill, policy, database or shell feature needs a running inference server. The backend connects on authorized requests only. There is no installation, pull, GPU probe or model load on application startup.
 
 ## Fedora setup
 
@@ -31,7 +31,7 @@ No installer script or privileged service registration. The managed launcher pre
 
 ### Manual model acquisition
 
-Check `make ai-models` before pulling. Only the [Qwen 2.5 0.5B registry entry](https://ollama.com/library/qwen2.5:0.5b) is approved. This version is Apache 2.0, GGUF Q4_K_M. No other weights are needed. If absent, use the project client against the running managed service from the repository root.
+Check `make ai-models` before pulling. The [Qwen 2.5 0.5B registry entry](https://ollama.com/library/qwen2.5:0.5b) is the default. The optional 7B installation is described below. This version is Apache 2.0, GGUF Q4_K_M. No other weights are needed for basic verification. If absent, use the project client against the running managed service from the repository root.
 
 ```sh
 HOME="$PWD/.aegis/ai/home" OLLAMA_HOST=127.0.0.1:11435 OLLAMA_NO_CLOUD=1 .aegis/ai/runtime/bin/ollama pull qwen2.5:0.5b
@@ -103,3 +103,20 @@ The [Core evaluator](AEGIS_BENCHMARK.md) uses the same adapter, runtime ceiling,
 ## Phase 03B.2A
 
 Only the [isolated research protocol](INFERENCE_OPTIMIZATION.md) permits 512 output tokens. Internal trial prompts can select a validated local schema for the Ollama format field. The browser prompt contract accepts neither schemas nor experiment seeds. The existing application Pair validator remains strict. Raw research answers are graded separately so a malformed answer remains observable.
+
+## Phase 03B.2B · Optional 7B installation
+
+Use the existing project service and [official 7B tag](https://ollama.com/library/qwen2.5:7b). Verify its Apache 2.0 license, Q4_K_M quantization and [pinned digest](MODEL_COMPARISON.md) before a separately authorized download. Inspect make ai-doctor, make ai-status and make ai-models on the host first. Skip the pull when installed. Allow space for the 4.68 GB artifact and buffers. The trial machine had 7755 MiB free GPU memory, 8553 MiB available system RAM and ample disk. These are observations, not minimum specifications.
+
+From the repository root, with make ai-start already running and only if the approved tag is absent, use the existing project client.
+
+```sh
+HOME="$PWD/.aegis/ai/home" OLLAMA_HOST=127.0.0.1:11435 OLLAMA_NO_CLOUD=1 .aegis/ai/runtime/bin/ollama pull qwen2.5:7b
+make ai-models
+```
+
+The managed service owns the ignored .aegis/ai/models store. No API, dashboard, test or startup path acquires weights. Use AEGIS_SMOKE_MODEL=qwen2.5:7b make ai-smoke for a separately authorized single request. Ordinary smoke still defaults to 0.5B. Select the model explicitly in the verification or development benchmark form. The 512-token research profiles remain isolated from those forms.
+
+A guarded request loads an installed model on demand. Runtime checks the selected tag, digest, metadata and response identity. If another model is resident, generation returns model_in_use. Wait for expiry and check again. Default idle unloading is 60 seconds. A trusted local administrator can configure AEGIS_AI_MODEL_KEEP_ALIVE=0 for immediate release on ordinary generation. Fixed comparisons retain 60 seconds. The inventory check cannot prevent a concurrent out-of-band change. Use the private single-runner service. Never stop another workload to free memory.
+
+On timeout, cancel or load failure, check inventory and memory before resuming. A previously recorded failed slot stays counted. A synthetically verified Linux startup probe handles closed sockets in TIME_WAIT while rejecting active listeners. The real managed restart and 7B smoke are recorded in [measurements](MODEL_COMPARISON.md).

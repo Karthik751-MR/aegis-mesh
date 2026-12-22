@@ -19,7 +19,7 @@ from aegis.core.experiments import (
     save,
     schedule,
 )
-from aegis.core.inference import Failure
+from aegis.core.inference import PINS, Failure
 from aegis.core.policy import Closed
 from aegis.core.reports import export
 from fastapi import APIRouter, Depends, Request
@@ -119,8 +119,9 @@ def start(options: Options, request: Request, permit: Access) -> Summary:
         raise Failure("inference_limit", 422)
     e = Experiment(
         options=options,
+        digest=PINS[options.model],
         evaluator_version="1.1",
-        prompt_version="1.1" if options.profile == "E1" else "1.0",
+        prompt_version="1.1" if options.profile in ("E1", "F1") else "1.0",
         dataset_hash=fingerprint(options),
         context=c.ai_context_length,
         keep_alive=c.ai_model_keep_alive,
@@ -146,8 +147,10 @@ async def advance(
         c = permit.runtime.config
         if (
             e.done
+            or e.digest != PINS[e.options.model]
             or e.evaluator_version != "1.1"
-            or e.prompt_version != ("1.1" if e.options.profile == "E1" else "1.0")
+            or e.prompt_version
+            != ("1.1" if e.options.profile in ("E1", "F1") else "1.0")
             or len(e.rows) != cursor.offset
             or e.dataset_hash != fingerprint(e.options)
             or (e.context, e.timeout, e.keep_alive)
@@ -169,11 +172,19 @@ async def advance(
             ):
                 raise Failure("runtime_changed", 409)
             version = info.version
-            if not info.models:
+            selected = next(
+                (
+                    m
+                    for m in info.models
+                    if m.name == e.options.model and m.digest == e.digest
+                ),
+                None,
+            )
+            if not selected:
                 raise Failure("model_missing")
             if await request.is_disconnected():
                 raise Failure("cancelled", 499)
-            state = "warm" if info.models[0].loaded else "cold"
+            state = "warm" if selected.loaded else "cold"
             answer = await run(request, permit, prompt)
         except Failure as exc:
             if state == "unknown":

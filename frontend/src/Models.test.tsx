@@ -140,3 +140,33 @@ test("cancel aborts the request", async () => {
   await userEvent.click(screen.getByText("Cancel generation"));
   expect(await screen.findByRole("alert")).toHaveTextContent("cancelled");
 });
+
+test("operator selects the installed candidate without changing the default", async () => {
+  let sent = "";
+  mount(undefined, async (path, init) => {
+    if (path.endsWith("generate")) {
+      sent = JSON.parse(String(init?.body)).model;
+      return Response.json(result);
+    }
+    return Response.json({
+      ...info,
+      models: [
+        ...info.models,
+        {
+          ...info.models[0],
+          name: "qwen2.5:7b",
+          digest: "b".repeat(64),
+          parameters: "7.6B",
+          size_bytes: 4683087332,
+          loaded: false,
+        },
+      ],
+    });
+  });
+  const selector = await screen.findByLabelText("Approved model");
+  expect(selector).toHaveValue("qwen2.5:0.5b");
+  await userEvent.selectOptions(selector, "qwen2.5:7b");
+  await userEvent.click(screen.getByText("Run inference"));
+  expect(await screen.findByText(result.output)).toBeVisible();
+  expect(sent).toBe("qwen2.5:7b");
+});

@@ -37,3 +37,7 @@ Concurrency limits are per worker. Local services and the OS account remain trus
 ## Phase 03B.2A
 
 [Configuration results](BENCHMARK_EXPERIMENTS.md) are single-pass development evidence. Off-the-shelf schema guidance can still repeat IDs, emit illegal actions or exhaust the budget. E failed every permission and board case and every required abstention. No result permits autonomous execution. Provider counters and diagnostic tags cannot identify internal reasoning. The plain and constrained runs differ in cold starts. A fresh checkout needs a new local baseline for dashboard replication. The real protocol targets the pinned Ollama release. No direct CUDA, CPU-only or Windows measurements were added.
+
+## Phase 03B.2B
+
+Only two pinned text models on one provider were tested. The larger model passed all format checks but failed every permission task and nine boards. Its six ambiguity responses were all abstentions. The [paired estimates](MODEL_COMPARISON.md) are development-only and sensitive to repeated templates, fixed execution order and different cold starts. CPU-only 7B performance, forced offload, other drivers, Windows and mid-generation host outage recovery remain unmeasured. GPU telemetry samples the whole host. Model availability can change after a check. The single managed runner relies on idle expiry and trusted local administration. No automatic promotion, routing or execution.

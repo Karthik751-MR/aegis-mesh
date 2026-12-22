@@ -20,6 +20,8 @@ def export(run: Experiment, format: str, previous: Experiment | None = None) -> 
         reproduce = (
             "make benchmark-experiment-smoke followed by make benchmark-experiments"
         )
+    if run.options.profile == "F1":
+        reproduce = "make benchmark-model-smoke followed by make benchmark-model"
     metadata = run.model_dump(mode="json", exclude={"rows"})
     summary = metrics(run)
     failures = [
@@ -70,3 +72,97 @@ def export(run: Experiment, format: str, previous: Experiment | None = None) -> 
         )
         + "\n"
     )
+
+
+def paired_export(previous: Experiment, current: Experiment, format: str) -> str:
+    """Publish numeric development evidence without raw text or local IDs."""
+    paired = compare(previous, current)
+    if not previous.rows:
+        raise ValueError("empty comparison")
+
+    def aggregate(run: Experiment) -> dict[str, object]:
+        stats = metrics(run)
+        detail = analysis(run)
+        detail.pop("diagnoses")
+        return dict(
+            model=run.options.model,
+            digest=run.digest,
+            profile=run.options.profile,
+            prompt_version=run.prompt_version,
+            context=run.context,
+            limit=run.options.limit,
+            temperature=run.temperature,
+            seed=run.options.seed,
+            dataset_hash=run.dataset_hash,
+            runtime=run.runtime,
+            evaluator=run.evaluator_version,
+            metrics=stats,
+            analysis=detail,
+            peak_ram_mib=run.peak_ram_mib,
+            peak_vram_mib=run.hardware.used_mib if run.hardware else None,
+            peak_gpu_percent=run.hardware.gpu_percent if run.hardware else None,
+        )
+
+    pairs = [
+        dict(
+            case_id=a.case_id,
+            category=a.category,
+            difficulty=a.difficulty,
+            previous=a.score.outcome
+            if a.score and a.execution == "completed"
+            else a.execution,
+            current=b.score.outcome
+            if b.score and b.execution == "completed"
+            else b.execution,
+            change="improved"
+            if b.correct and not a.correct
+            else "regressed"
+            if a.correct and not b.correct
+            else "retained"
+            if b.correct
+            else "uncredited",
+        )
+        for a, b in zip(previous.rows, current.rows, strict=True)
+    ]
+    if format == "json":
+        return (
+            json.dumps(
+                dict(
+                    changes={
+                        key: paired[key]
+                        for key in (
+                            "improved",
+                            "regressed",
+                            "unchanged",
+                            "retained",
+                            "persistent_errors",
+                        )
+                    },
+                    previous=aggregate(previous),
+                    current=aggregate(current),
+                    cases=pairs,
+                ),
+                indent=2,
+            )
+            + "\n"
+        )
+    if format == "csv":
+        stream = io.StringIO()
+        writer = csv.DictWriter(stream, fieldnames=list(pairs[0]), lineterminator="\n")
+        writer.writeheader()
+        writer.writerows(pairs)
+        return stream.getvalue()
+    if format != "md":
+        raise ValueError("unknown format")
+    lines = [
+        "# Paired development outcomes",
+        "",
+        LIMITS,
+        "",
+        f"| Case | {previous.options.model} | {current.options.model} | Change |",
+        "|---|---|---|---|",
+    ]
+    lines.extend(
+        "| {case_id} | {previous} | {current} | {change} |".format(**p) for p in pairs
+    )
+    return "\n".join(lines) + "\n"

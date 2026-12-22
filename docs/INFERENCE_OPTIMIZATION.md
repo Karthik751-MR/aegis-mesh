@@ -29,3 +29,9 @@ E keeps the input and states unchanged. It specifies evidence boundaries, one-ba
 5. In Model Management select a completed run and a comparison. Inspect outcomes, category and case, then export. The selected run is the candidate. The second is the reference. The shared completed CLI copies are read-only for authorized administrators. Ordinary browser starts cannot select elevated profiles.
 
 For a future comparison, retain E as a development reference and measure a shorter schema budget separately. The plain B result provides no evidence for how a constrained 256-token decoder would behave. Require independent evidence of action validity, abstention, safe no-ops, policy discrimination and bounded generation before considering a new candidate. No deployment decision follows from this series.
+
+## Phase 03B.2B · Reproduce F1
+
+Follow the [installation guide](AI_RUNTIME.md) and retain the completed local E1 checkpoint. On a fresh research host, first reproduce the original series with separate authorization. Run make benchmark-audit without generation. It compares E1 and F1 inputs, schemas, schedule and context budget. When authorized, run make benchmark-model-smoke and inspect the 23 saved development slots, runtime status and GPU placement. Continue with make benchmark-model. Repeating the command resumes remaining slots only. A different resident runner must expire before switching. The 7B candidate accepts development only.
+
+Run make benchmark-compare to generate F1-vs-E1.json, .csv and .md under .aegis/evaluation/optimization-v1 alongside the earlier local exports. Only the sanitized F1-vs-E1 files are prepared for publication. Keep local raw files and ordinary dashboard exports private. In Model Management select F1 and compare with E1, then filter changes and inspect both proposals. The selection used to start a new browser run does not alter the stored profiles.

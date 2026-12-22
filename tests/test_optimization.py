@@ -86,6 +86,8 @@ def test_schema() -> None:
         Prompt.model_validate(prompt.model_dump())
 
     def handler(req: httpx.Request) -> httpx.Response:
+        if req.url.path == "/api/ps":
+            return httpx.Response(200, json={"models": []})
         if req.url.path == "/api/tags":
             return httpx.Response(
                 200, json={"models": [dict(name=MODEL, digest=DIGEST, size=1)]}
@@ -204,3 +206,72 @@ def test_board_oracle() -> None:
                 queue.append((moved, path + [f"swap {j + 1} {i + 1}"]))
         else:
             pytest.fail(task.case_id)
+
+
+def test_candidate_parity() -> None:
+    from aegis.core.inference import LARGE
+
+    from scripts.optimize import E, F, verify_pair
+
+    verify_pair()
+    assert E.model != F.model and F.model == LARGE and len(schedule(F)) == 90
+    changes: list[dict[str, object]] = [
+        dict(split="validation"),
+        dict(model=E.model),
+        dict(seed=1),
+        dict(limit=256),
+        dict(profile="E1"),
+    ]
+    for change in changes:
+        with pytest.raises(ValueError):
+            Options.model_validate({**F.model_dump(), **change})
+
+
+def test_model_comparison() -> None:
+    from aegis.core.inference import PINS
+    from aegis.core.reports import paired_export
+
+    from scripts.optimize import E, F
+
+    def fixture(o: Options, miss: int) -> Experiment:
+        rows = []
+        for i, t in enumerate(schedule(o)):
+            a = answer(
+                "UntrustedCanary" if i == miss else render(t.expected_answer)
+            ).model_copy(update={"model": o.model, "digest": PINS[o.model]})
+            rows.append(
+                result(t, "warm", 1, a, None).model_copy(
+                    update={"scenario": o.prompt(t).text}
+                )
+            )
+        return rescore(
+            Experiment(
+                options=o,
+                digest=PINS[o.model],
+                dataset_hash=fingerprint(o),
+                context=2048,
+                keep_alive=60,
+                timeout=90,
+                total=90,
+                rows=rows,
+                prompt_version="1.1",
+            )
+        )
+
+    a, b = fixture(E, 0), fixture(F, 1)
+    stats = compare(a, b)
+    assert stats["change"] == "model" and stats["improved"] == stats["regressed"] == 1
+    assert stats["unchanged"] == 88 and b.hardware is None
+    for ext in ("csv", "md", "json"):
+        data = paired_export(a, b, ext)
+        assert "UntrustedCanary" not in data and "regressed" in data
+    patches: list[dict[str, object]] = [
+        dict(context=4096),
+        dict(runtime="other"),
+        dict(rows=b.rows[:-1]),
+    ]
+    for patch in patches:
+        with pytest.raises(Failure):
+            compare(a, b.model_copy(update=patch))
+    with pytest.raises(Failure):
+        rescore(b.model_copy(update={"digest": a.digest}))

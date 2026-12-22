@@ -117,7 +117,7 @@ After Phase 2B, use the same environment and lockfiles. Back up any valued data,
 Read [governance](docs/GOVERNANCE.md) for examples, the policy matrix and integration requirements. Run `make test-policies` for pure decisions, `make test-governance` for decisions and disposable PostgreSQL workflows, or `make test-consent` for focused consent checks. The standard check includes policy and UI tests. Run the full database and account browser gates separately. Browser screenshot output is opt-in via AEGIS_TEST_SCREENSHOTS=1 for explicitly authorized synthetic runs.
 
 ## Phase 03A · Local inference
-[Runtime setup](docs/AI_RUNTIME.md) covers the optional user-local Ollama installation and single approved verification model. [Benchmark results](docs/AI_BENCHMARKS.md) include GPU evidence, timings and incorrect answers. Existing features work with no inference service.
+[Runtime setup](docs/AI_RUNTIME.md) covers the optional user-local Ollama installation and the two approved local models. [Benchmark results](docs/AI_BENCHMARKS.md) include GPU evidence, timings and incorrect answers. Existing features work with no inference service.
 
 Use the existing .venv and locked dependencies. Upgrade the managed database with make db-migrate and check it with make db-check. Restart the development API after upgrading. For a configured workstation, run make ai-doctor, make ai-start, make ai-status and make dev. A fresh installation needs an explicit model pull as described in the guide. Open [Model Management](http://127.0.0.1:5173/models) after signing in. Viewer accounts can inspect approved information. Operators and administrators may test synthetic text. Hardware diagnostics and benchmark requests require administrator permissions.
 
@@ -130,3 +130,7 @@ Open [Model Management](http://127.0.0.1:5173/models) as an administrator to run
 ## Phase 03B.2A · Configuration experiments
 
 Review the [paired results](docs/BENCHMARK_EXPERIMENTS.md), [failure audit](docs/BENCHMARK_FAILURE_ANALYSIS.md) and [reproduction procedure](docs/INFERENCE_OPTIMIZATION.md). Run make benchmark-audit offline. Real development runs are separate opt-in host commands. Model Management compares recorded configurations and exports paired results.
+
+## Phase 03B.2B · Local language model comparison
+
+Model Management supports the pinned 0.5B default and opt-in 7B candidate. See [installation and resource controls](docs/AI_RUNTIME.md), [E versus F](docs/MODEL_COMPARISON.md) and [suitability](docs/LANGUAGE_MODEL_EVALUATION.md). The dashboard shows local checkpoints. A fresh clone includes sanitized comparisons only. No startup download or background generation.

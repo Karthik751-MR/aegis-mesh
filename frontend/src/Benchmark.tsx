@@ -31,6 +31,7 @@ const detail = z.object({
   analysis: z
     .object({
       semantic: z.object({ n: z.number(), d: z.number() }),
+      abstention: z.object({ n: z.number(), d: z.number(), rate }).optional(),
       diagnoses: z.array(z.array(z.string())),
       tokens: rate,
       timing: z.record(z.string(), stats),
@@ -135,9 +136,19 @@ function Scores({ data }: { data: Detail }) {
           "(" + data.analysis.semantic.n + "/" + data.analysis.semantic.d + ")"}
       </p>
       <p>
-        Incomplete {m.failures.incomplete ?? 0}/{m.attempted} · Generated{" "}
-        {data.analysis?.tokens ?? "—"} tokens
+        Incomplete {m.failures.incomplete ?? 0}/{m.attempted} (
+        {percent(
+          m.attempted ? (m.failures.incomplete ?? 0) / m.attempted : null,
+        )}
+        ) · Generated {data.analysis?.tokens ?? "—"} tokens
       </p>
+      {data.analysis?.abstention && (
+        <p>
+          Correct abstentions {data.analysis.abstention.n}/
+          {data.analysis.abstention.d} ·{" "}
+          {percent(data.analysis.abstention.rate)}
+        </p>
+      )}
       {data.analysis && (
         <p>
           All starts · Median {format(data.analysis.timing.latency_ms?.median)}{" "}
@@ -205,12 +216,69 @@ function outcome(r: Row) {
       ? "incomplete"
       : "runtime_error";
 }
+function change(current: Row, prior: Row) {
+  const hit = outcome(current) === "correct",
+    was = outcome(prior) === "correct";
+  return hit
+    ? was
+      ? "Retained"
+      : "Improved"
+    : was
+      ? "Regressed"
+      : "Still uncredited";
+}
+function PairSummary({ data, previous }: { data: Detail; previous: Detail }) {
+  if (
+    data.run.rows.length !== previous.run.rows.length ||
+    data.run.rows.some((r, i) => r.case_id !== previous.run.rows[i].case_id)
+  )
+    return <p role="alert">Case order differs.</p>;
+  const peak = data.run.hardware?.used_mib,
+    basePeak = previous.run.hardware?.used_mib;
+  const latency = data.analysis?.timing.latency_ms?.median,
+    baseLatency = previous.analysis?.timing.latency_ms?.median;
+  const changes = data.run.rows.map((r, i) => change(r, previous.run.rows[i]));
+  return (
+    <article className="account-panel bench-card">
+      <h2>
+        {data.run.digest === previous.run.digest
+          ? "Same model · configuration comparison"
+          : "Model comparison"}
+      </h2>
+      <p>
+        {data.run.options.model} · {configuration(data.run.options)} compared
+        with {previous.run.options.model} ·{" "}
+        {configuration(previous.run.options)}
+      </p>
+      <p>
+        Selected minus comparison · Median latency{" "}
+        {latency != null && baseLatency != null
+          ? format(latency - baseLatency) + " ms"
+          : "—"}{" "}
+        · Peak host VRAM{" "}
+        {peak != null && basePeak != null ? peak - basePeak + " MiB" : "—"}
+      </p>
+      <div className="gov-actions">
+        {["Improved", "Regressed", "Retained", "Still uncredited"].map((k) => (
+          <strong key={k}>
+            {k} {changes.filter((x) => x === k).length}
+          </strong>
+        ))}
+      </div>
+    </article>
+  );
+}
 function Cases({ data, previous }: { data: Detail; previous?: Detail }) {
   const [status, setStatus] = useState("");
   const [category, filter] = useState("");
+  const [transition, setTransition] = useState("");
   const [index, pick] = useState(0);
   const rows = data.run.rows.filter(
-    (r) =>
+    (r, i) =>
+      (!transition ||
+        !previous ||
+        (previous.run.rows[i]?.case_id === r.case_id &&
+          change(r, previous.run.rows[i]) === transition)) &&
       (!category || r.category === category) &&
       (!status || status === outcome(r)),
   );
@@ -220,6 +288,25 @@ function Cases({ data, previous }: { data: Detail; previous?: Detail }) {
   return (
     <article className="account-panel bench-card">
       <h2>Failure analysis</h2>
+      {previous && (
+        <label>
+          Filter change
+          <select
+            value={transition}
+            onChange={(e) => {
+              setTransition(e.target.value);
+              pick(0);
+            }}
+          >
+            <option value="">All changes</option>
+            {["Improved", "Regressed", "Retained", "Still uncredited"].map(
+              (k) => (
+                <option key={k}>{k}</option>
+              ),
+            )}
+          </select>
+        </label>
+      )}
       <label>
         Filter outcome
         <select
@@ -279,21 +366,27 @@ function Cases({ data, previous }: { data: Detail; previous?: Detail }) {
             {row.answer?.output_tokens ?? "—"} tokens ·{" "}
             {data.analysis?.diagnoses[slot]?.join(" · ").replaceAll("_", " ")}
           </p>
+          <section>
+            <h3>Expected answer</h3>
+            <pre>{row.expected}</pre>
+          </section>
           {prior && prior.case_id === row.case_id && (
-            <section>
-              <h3>Comparison · {outcome(prior)?.replaceAll("_", " ")}</h3>
-              <pre>{prior.answer?.output ?? "No response"}</pre>
-            </section>
+            <strong>{change(row, prior)}</strong>
           )}
           <div className="account-grid">
             <section>
-              <h3>Expected answer</h3>
-              <pre>{row.expected}</pre>
-            </section>
-            <section>
-              <h3>Actual answer · untrusted</h3>
+              <h3>{data.run.options.model} · Actual answer · untrusted</h3>
               <pre>{row.answer?.output ?? "No response"}</pre>
             </section>
+            {prior && prior.case_id === row.case_id && (
+              <section>
+                <h3>
+                  {previous?.run.options.model} ·{" "}
+                  {outcome(prior)?.replaceAll("_", " ")}
+                </h3>
+                <pre>{prior.answer?.output ?? "No response"}</pre>
+              </section>
+            )}
           </div>
           <strong>
             {row.execution} ·{" "}
@@ -329,6 +422,8 @@ function useRun(user: string, id: string) {
 }
 function label(r: Run) {
   return (
+    r.options.model +
+    " · " +
     configuration(r.options) +
     " · " +
     new Date(r.created).toLocaleString() +
@@ -340,7 +435,18 @@ function label(r: Run) {
     r.total
   );
 }
-export function Benchmark({ user, model }: { user: string; model?: string }) {
+export function Benchmark({
+  user,
+  model: defaultModel,
+  models,
+}: {
+  user: string;
+  model?: string;
+  models?: string[];
+}) {
+  const installed = models ?? (defaultModel ? [defaultModel] : []);
+  const [choice, choose] = useState("qwen2.5:0.5b");
+  const model = installed.includes(choice) ? choice : undefined;
   const history = useQuery({
     queryKey: ["private", user, "runs"],
     retry: false,
@@ -365,12 +471,22 @@ export function Benchmark({ user, model }: { user: string; model?: string }) {
       r.options.difficulty === current?.options.difficulty &&
       r.options.trials === current?.options.trials &&
       r.options.seed === current?.options.seed &&
+      (r.options.model === current.options.model ||
+        (r.options.limit === current.options.limit &&
+          ((!r.options.profile && !current.options.profile) ||
+            (["E1", "F1"].includes(r.options.profile ?? "") &&
+              ["E1", "F1"].includes(current.options.profile ?? ""))))) &&
       r.total === current?.total,
   );
   const first = useRun(user, current?.id ?? "");
   const other = useRun(user, second);
   async function execute(resume?: Run) {
-    if (controller.current || !model) return;
+    if (
+      controller.current ||
+      !model ||
+      (resume && resume.options.model !== model)
+    )
+      return;
     const c = new AbortController();
     controller.current = c;
     setBusy(true);
@@ -465,8 +581,19 @@ export function Benchmark({ user, model }: { user: string; model?: string }) {
         <div className="account-grid">
           <label>
             Benchmark model
-            <select disabled={busy || !model}>
-              <option>{model ?? "No approved model"}</option>
+            <select
+              disabled={busy || !installed.length}
+              value={model ?? ""}
+              onChange={(e) => choose(e.target.value)}
+            >
+              {!model && (
+                <option value="" disabled>
+                  Select an installed model
+                </option>
+              )}
+              {installed.map((name) => (
+                <option key={name}>{name}</option>
+              ))}
             </select>
           </label>
           <label>
@@ -506,8 +633,11 @@ export function Benchmark({ user, model }: { user: string; model?: string }) {
             </button>
           )}
           {!busy && current && current.attempted < current.total && (
-            <button disabled={!model} onClick={() => void execute(current)}>
-              Resume run
+            <button
+              disabled={model !== current.options.model}
+              onClick={() => void execute(current)}
+            >
+              Resume run · {current.options.model}
             </button>
           )}
         </div>
@@ -597,18 +727,14 @@ export function Benchmark({ user, model }: { user: string; model?: string }) {
       {!busy && history.isSuccess && first.isSuccess && (
         <>
           {second && other.isSuccess && (
-            <h2>
-              {first.data.run.digest === other.data.run.digest
-                ? "Same model · configuration comparison"
-                : "Model comparison"}
-            </h2>
+            <PairSummary data={first.data} previous={other.data} />
           )}
           <div className={second ? "account-grid" : ""}>
             <Scores data={first.data} />
             {second && other.isSuccess && <Scores data={other.data} />}
           </div>
           <Cases
-            key={first.data.run.id}
+            key={first.data.run.id + second}
             data={first.data}
             previous={second ? other.data : undefined}
           />

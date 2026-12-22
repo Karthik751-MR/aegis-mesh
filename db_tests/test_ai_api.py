@@ -97,6 +97,10 @@ def test_guest_viewer_and_csrf(target: Fixture) -> None:
     join(c)
     assert c.get(AI + "diagnostics").status_code == 403
     assert c.post(AI + "generate", json=PROMPT).status_code == 403
+    assert (
+        c.post(AI + "generate", json={**PROMPT, "model": "qwen2.5:7b"}).status_code
+        == 403
+    )
     assert c.post(AI + "benchmark", json={"task": "fact"}).status_code == 403
     assert (
         c.post(AI + "generate", json=PROMPT, headers={"x-aegis-csrf": "0"}).status_code
@@ -156,6 +160,10 @@ def test_admin_policy(target: Fixture, cluster: Target) -> None:
     )
     assert c.patch(path, json=edit).status_code == 200
     assert c.post(AI + "generate", json=PROMPT).status_code == 403
+    assert (
+        c.post(AI + "generate", json={**PROMPT, "model": "qwen2.5:7b"}).status_code
+        == 403
+    )
     assert c.post(AI + "benchmark", json={"task": "fact"}).status_code == 403
     assert p.calls == ["diagnostics", "json"]
     assert (
@@ -219,6 +227,10 @@ def test_operator_missing_permission(target: Fixture, cluster: Target) -> None:
         )
     try:
         assert c.post(AI + "generate", json=PROMPT).status_code == 403
+        assert (
+            c.post(AI + "generate", json={**PROMPT, "model": "qwen2.5:7b"}).status_code
+            == 403
+        )
         assert not p.calls
     finally:
         with cluster[2].begin() as conn:

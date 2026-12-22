@@ -47,3 +47,6 @@ Read docs/AI_RUNTIME.md and docs/AI_BENCHMARKS.md. Preserve local-only inference
 
 ## Phase 03B.1 evaluation
 Read docs/AEGIS_BENCHMARK.md and docs/BENCHMARK_METHODOLOGY.md. Preserve v1 bytes and prompt version. Keep private final materials and raw outputs under ignored .aegis/evaluation. Never commit private answers or send them to providers. Use development for routine work, reserve validation for authorized comparisons and final for locked evaluation. Run make benchmark-validate and make test-benchmark. Real smoke and baseline are separate authorized host operations. Preserve the checkpoint and count failures. Keep evaluation-only simulations isolated from operational code.
+
+## Phase 03B.2B comparative evaluation
+Read docs/MODEL_COMPARISON.md and docs/LANGUAGE_MODEL_EVALUATION.md. Preserve the pinned two-model registry and the 0.5B default. Keep downloads manual, model switching explicit and service control local to the managed runtime. Never evict an unrelated runner. Preserve the E1/F1 development pairing, prompt 1.1, evaluator 1.1 and private checkpoints. Run make benchmark-audit and make test-benchmark offline from inference. Real benchmark-model-smoke and benchmark-model require separate authorization. Only reviewed sanitized development summaries belong in Git.

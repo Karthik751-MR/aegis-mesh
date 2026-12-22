@@ -22,7 +22,7 @@ Run the following from the project root for an **additional** experiment. Omit -
 PYTHONPATH=backend/src .venv/bin/python -m scripts.evaluate baseline --new --dataset v1 --split development --category comparison --difficulty medium --model qwen2.5:0.5b --trials 1 --seed 42 --limit 96
 ```
 
-Only v1 and the approved model exist. Omit filters for the full split. Trials range from one through five. Seed is a nonnegative 31-bit integer for both the shuffled order and Ollama. Repeats reuse that seed and order. The token limit cannot exceed the server ceiling. The isolated CLI also supports validation for a future authorized comparison. Never use validation for routine iteration. Final is excluded from every inference option.
+Use v1 with either approved local model for development. The [E/F comparison](MODEL_COMPARISON.md) uses fixed profiles. Omit filters for the full split. Trials range from one through five. Seed is a nonnegative 31-bit integer for both the shuffled order and Ollama. Repeats reuse that seed and order. The token limit cannot exceed the server ceiling. The isolated CLI also supports validation for a future authorized comparison. Never use validation for routine iteration. Final is excluded from every inference option.
 
 ## Model Management
 

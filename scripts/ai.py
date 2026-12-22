@@ -73,7 +73,11 @@ def start(config: Settings) -> None:
         print("Project service already started")
         return
     with socket.socket() as sock:
+        # Match the Linux server binding when old connections remain in TIME_WAIT.
+        if sys.platform.startswith("linux"):
+            sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         sock.bind(("127.0.0.1", 11435))
+        sock.listen(1)
     name = "aegis-ollama-" + uuid4().hex
     (ROOT / "home").mkdir(exist_ok=True, mode=0o700)
     (ROOT / "models").mkdir(exist_ok=True, mode=0o700)

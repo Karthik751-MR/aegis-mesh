@@ -37,3 +37,7 @@ Use scripted replay for paired comparisons. Report live human timing separately 
 ## Phase 03B.2A evidence
 
 [Paired interventions](BENCHMARK_EXPERIMENTS.md) isolated output budgets, then schema guidance, then a bundle of instruction changes. Each condition has one observation per development case. E improved 12 and lost two against A. The next candidate should support local CPU inference, bounded schema generation, exact short decisions, reliable abstention and verified minimum-action proposals. Compare under fixed budgets and include no-op controls. No validation selection or operational approval has occurred.
+
+## Phase 03B.2B evidence
+
+The [development comparison](MODEL_COMPARISON.md) found 24 gains and eight regressions. Structured validity reached 100% while overall accuracy reached 32.22%. The [suitability assessment](LANGUAGE_MODEL_EVALUATION.md) separates abstention from useful discrimination and schema validity from action correctness. Prioritize independent state simulation, trace checking and policy evaluation. No validation or final inference took place.

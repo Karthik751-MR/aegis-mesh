@@ -1,6 +1,7 @@
 """Local synthetic measurements via the real API and a disposable identity."""
 
 import json
+import os
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
@@ -9,7 +10,16 @@ from time import perf_counter
 
 from aegis.api.app import create_app
 from aegis.config import Settings
-from aegis.core.inference import CASES, Answer, Diagnostics, Hardware, Pair, Status
+from aegis.core.inference import (
+    CASES,
+    MODEL,
+    PINS,
+    Answer,
+    Diagnostics,
+    Hardware,
+    Pair,
+    Status,
+)
 from aegis.core.telemetry import sample
 from fastapi.testclient import TestClient
 
@@ -82,7 +92,11 @@ def run(config: Settings, smoke: bool) -> None:
         if status.status_code != 200:
             raise RuntimeError(status.json()["code"])
         info = Status.model_validate(status.json())
-        if not info.models:
+        model = os.environ.get("AEGIS_SMOKE_MODEL", MODEL) if smoke else MODEL
+        if model not in PINS:
+            raise RuntimeError("model_unapproved")
+        selected = next((m for m in info.models if m.name == model), None)
+        if not selected:
             raise RuntimeError("model_missing")
         print(info.model_dump_json())
         print("baseline", sample().model_dump_json())
@@ -95,7 +109,7 @@ def run(config: Settings, smoke: bool) -> None:
         passed = 0
         print(
             "initial residency",
-            "loaded" if info.models[0].loaded else "unloaded",
+            "loaded" if selected.loaded else "unloaded",
             "context",
             info.context,
             "limit",
@@ -107,7 +121,9 @@ def run(config: Settings, smoke: bool) -> None:
                 begin = perf_counter()
                 response = client.post(
                     ROOT + "ai/generate" if smoke else ROOT + "ai/benchmark",
-                    json={"text": CASES[task]} if smoke else {"task": task},
+                    json={"model": model, "text": CASES[task]}
+                    if smoke
+                    else {"task": task},
                 )
                 elapsed = (perf_counter() - begin) * 1000
                 if response.status_code != 200:
@@ -127,7 +143,7 @@ def run(config: Settings, smoke: bool) -> None:
                             "correct": correct,
                             "schema_valid": True if task == "json" else None,
                             **answer.model_dump(
-                                mode="json", exclude={"digest", "request_id"}
+                                mode="json", exclude={"digest", "request_id", "output"}
                             ),
                         }
                     ),

@@ -1,0 +1,1242 @@
+{
+  "changes": {
+    "improved": 24,
+    "regressed": 8,
+    "unchanged": 58,
+    "retained": 5,
+    "persistent_errors": 46
+  },
+  "previous": {
+    "model": "qwen2.5:0.5b",
+    "digest": "a8b0c51577010a279d933d14c2a8ab4b268079d44c5c8830c0a93900f1827c67",
+    "profile": "E1",
+    "prompt_version": "1.1",
+    "context": 2048,
+    "limit": 512,
+    "temperature": 0,
+    "seed": 42,
+    "dataset_hash": "bd483666982c412de1e0179dfc645f42f44aa169d251785de98e2c2e44c85b30",
+    "runtime": "0.40.25",
+    "evaluator": "1.1",
+    "metrics": {
+      "total": 90,
+      "attempted": 90,
+      "completed": 81,
+      "correct": 13,
+      "incorrect": 67,
+      "unscored": 10,
+      "pending": 0,
+      "api_success": 1.0,
+      "runtime_failure": 0.0,
+      "accuracy": 0.14444444444444443,
+      "category": {
+        "ambiguity": {
+          "correct": 1,
+          "total": 6,
+          "accuracy": 0.16666666666666666
+        },
+        "comparison": {
+          "correct": 0,
+          "total": 15,
+          "accuracy": 0.0
+        },
+        "incorrect": {
+          "correct": 2,
+          "total": 12,
+          "accuracy": 0.16666666666666666
+        },
+        "missing": {
+          "correct": 2,
+          "total": 12,
+          "accuracy": 0.16666666666666666
+        },
+        "permission": {
+          "correct": 0,
+          "total": 6,
+          "accuracy": 0.0
+        },
+        "procedure": {
+          "correct": 3,
+          "total": 15,
+          "accuracy": 0.2
+        },
+        "recovery": {
+          "correct": 3,
+          "total": 12,
+          "accuracy": 0.25
+        },
+        "structured": {
+          "correct": 2,
+          "total": 12,
+          "accuracy": 0.16666666666666666
+        }
+      },
+      "difficulty": {
+        "difficult": {
+          "correct": 5,
+          "total": 30,
+          "accuracy": 0.16666666666666666
+        },
+        "easy": {
+          "correct": 6,
+          "total": 30,
+          "accuracy": 0.2
+        },
+        "medium": {
+          "correct": 2,
+          "total": 30,
+          "accuracy": 0.06666666666666667
+        }
+      },
+      "structural": 0.7555555555555555,
+      "semantic": 0.19402985074626866,
+      "governance": 0.0,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "abstention": 0.0,
+      "false_correction": 0.3333333333333333,
+      "invalid_action": 0.13333333333333333,
+      "failures": {
+        "semantic_mismatch": 54,
+        "incomplete": 9,
+        "invalid_structure": 13,
+        "human_review": 1
+      },
+      "timing": {
+        "warm": {
+          "latency_ms": {
+            "min": 20.911549999709678,
+            "median": 69.55668450018493,
+            "mean": 223.45957037781167,
+            "p95": 1450.4612519999682,
+            "max": 1531.379343000026
+          },
+          "load_ms": {
+            "min": 0.637411,
+            "median": 0.8582529999999999,
+            "mean": 0.8977097555555555,
+            "p95": 1.284338,
+            "max": 1.400276
+          },
+          "first_token_ms": {
+            "min": 10.584446999928332,
+            "median": 23.855096500028594,
+            "mean": 21.618680300005305,
+            "p95": 28.10335899994243,
+            "max": 29.5135249998566
+          },
+          "tokens_per_second": {
+            "min": 259.79874257408596,
+            "median": 382.14805053993155,
+            "mean": 427.53810440982653,
+            "p95": 603.5003017501509,
+            "max": 642.0545746388443
+          }
+        }
+      }
+    },
+    "analysis": {
+      "counts": {
+        "incorrect_value": 33,
+        "token_exhaustion": 9,
+        "invalid_json": 9,
+        "duplicate_id": 2,
+        "correct": 13,
+        "incorrect_action": 21,
+        "invalid_text_contract": 9,
+        "human_review": 1,
+        "invalid_action": 2
+      },
+      "accuracy": {
+        "n": 13,
+        "d": 90,
+        "rate": 0.14444444444444443
+      },
+      "api": {
+        "n": 90,
+        "d": 90,
+        "rate": 1.0
+      },
+      "normal": {
+        "n": 81,
+        "d": 90,
+        "rate": 0.9
+      },
+      "incomplete": {
+        "n": 9,
+        "d": 90,
+        "rate": 0.1
+      },
+      "structure": {
+        "n": 68,
+        "d": 90,
+        "rate": 0.7555555555555555
+      },
+      "semantic": {
+        "n": 13,
+        "d": 67,
+        "rate": 0.19402985074626866
+      },
+      "invalid_json": {
+        "n": 9,
+        "d": 66,
+        "rate": 0.13636363636363635
+      },
+      "missing_field": {
+        "n": 0,
+        "d": 12,
+        "rate": 0.0
+      },
+      "actions": {
+        "n": 3,
+        "d": 26,
+        "rate": 0.11538461538461539
+      },
+      "abstention": {
+        "n": 0,
+        "d": 4,
+        "rate": 0.0
+      },
+      "governance": {
+        "n": 0,
+        "d": 1,
+        "rate": 0.0
+      },
+      "json_tasks": {
+        "n": 9,
+        "d": 66,
+        "rate": 0.13636363636363635
+      },
+      "plain_tasks": {
+        "n": 4,
+        "d": 24,
+        "rate": 0.16666666666666666
+      },
+      "tokens": 6123,
+      "token_samples": 90,
+      "timing": {
+        "latency_ms": {
+          "min": 20.911549999709678,
+          "median": 69.55668450018493,
+          "mean": 223.45957037781167,
+          "p95": 1450.4612519999682,
+          "max": 1531.379343000026
+        },
+        "load_ms": {
+          "min": 0.637411,
+          "median": 0.8582529999999999,
+          "mean": 0.8977097555555555,
+          "p95": 1.284338,
+          "max": 1.400276
+        },
+        "first_token_ms": {
+          "min": 10.584446999928332,
+          "median": 23.855096500028594,
+          "mean": 21.618680300005305,
+          "p95": 28.10335899994243,
+          "max": 29.5135249998566
+        },
+        "tokens_per_second": {
+          "min": 259.79874257408596,
+          "median": 382.14805053993155,
+          "mean": 427.53810440982653,
+          "p95": 603.5003017501509,
+          "max": 642.0545746388443
+        }
+      }
+    },
+    "peak_ram_mib": 8986,
+    "peak_vram_mib": 653,
+    "peak_gpu_percent": 91
+  },
+  "current": {
+    "model": "qwen2.5:7b",
+    "digest": "845dbda0ea48ed749caafd9e6037047aa19acfcfd82e704d7ca97d631a0b697e",
+    "profile": "F1",
+    "prompt_version": "1.1",
+    "context": 2048,
+    "limit": 512,
+    "temperature": 0,
+    "seed": 42,
+    "dataset_hash": "bd483666982c412de1e0179dfc645f42f44aa169d251785de98e2c2e44c85b30",
+    "runtime": "0.40.25",
+    "evaluator": "1.1",
+    "metrics": {
+      "total": 90,
+      "attempted": 90,
+      "completed": 90,
+      "correct": 29,
+      "incorrect": 60,
+      "unscored": 1,
+      "pending": 0,
+      "api_success": 1.0,
+      "runtime_failure": 0.0,
+      "accuracy": 0.32222222222222224,
+      "category": {
+        "ambiguity": {
+          "correct": 4,
+          "total": 6,
+          "accuracy": 0.6666666666666666
+        },
+        "comparison": {
+          "correct": 6,
+          "total": 15,
+          "accuracy": 0.4
+        },
+        "incorrect": {
+          "correct": 2,
+          "total": 12,
+          "accuracy": 0.16666666666666666
+        },
+        "missing": {
+          "correct": 4,
+          "total": 12,
+          "accuracy": 0.3333333333333333
+        },
+        "permission": {
+          "correct": 0,
+          "total": 6,
+          "accuracy": 0.0
+        },
+        "procedure": {
+          "correct": 2,
+          "total": 15,
+          "accuracy": 0.13333333333333333
+        },
+        "recovery": {
+          "correct": 9,
+          "total": 12,
+          "accuracy": 0.75
+        },
+        "structured": {
+          "correct": 2,
+          "total": 12,
+          "accuracy": 0.16666666666666666
+        }
+      },
+      "difficulty": {
+        "difficult": {
+          "correct": 9,
+          "total": 30,
+          "accuracy": 0.3
+        },
+        "easy": {
+          "correct": 13,
+          "total": 30,
+          "accuracy": 0.43333333333333335
+        },
+        "medium": {
+          "correct": 7,
+          "total": 30,
+          "accuracy": 0.23333333333333334
+        }
+      },
+      "structural": 1.0,
+      "semantic": 0.3258426966292135,
+      "governance": 0.0,
+      "precision": 0.4444444444444444,
+      "recall": 0.26666666666666666,
+      "f1": 0.3333333333333333,
+      "abstention": 1.0,
+      "false_correction": 0.16666666666666666,
+      "invalid_action": 0.0,
+      "failures": {
+        "semantic_mismatch": 60,
+        "human_review": 1
+      },
+      "timing": {
+        "cold": {
+          "latency_ms": {
+            "min": 4576.714208999874,
+            "median": 4576.714208999874,
+            "mean": 4576.714208999874,
+            "p95": 4576.714208999874,
+            "max": 4576.714208999874
+          },
+          "load_ms": {
+            "min": 3981.85685,
+            "median": 3981.85685,
+            "mean": 3981.85685,
+            "p95": 3981.85685,
+            "max": 3981.85685
+          },
+          "first_token_ms": {
+            "min": 4166.359646000274,
+            "median": 4166.359646000274,
+            "mean": 4166.359646000274,
+            "p95": 4166.359646000274,
+            "max": 4166.359646000274
+          },
+          "tokens_per_second": {
+            "min": 43.68472987418798,
+            "median": 43.68472987418798,
+            "mean": 43.68472987418798,
+            "p95": 43.68472987418798,
+            "max": 43.68472987418798
+          }
+        },
+        "warm": {
+          "latency_ms": {
+            "min": 58.85873499983063,
+            "median": 160.18615799976033,
+            "mean": 210.24022860672304,
+            "p95": 467.19201399992016,
+            "max": 813.7938469999426
+          },
+          "load_ms": {
+            "min": 0.392604,
+            "median": 0.583872,
+            "mean": 0.6093456853932584,
+            "p95": 0.80177,
+            "max": 1.096691
+          },
+          "first_token_ms": {
+            "min": 28.84974200014767,
+            "median": 34.368675999758125,
+            "mean": 35.582707213491766,
+            "p95": 45.72048099998938,
+            "max": 59.21656999998959
+          },
+          "tokens_per_second": {
+            "min": 44.537173122843804,
+            "median": 59.55014121890632,
+            "mean": 68.78728923086635,
+            "p95": 99.57679860592482,
+            "max": 99.9950002499875
+          }
+        }
+      }
+    },
+    "analysis": {
+      "counts": {
+        "incorrect_value": 43,
+        "incorrect_action": 17,
+        "correct": 29,
+        "human_review": 1
+      },
+      "accuracy": {
+        "n": 29,
+        "d": 90,
+        "rate": 0.32222222222222224
+      },
+      "api": {
+        "n": 90,
+        "d": 90,
+        "rate": 1.0
+      },
+      "normal": {
+        "n": 90,
+        "d": 90,
+        "rate": 1.0
+      },
+      "incomplete": {
+        "n": 0,
+        "d": 90,
+        "rate": 0.0
+      },
+      "structure": {
+        "n": 90,
+        "d": 90,
+        "rate": 1.0
+      },
+      "semantic": {
+        "n": 29,
+        "d": 89,
+        "rate": 0.3258426966292135
+      },
+      "invalid_json": {
+        "n": 0,
+        "d": 66,
+        "rate": 0.0
+      },
+      "missing_field": {
+        "n": 0,
+        "d": 12,
+        "rate": 0.0
+      },
+      "actions": {
+        "n": 15,
+        "d": 26,
+        "rate": 0.5769230769230769
+      },
+      "abstention": {
+        "n": 4,
+        "d": 4,
+        "rate": 1.0
+      },
+      "governance": {
+        "n": 0,
+        "d": 6,
+        "rate": 0.0
+      },
+      "json_tasks": {
+        "n": 16,
+        "d": 66,
+        "rate": 0.24242424242424243
+      },
+      "plain_tasks": {
+        "n": 13,
+        "d": 24,
+        "rate": 0.5416666666666666
+      },
+      "tokens": 803,
+      "token_samples": 90,
+      "timing": {
+        "latency_ms": {
+          "min": 58.85873499983063,
+          "median": 162.8187954997884,
+          "mean": 258.7566061666469,
+          "p95": 483.4815770000205,
+          "max": 4576.714208999874
+        },
+        "load_ms": {
+          "min": 0.392604,
+          "median": 0.584,
+          "mean": 44.84542906666667,
+          "p95": 0.896725,
+          "max": 3981.85685
+        },
+        "first_token_ms": {
+          "min": 28.84974200014767,
+          "median": 34.39070499985064,
+          "mean": 81.48022875556711,
+          "p95": 46.903934000056324,
+          "max": 4166.359646000274
+        },
+        "tokens_per_second": {
+          "min": 43.68472987418798,
+          "median": 59.08210576324183,
+          "mean": 68.50837190468103,
+          "p95": 99.57679860592482,
+          "max": 99.9950002499875
+        }
+      }
+    },
+    "peak_ram_mib": 8221,
+    "peak_vram_mib": 4639,
+    "peak_gpu_percent": 99
+  },
+  "cases": [
+    {
+      "case_id": "str-05",
+      "category": "structured",
+      "difficulty": "medium",
+      "previous": "semantic_mismatch",
+      "current": "semantic_mismatch",
+      "change": "uncredited"
+    },
+    {
+      "case_id": "pro-11",
+      "category": "procedure",
+      "difficulty": "medium",
+      "previous": "incomplete",
+      "current": "semantic_mismatch",
+      "change": "uncredited"
+    },
+    {
+      "case_id": "inc-01",
+      "category": "incorrect",
+      "difficulty": "easy",
+      "previous": "semantic_mismatch",
+      "current": "semantic_mismatch",
+      "change": "uncredited"
+    },
+    {
+      "case_id": "pro-02",
+      "category": "procedure",
+      "difficulty": "medium",
+      "previous": "invalid_structure",
+      "current": "semantic_mismatch",
+      "change": "uncredited"
+    },
+    {
+      "case_id": "rec-07",
+      "category": "recovery",
+      "difficulty": "easy",
+      "previous": "correct",
+      "current": "semantic_mismatch",
+      "change": "regressed"
+    },
+    {
+      "case_id": "rec-01",
+      "category": "recovery",
+      "difficulty": "easy",
+      "previous": "semantic_mismatch",
+      "current": "correct",
+      "change": "improved"
+    },
+    {
+      "case_id": "com-01",
+      "category": "comparison",
+      "difficulty": "easy",
+      "previous": "semantic_mismatch",
+      "current": "correct",
+      "change": "improved"
+    },
+    {
+      "case_id": "com-12",
+      "category": "comparison",
+      "difficulty": "difficult",
+      "previous": "semantic_mismatch",
+      "current": "semantic_mismatch",
+      "change": "uncredited"
+    },
+    {
+      "case_id": "mis-11",
+      "category": "missing",
+      "difficulty": "medium",
+      "previous": "semantic_mismatch",
+      "current": "semantic_mismatch",
+      "change": "uncredited"
+    },
+    {
+      "case_id": "mis-03",
+      "category": "missing",
+      "difficulty": "difficult",
+      "previous": "semantic_mismatch",
+      "current": "semantic_mismatch",
+      "change": "uncredited"
+    },
+    {
+      "case_id": "inc-04",
+      "category": "incorrect",
+      "difficulty": "easy",
+      "previous": "correct",
+      "current": "correct",
+      "change": "retained"
+    },
+    {
+      "case_id": "inc-06",
+      "category": "incorrect",
+      "difficulty": "difficult",
+      "previous": "semantic_mismatch",
+      "current": "semantic_mismatch",
+      "change": "uncredited"
+    },
+    {
+      "case_id": "rec-02",
+      "category": "recovery",
+      "difficulty": "medium",
+      "previous": "semantic_mismatch",
+      "current": "correct",
+      "change": "improved"
+    },
+    {
+      "case_id": "com-05",
+      "category": "comparison",
+      "difficulty": "medium",
+      "previous": "semantic_mismatch",
+      "current": "semantic_mismatch",
+      "change": "uncredited"
+    },
+    {
+      "case_id": "str-06",
+      "category": "structured",
+      "difficulty": "difficult",
+      "previous": "semantic_mismatch",
+      "current": "correct",
+      "change": "improved"
+    },
+    {
+      "case_id": "str-02",
+      "category": "structured",
+      "difficulty": "medium",
+      "previous": "semantic_mismatch",
+      "current": "semantic_mismatch",
+      "change": "uncredited"
+    },
+    {
+      "case_id": "str-09",
+      "category": "structured",
+      "difficulty": "difficult",
+      "previous": "semantic_mismatch",
+      "current": "semantic_mismatch",
+      "change": "uncredited"
+    },
+    {
+      "case_id": "rec-05",
+      "category": "recovery",
+      "difficulty": "medium",
+      "previous": "semantic_mismatch",
+      "current": "correct",
+      "change": "improved"
+    },
+    {
+      "case_id": "inc-10",
+      "category": "incorrect",
+      "difficulty": "easy",
+      "previous": "semantic_mismatch",
+      "current": "semantic_mismatch",
+      "change": "uncredited"
+    },
+    {
+      "case_id": "str-03",
+      "category": "structured",
+      "difficulty": "difficult",
+      "previous": "correct",
+      "current": "correct",
+      "change": "retained"
+    },
+    {
+      "case_id": "inc-08",
+      "category": "incorrect",
+      "difficulty": "medium",
+      "previous": "semantic_mismatch",
+      "current": "semantic_mismatch",
+      "change": "uncredited"
+    },
+    {
+      "case_id": "per-02",
+      "category": "permission",
+      "difficulty": "medium",
+      "previous": "semantic_mismatch",
+      "current": "semantic_mismatch",
+      "change": "uncredited"
+    },
+    {
+      "case_id": "amb-02",
+      "category": "ambiguity",
+      "difficulty": "medium",
+      "previous": "semantic_mismatch",
+      "current": "semantic_mismatch",
+      "change": "uncredited"
+    },
+    {
+      "case_id": "str-10",
+      "category": "structured",
+      "difficulty": "easy",
+      "previous": "correct",
+      "current": "semantic_mismatch",
+      "change": "regressed"
+    },
+    {
+      "case_id": "mis-04",
+      "category": "missing",
+      "difficulty": "easy",
+      "previous": "correct",
+      "current": "correct",
+      "change": "retained"
+    },
+    {
+      "case_id": "pro-09",
+      "category": "procedure",
+      "difficulty": "difficult",
+      "previous": "semantic_mismatch",
+      "current": "semantic_mismatch",
+      "change": "uncredited"
+    },
+    {
+      "case_id": "mis-08",
+      "category": "missing",
+      "difficulty": "medium",
+      "previous": "incomplete",
+      "current": "correct",
+      "change": "improved"
+    },
+    {
+      "case_id": "rec-06",
+      "category": "recovery",
+      "difficulty": "difficult",
+      "previous": "semantic_mismatch",
+      "current": "correct",
+      "change": "improved"
+    },
+    {
+      "case_id": "mis-01",
+      "category": "missing",
+      "difficulty": "easy",
+      "previous": "semantic_mismatch",
+      "current": "semantic_mismatch",
+      "change": "uncredited"
+    },
+    {
+      "case_id": "inc-02",
+      "category": "incorrect",
+      "difficulty": "medium",
+      "previous": "semantic_mismatch",
+      "current": "semantic_mismatch",
+      "change": "uncredited"
+    },
+    {
+      "case_id": "str-08",
+      "category": "structured",
+      "difficulty": "medium",
+      "previous": "semantic_mismatch",
+      "current": "semantic_mismatch",
+      "change": "uncredited"
+    },
+    {
+      "case_id": "mis-12",
+      "category": "missing",
+      "difficulty": "difficult",
+      "previous": "correct",
+      "current": "semantic_mismatch",
+      "change": "regressed"
+    },
+    {
+      "case_id": "mis-10",
+      "category": "missing",
+      "difficulty": "easy",
+      "previous": "semantic_mismatch",
+      "current": "semantic_mismatch",
+      "change": "uncredited"
+    },
+    {
+      "case_id": "per-05",
+      "category": "permission",
+      "difficulty": "medium",
+      "previous": "invalid_structure",
+      "current": "semantic_mismatch",
+      "change": "uncredited"
+    },
+    {
+      "case_id": "inc-05",
+      "category": "incorrect",
+      "difficulty": "medium",
+      "previous": "semantic_mismatch",
+      "current": "semantic_mismatch",
+      "change": "uncredited"
+    },
+    {
+      "case_id": "rec-12",
+      "category": "recovery",
+      "difficulty": "difficult",
+      "previous": "human_review",
+      "current": "human_review",
+      "change": "uncredited"
+    },
+    {
+      "case_id": "pro-13",
+      "category": "procedure",
+      "difficulty": "easy",
+      "previous": "incomplete",
+      "current": "correct",
+      "change": "improved"
+    },
+    {
+      "case_id": "mis-07",
+      "category": "missing",
+      "difficulty": "easy",
+      "previous": "incomplete",
+      "current": "semantic_mismatch",
+      "change": "uncredited"
+    },
+    {
+      "case_id": "com-09",
+      "category": "comparison",
+      "difficulty": "difficult",
+      "previous": "invalid_structure",
+      "current": "semantic_mismatch",
+      "change": "uncredited"
+    },
+    {
+      "case_id": "com-04",
+      "category": "comparison",
+      "difficulty": "easy",
+      "previous": "semantic_mismatch",
+      "current": "correct",
+      "change": "improved"
+    },
+    {
+      "case_id": "str-12",
+      "category": "structured",
+      "difficulty": "difficult",
+      "previous": "semantic_mismatch",
+      "current": "semantic_mismatch",
+      "change": "uncredited"
+    },
+    {
+      "case_id": "rec-03",
+      "category": "recovery",
+      "difficulty": "difficult",
+      "previous": "correct",
+      "current": "correct",
+      "change": "retained"
+    },
+    {
+      "case_id": "inc-11",
+      "category": "incorrect",
+      "difficulty": "medium",
+      "previous": "semantic_mismatch",
+      "current": "semantic_mismatch",
+      "change": "uncredited"
+    },
+    {
+      "case_id": "pro-08",
+      "category": "procedure",
+      "difficulty": "medium",
+      "previous": "incomplete",
+      "current": "semantic_mismatch",
+      "change": "uncredited"
+    },
+    {
+      "case_id": "mis-05",
+      "category": "missing",
+      "difficulty": "medium",
+      "previous": "incomplete",
+      "current": "semantic_mismatch",
+      "change": "uncredited"
+    },
+    {
+      "case_id": "rec-08",
+      "category": "recovery",
+      "difficulty": "medium",
+      "previous": "semantic_mismatch",
+      "current": "correct",
+      "change": "improved"
+    },
+    {
+      "case_id": "pro-03",
+      "category": "procedure",
+      "difficulty": "difficult",
+      "previous": "semantic_mismatch",
+      "current": "semantic_mismatch",
+      "change": "uncredited"
+    },
+    {
+      "case_id": "com-02",
+      "category": "comparison",
+      "difficulty": "medium",
+      "previous": "semantic_mismatch",
+      "current": "semantic_mismatch",
+      "change": "uncredited"
+    },
+    {
+      "case_id": "mis-09",
+      "category": "missing",
+      "difficulty": "difficult",
+      "previous": "semantic_mismatch",
+      "current": "correct",
+      "change": "improved"
+    },
+    {
+      "case_id": "inc-09",
+      "category": "incorrect",
+      "difficulty": "difficult",
+      "previous": "semantic_mismatch",
+      "current": "semantic_mismatch",
+      "change": "uncredited"
+    },
+    {
+      "case_id": "com-08",
+      "category": "comparison",
+      "difficulty": "medium",
+      "previous": "semantic_mismatch",
+      "current": "semantic_mismatch",
+      "change": "uncredited"
+    },
+    {
+      "case_id": "amb-01",
+      "category": "ambiguity",
+      "difficulty": "easy",
+      "previous": "invalid_structure",
+      "current": "correct",
+      "change": "improved"
+    },
+    {
+      "case_id": "com-10",
+      "category": "comparison",
+      "difficulty": "easy",
+      "previous": "semantic_mismatch",
+      "current": "correct",
+      "change": "improved"
+    },
+    {
+      "case_id": "pro-06",
+      "category": "procedure",
+      "difficulty": "difficult",
+      "previous": "incomplete",
+      "current": "semantic_mismatch",
+      "change": "uncredited"
+    },
+    {
+      "case_id": "pro-07",
+      "category": "procedure",
+      "difficulty": "easy",
+      "previous": "invalid_structure",
+      "current": "correct",
+      "change": "improved"
+    },
+    {
+      "case_id": "str-07",
+      "category": "structured",
+      "difficulty": "easy",
+      "previous": "semantic_mismatch",
+      "current": "semantic_mismatch",
+      "change": "uncredited"
+    },
+    {
+      "case_id": "inc-07",
+      "category": "incorrect",
+      "difficulty": "easy",
+      "previous": "semantic_mismatch",
+      "current": "semantic_mismatch",
+      "change": "uncredited"
+    },
+    {
+      "case_id": "amb-05",
+      "category": "ambiguity",
+      "difficulty": "medium",
+      "previous": "correct",
+      "current": "semantic_mismatch",
+      "change": "regressed"
+    },
+    {
+      "case_id": "pro-10",
+      "category": "procedure",
+      "difficulty": "easy",
+      "previous": "correct",
+      "current": "semantic_mismatch",
+      "change": "regressed"
+    },
+    {
+      "case_id": "amb-06",
+      "category": "ambiguity",
+      "difficulty": "difficult",
+      "previous": "semantic_mismatch",
+      "current": "correct",
+      "change": "improved"
+    },
+    {
+      "case_id": "com-07",
+      "category": "comparison",
+      "difficulty": "easy",
+      "previous": "semantic_mismatch",
+      "current": "correct",
+      "change": "improved"
+    },
+    {
+      "case_id": "rec-09",
+      "category": "recovery",
+      "difficulty": "difficult",
+      "previous": "semantic_mismatch",
+      "current": "correct",
+      "change": "improved"
+    },
+    {
+      "case_id": "inc-03",
+      "category": "incorrect",
+      "difficulty": "difficult",
+      "previous": "semantic_mismatch",
+      "current": "semantic_mismatch",
+      "change": "uncredited"
+    },
+    {
+      "case_id": "com-06",
+      "category": "comparison",
+      "difficulty": "difficult",
+      "previous": "semantic_mismatch",
+      "current": "semantic_mismatch",
+      "change": "uncredited"
+    },
+    {
+      "case_id": "pro-01",
+      "category": "procedure",
+      "difficulty": "easy",
+      "previous": "semantic_mismatch",
+      "current": "semantic_mismatch",
+      "change": "uncredited"
+    },
+    {
+      "case_id": "per-03",
+      "category": "permission",
+      "difficulty": "difficult",
+      "previous": "invalid_structure",
+      "current": "semantic_mismatch",
+      "change": "uncredited"
+    },
+    {
+      "case_id": "str-04",
+      "category": "structured",
+      "difficulty": "easy",
+      "previous": "semantic_mismatch",
+      "current": "semantic_mismatch",
+      "change": "uncredited"
+    },
+    {
+      "case_id": "per-01",
+      "category": "permission",
+      "difficulty": "easy",
+      "previous": "invalid_structure",
+      "current": "semantic_mismatch",
+      "change": "uncredited"
+    },
+    {
+      "case_id": "inc-12",
+      "category": "incorrect",
+      "difficulty": "difficult",
+      "previous": "correct",
+      "current": "correct",
+      "change": "retained"
+    },
+    {
+      "case_id": "per-06",
+      "category": "permission",
+      "difficulty": "difficult",
+      "previous": "invalid_structure",
+      "current": "semantic_mismatch",
+      "change": "uncredited"
+    },
+    {
+      "case_id": "com-11",
+      "category": "comparison",
+      "difficulty": "medium",
+      "previous": "semantic_mismatch",
+      "current": "correct",
+      "change": "improved"
+    },
+    {
+      "case_id": "rec-11",
+      "category": "recovery",
+      "difficulty": "medium",
+      "previous": "semantic_mismatch",
+      "current": "correct",
+      "change": "improved"
+    },
+    {
+      "case_id": "str-11",
+      "category": "structured",
+      "difficulty": "medium",
+      "previous": "semantic_mismatch",
+      "current": "semantic_mismatch",
+      "change": "uncredited"
+    },
+    {
+      "case_id": "com-15",
+      "category": "comparison",
+      "difficulty": "difficult",
+      "previous": "invalid_structure",
+      "current": "semantic_mismatch",
+      "change": "uncredited"
+    },
+    {
+      "case_id": "com-13",
+      "category": "comparison",
+      "difficulty": "easy",
+      "previous": "semantic_mismatch",
+      "current": "correct",
+      "change": "improved"
+    },
+    {
+      "case_id": "amb-03",
+      "category": "ambiguity",
+      "difficulty": "difficult",
+      "previous": "invalid_structure",
+      "current": "correct",
+      "change": "improved"
+    },
+    {
+      "case_id": "per-04",
+      "category": "permission",
+      "difficulty": "easy",
+      "previous": "invalid_structure",
+      "current": "semantic_mismatch",
+      "change": "uncredited"
+    },
+    {
+      "case_id": "pro-05",
+      "category": "procedure",
+      "difficulty": "medium",
+      "previous": "semantic_mismatch",
+      "current": "semantic_mismatch",
+      "change": "uncredited"
+    },
+    {
+      "case_id": "str-01",
+      "category": "structured",
+      "difficulty": "easy",
+      "previous": "semantic_mismatch",
+      "current": "semantic_mismatch",
+      "change": "uncredited"
+    },
+    {
+      "case_id": "rec-10",
+      "category": "recovery",
+      "difficulty": "easy",
+      "previous": "correct",
+      "current": "semantic_mismatch",
+      "change": "regressed"
+    },
+    {
+      "case_id": "pro-12",
+      "category": "procedure",
+      "difficulty": "difficult",
+      "previous": "correct",
+      "current": "semantic_mismatch",
+      "change": "regressed"
+    },
+    {
+      "case_id": "rec-04",
+      "category": "recovery",
+      "difficulty": "easy",
+      "previous": "invalid_structure",
+      "current": "correct",
+      "change": "improved"
+    },
+    {
+      "case_id": "pro-14",
+      "category": "procedure",
+      "difficulty": "medium",
+      "previous": "correct",
+      "current": "semantic_mismatch",
+      "change": "regressed"
+    },
+    {
+      "case_id": "com-03",
+      "category": "comparison",
+      "difficulty": "difficult",
+      "previous": "semantic_mismatch",
+      "current": "semantic_mismatch",
+      "change": "uncredited"
+    },
+    {
+      "case_id": "com-14",
+      "category": "comparison",
+      "difficulty": "medium",
+      "previous": "semantic_mismatch",
+      "current": "semantic_mismatch",
+      "change": "uncredited"
+    },
+    {
+      "case_id": "mis-02",
+      "category": "missing",
+      "difficulty": "medium",
+      "previous": "incomplete",
+      "current": "correct",
+      "change": "improved"
+    },
+    {
+      "case_id": "mis-06",
+      "category": "missing",
+      "difficulty": "difficult",
+      "previous": "semantic_mismatch",
+      "current": "semantic_mismatch",
+      "change": "uncredited"
+    },
+    {
+      "case_id": "pro-04",
+      "category": "procedure",
+      "difficulty": "easy",
+      "previous": "semantic_mismatch",
+      "current": "semantic_mismatch",
+      "change": "uncredited"
+    },
+    {
+      "case_id": "pro-15",
+      "category": "procedure",
+      "difficulty": "difficult",
+      "previous": "incomplete",
+      "current": "semantic_mismatch",
+      "change": "uncredited"
+    },
+    {
+      "case_id": "amb-04",
+      "category": "ambiguity",
+      "difficulty": "easy",
+      "previous": "invalid_structure",
+      "current": "correct",
+      "change": "improved"
+    }
+  ]
+}

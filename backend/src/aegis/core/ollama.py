@@ -12,12 +12,13 @@ from aegis.config import Settings
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from .inference import (
-    DIGEST,
-    MODEL,
+    LARGE,
+    PINS,
     Answer,
     Diagnostics,
     Failure,
     Model,
+    ModelName,
     Pair,
     Prompt,
     Status,
@@ -34,6 +35,8 @@ class Version(Wire):
 
 
 class Details(Wire):
+    family: str | None = None
+    format: str | None = None
     parameter_size: str | None = Field(default=None, max_length=32)
     quantization_level: str | None = Field(default=None, max_length=32)
 
@@ -136,18 +139,37 @@ class Ollama:
                 raise Failure("invalid_response", 502)
         return bytes(data)
 
-    async def entry(self, path: str) -> Entry | None:
+    async def inventory(self, path: str) -> list[Entry]:
         async with self.response(path) as r:
-            entries = Inventory.model_validate_json(await self.read(r, 1048576)).models
-        matches = [e for e in entries if e.name == MODEL]
+            return Inventory.model_validate_json(await self.read(r, 1048576)).models
+
+    @staticmethod
+    def approved(
+        entries: list[Entry], name: ModelName, *, installed: bool = False
+    ) -> Entry | None:
+        matches = [e for e in entries if e.name == name]
         if not matches:
             return None
         item = matches[0]
         if (
             len(matches) != 1
-            or item.digest != DIGEST
+            or item.digest != PINS[name]
             or item.remote_host
             or item.remote_model
+            or item.details.family not in (None, "qwen2")
+            or item.details.format not in (None, "gguf")
+            or item.details.quantization_level not in (None, "Q4_K_M")
+            or item.details.parameter_size
+            not in (None, "7.6B" if name == LARGE else "494.03M")
+            or (
+                installed
+                and name == LARGE
+                and (
+                    item.size != 4683087332
+                    or item.details.parameter_size != "7.6B"
+                    or item.details.quantization_level != "Q4_K_M"
+                )
+            )
         ):
             raise Failure("model_unapproved")
         return item
@@ -155,20 +177,22 @@ class Ollama:
     async def status(self) -> Status:
         async with self.response("/api/version") as r:
             version = Version.model_validate_json(await self.read(r, 1024)).version
-        item = await self.entry("/api/tags")
+        tags = await self.inventory("/api/tags")
+        running = await self.inventory("/api/ps")
         models = []
-        if item:
-            loaded = await self.entry("/api/ps")
-            models.append(
-                Model(
-                    name=item.name,
-                    digest=item.digest,
-                    size_bytes=item.size,
-                    parameters=item.details.parameter_size,
-                    quantization=item.details.quantization_level,
-                    loaded=loaded is not None,
+        for name in PINS:
+            item = self.approved(tags, name, installed=True)
+            if item:
+                models.append(
+                    Model(
+                        name=name,
+                        digest=item.digest,
+                        size_bytes=item.size,
+                        parameters=item.details.parameter_size,
+                        quantization=item.details.quantization_level,
+                        loaded=self.approved(running, name) is not None,
+                    )
                 )
-            )
         return Status(
             version=version,
             checked_at=datetime.now(UTC),
@@ -179,12 +203,19 @@ class Ollama:
         )
 
     async def diagnostics(self) -> Diagnostics:
-        item = await self.entry("/api/ps")
+        running = await self.inventory("/api/ps")
+        loaded = [
+            (name, item) for name in PINS if (item := self.approved(running, name))
+        ]
         hw = await asyncio.to_thread(sample)
-        if not item:
+        if not loaded:
             return Diagnostics(hardware=hw, residency="unloaded")
+        if len(loaded) > 1:
+            return Diagnostics(hardware=hw, residency="unknown")
+        name, item = loaded[0]
         gpu = item.size_vram
         return Diagnostics(
+            model=name,
             hardware=hw,
             model_vram_bytes=gpu,
             model_bytes=item.size,
@@ -219,20 +250,24 @@ class Ollama:
             if b'"error"' in line:
                 raise runtime_error(line) from None
             raise
-        if chunk.model != MODEL:
-            raise Failure("invalid_response", 502)
         return chunk
 
     async def generate(
         self, uid: UUID, prompt: Prompt, structured: bool = False
     ) -> Answer:
         started = perf_counter()
-        if not await self.entry("/api/tags"):
+        if not self.approved(
+            await self.inventory("/api/tags"), prompt.model, installed=True
+        ):
             raise Failure("model_missing")
+        running = await self.inventory("/api/ps")
+        if any(item.name != prompt.model for item in running):
+            raise Failure("model_in_use", 429)
+        self.approved(running, prompt.model)
         c = self.config
         limit = prompt.max_tokens or c.ai_max_output_tokens
         body: dict[str, object] = {
-            "model": c.ai_default_model,
+            "model": prompt.model,
             "prompt": prompt.text,
             "stream": True,
             "keep_alive": c.ai_model_keep_alive,
@@ -253,7 +288,7 @@ class Ollama:
         count = 0
         async with self.response("/api/generate", body) as r:
             async for chunk in self.chunks(r):
-                if last is not None:
+                if last is not None or chunk.model != prompt.model:
                     raise Failure("invalid_response", 502)
                 if chunk.response:
                     if first is None:
@@ -277,6 +312,8 @@ class Ollama:
                 raise Failure("invalid_structured_output", 502) from None
         return Answer(
             request_id=uid,
+            model=prompt.model,
+            digest=PINS[prompt.model],
             output=output,
             reason=last.done_reason,
             input_tokens=last.prompt_eval_count,
