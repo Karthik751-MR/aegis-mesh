@@ -4,60 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, test, vi, expect } from "vitest";
 import { Benchmark } from "./Benchmark";
-const id = crypto.randomUUID();
-const model = "qwen2.5:0.5b";
-const summary = {
-  id,
-  created: new Date().toISOString(),
-  options: { model, category: null },
-  attempted: 2,
-  total: 2,
-};
-const row = {
-  case_id: "rec-01",
-  category: "recovery",
-  scenario: "Synthetic recovery",
-  expected: "A",
-  explanation: "Verify first",
-  execution: "completed",
-  answer: { output: "<b>B</b>" },
-  score: {
-    outcome: "semantic_mismatch",
-    semantic: false,
-    structural: true,
-    extra_actions: null,
-  },
-};
-const group = { correct: 0, total: 1, accuracy: 0 };
-const detail = {
-  run: {
-    ...summary,
-    digest: "a".repeat(64),
-    runtime: "test",
-    hardware: null,
-    peak_ram_mib: null,
-    rows: [
-      row,
-      {
-        ...row,
-        category: "permission",
-        case_id: "per-01",
-        scenario: "Synthetic permission",
-      },
-    ],
-  },
-  metrics: {
-    correct: 0,
-    attempted: 2,
-    accuracy: 0,
-    structural: 1,
-    semantic: 0,
-    category: { recovery: group, permission: group },
-    difficulty: { easy: group },
-    failures: { semantic_mismatch: 2 },
-    timing: {},
-  },
-};
+import { model, summary, row, detail } from "./benchmark.fixture";
 function mount(reply: (path: string, init: RequestInit) => Promise<Response>) {
   vi.stubGlobal("fetch", vi.fn(reply));
   render(

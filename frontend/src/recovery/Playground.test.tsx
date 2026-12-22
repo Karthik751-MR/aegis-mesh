@@ -1,3 +1,4 @@
+import "@testing-library/jest-dom/vitest";
 import {
   act,
   cleanup,
@@ -37,7 +38,7 @@ function open() {
 const click = (name: string) =>
   fireEvent.click(screen.getByRole("button", { name }));
 const slot = (i: number) =>
-  screen.getByRole("button", { name: new RegExp("^Slot " + i + ",") });
+  screen.getByRole("button", { name: new RegExp("^Slot " + i + "\\s*,") });
 const report = {
   initial: { correct: [], differences: [] },
   original: null,
@@ -67,7 +68,7 @@ it("keeps locks and references separate across undo and redo", () => {
   click("Unlock");
   fireEvent.click(slot(2));
   click("Flip");
-  expect(slot(2).getAttribute("aria-label")).toContain("D, down");
+  expect(slot(2)).toHaveAccessibleName(/D, down/);
   click("Save as reference");
   expect(
     document
@@ -87,18 +88,16 @@ it("keeps locks and references separate across undo and redo", () => {
       ?.getAttribute("aria-label"),
   ).toContain("D down");
   click("Reset");
-  expect(slot(2).getAttribute("aria-label")).toContain("D, up");
+  expect(slot(2)).toHaveAccessibleName(/D, up/);
 });
 it.each(["Remove", "Unknown"])("models %s and resupply", (name) => {
   open();
   fireEvent.click(slot(1));
   click(name);
-  expect(slot(1).getAttribute("aria-label")).toContain(
-    name === "Remove" ? "empty" : "unknown",
-  );
+  expect(slot(1)).toHaveAccessibleName(name === "Remove" ? /empty/ : /unknown/);
   fireEvent.click(slot(1));
   click("Supply A");
-  expect(slot(1).getAttribute("aria-label")).toContain("A, up");
+  expect(slot(1)).toHaveAccessibleName(/A, up/);
 });
 it("debounces rapid edits into a single latest snapshot", async () => {
   call.mockResolvedValue(report);

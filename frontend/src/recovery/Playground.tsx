@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import {
   Cpu,
   Blocks,
@@ -25,6 +25,7 @@ import {
   X,
   LockKeyhole,
 } from "lucide-react";
+import { useRuntime, SwitchStatus } from "../Runtime";
 import type { Profile } from "../account";
 import { useLab, type Lab } from "./useLab";
 import {
@@ -87,38 +88,65 @@ function Explanation({ check, lab }: { check: Check; lab: Lab }) {
       >
         {label(check.status)}
       </div>
-      <p>{check.explanation}</p>
+      <p>
+        {check.semantic === "VERIFIED" ||
+        check.semantic === "NO_ACTION_REQUIRED"
+          ? check.predicted.kind === "board"
+            ? "All components match the target arrangement."
+            : check.predicted.kind === "procedure"
+              ? "The schedule satisfies the prerequisites."
+              : "All simulated outputs have matching checkpoints."
+          : check.semantic === "GOAL_NOT_REACHED"
+            ? "Rejected · " +
+              check.remaining.differences.length +
+              " discrepancies would remain."
+            : check.explanation}
+      </p>
       {check.lower_cost_known && (
         <p>A verified alternative has a lower calculated cost.</p>
       )}
-      <dl>
-        {[
-          ["Actions", check.actions.length],
-          ["Simulated", check.applied + " of " + check.actions.length],
-          ["Cost", check.cost ? check.cost.total_units / 60000 : "Unavailable"],
-          ["Correct work disturbed", check.disturbed.join(", ") || "None"],
-          ["Permission", check.governance.decision],
-          [
-            "Action count",
-            check.lower_cost_known
-              ? "Lower cost available"
-              : lab.report?.search === "OPTIMAL_ACTION_COUNT" &&
-                  check.actions.length ===
-                    lab.report.deterministic?.actions.length &&
-                  check.remaining.differences.length === 0 &&
-                  check.applied === check.actions.length
-                ? "Minimum"
-                : "Unproven",
-          ],
-        ].map(([k, v]) => (
-          <div key={k}>
-            <dt>{k}</dt>
-            <dd>{v}</dd>
-          </div>
-        ))}
-      </dl>
-      <h4>Predicted outcome</h4>
-      <Prediction check={check} />
+      <details>
+        <summary>Verification details</summary>
+        <dl>
+          {[
+            ["Actions", check.actions.length],
+            ["Simulated", check.applied + " of " + check.actions.length],
+            [
+              "Cost",
+              check.cost ? check.cost.total_units / 60000 : "Unavailable",
+            ],
+            ["Correct work disturbed", check.disturbed.join(", ") || "None"],
+            ["Permission", check.governance.decision],
+            [
+              "Action count",
+              check.lower_cost_known
+                ? "Lower cost available"
+                : lab.report?.search === "OPTIMAL_ACTION_COUNT" &&
+                    check.actions.length ===
+                      lab.report.deterministic?.actions.length &&
+                    check.remaining.differences.length === 0 &&
+                    check.applied === check.actions.length
+                  ? "Minimum"
+                  : "Unproven",
+            ],
+          ].map(([k, v]) => (
+            <div key={k}>
+              <dt>{k}</dt>
+              <dd>{v}</dd>
+            </div>
+          ))}
+        </dl>
+        <p>{check.explanation}</p>
+        <p>Semantic result · {label(check.semantic)}</p>
+        {lab.state.kind === "board" && (
+          <>
+            <h4>Original state</h4>
+            <Strip slots={lab.state.observed} />
+          </>
+        )}
+        <h4>Predicted outcome</h4>
+        <Prediction check={check} />
+      </details>
       {check.remaining.differences.slice(0, 3).map((d) => (
         <p key={d.id}>{describe(d)}</p>
       ))}
@@ -126,7 +154,38 @@ function Explanation({ check, lab }: { check: Check; lab: Lab }) {
   );
 }
 
-function Comparison({ lab, allowed }: { lab: Lab; allowed: boolean }) {
+function Comparison({ lab, user }: { lab: Lab; user: Profile }) {
+  const allowed = user.permissions.includes("ai.generate");
+  return user.permissions.includes("ai.view") && lab.state.kind === "board" ? (
+    <RuntimeComparison lab={lab} user={user} allowed={allowed} />
+  ) : (
+    <Plans lab={lab} allowed={allowed} />
+  );
+}
+function RuntimeComparison({
+  lab,
+  user,
+  allowed,
+}: {
+  lab: Lab;
+  user: Profile;
+  allowed: boolean;
+}) {
+  const runtime = useRuntime(user);
+  return <Plans lab={lab} allowed={allowed} runtime={runtime} />;
+}
+function Plans({
+  lab,
+  allowed,
+  runtime,
+}: {
+  lab: Lab;
+  allowed: boolean;
+  runtime?: ReturnType<typeof useRuntime>;
+}) {
+  const models = runtime?.isSuccess ? runtime.data.models : [];
+  const waiting = models.some((m) => m.loaded && m.name !== lab.model);
+
   const { report, state, ai, busy, playing } = lab;
   const [expanded, expand] = useState(true);
   const replay =
@@ -182,7 +241,12 @@ function Comparison({ lab, allowed }: { lab: Lab; allowed: boolean }) {
               <button
                 className="accent"
                 disabled={
-                  !allowed || !report || !!busy || playing || !lab.canAI
+                  waiting ||
+                  !allowed ||
+                  !report ||
+                  !!busy ||
+                  playing ||
+                  !lab.canAI
                 }
                 onClick={() => {
                   expand(true);
@@ -200,9 +264,34 @@ function Comparison({ lab, allowed }: { lab: Lab; allowed: boolean }) {
         {state.kind === "board" && (
           <div>
             <h3>Original AI proposal</h3>
+            {runtime && (!ai || lab.aiError || waiting) && (
+              <>
+                <button
+                  className="quiet"
+                  disabled={runtime.isFetching}
+                  onClick={() => void runtime.refetch()}
+                >
+                  <RefreshCw />
+                  Refresh runtime
+                </button>
+                {runtime.isSuccess ? (
+                  <SwitchStatus
+                    requested={lab.model}
+                    models={models}
+                    busy={busy === "AI" && !replay}
+                  />
+                ) : (
+                  <p>
+                    {runtime.isPending
+                      ? "Checking runtime…"
+                      : "Runtime status unavailable."}
+                  </p>
+                )}
+              </>
+            )}
             {busy === "AI" && <p role="status">Analyzing locally…</p>}
             {lab.aiError && <p className="bad">{lab.aiError}</p>}
-            {!ai && !busy && (
+            {!ai && !busy && !waiting && (
               <p>
                 {!allowed
                   ? "Generation permission required."
@@ -221,8 +310,11 @@ function Comparison({ lab, allowed }: { lab: Lab; allowed: boolean }) {
                       " ms · " +
                       (ai.reason ?? "unknown stop")}
                 </p>
-                <p>Structure · {ai.structure}</p>
-                <code>{ai.raw}</code>
+                <details>
+                  <summary>Original response · {ai.structure}</summary>
+                  <p>Structure · {ai.structure}</p>
+                  <code>{ai.raw}</code>
+                </details>
                 {ai.report?.original ? (
                   <>
                     <Explanation check={ai.report.original} lab={lab} />
@@ -267,7 +359,11 @@ function Comparison({ lab, allowed }: { lab: Lab; allowed: boolean }) {
         <div>
           <h3>Selected recommendation</h3>
           {report && (
-            <p className="source">
+            <p
+              className={
+                report.source === "abstain" ? "source abstain" : "source"
+              }
+            >
               {report.source === "verified_proposal"
                 ? "Verified AI proposal"
                 : report.source === "deterministic"
@@ -276,7 +372,28 @@ function Comparison({ lab, allowed }: { lab: Lab; allowed: boolean }) {
             </p>
           )}
           {lab.selected ? (
-            <Explanation check={lab.selected} lab={lab} />
+            <>
+              <p className="recommended">
+                {lab.selected.actions.length
+                  ? actionName(lab.selected.actions[0])
+                  : "No action required"}
+              </p>
+              <p>
+                {lab.selected.actions.length > 1
+                  ? lab.selected.actions.length + " steps · "
+                  : ""}
+                {state.kind === "board"
+                  ? "All components restored"
+                  : state.kind === "procedure"
+                    ? "Prerequisites satisfied"
+                    : "Matching checkpoints"}{" "}
+                in simulation.
+              </p>
+              <details>
+                <summary>Inspect selected plan</summary>
+                <Explanation check={lab.selected} lab={lab} />
+              </details>
+            </>
           ) : (
             <p>No permitted plan selected.</p>
           )}
@@ -387,7 +504,12 @@ function Guidance({ lab }: { lab: Lab }) {
         )}
       </div>
       {list && list.length > 0 && (
-        <div className="issues" tabIndex={0} aria-label="Observed differences">
+        <div
+          className="issues"
+          role="region"
+          tabIndex={0}
+          aria-label="Observed differences"
+        >
           {list.map((d) => (
             <p key={d.id} className={d.clarification ? "" : "issue"}>
               {describe(d)}
@@ -424,8 +546,10 @@ function Guidance({ lab }: { lab: Lab }) {
                             : "Restore prerequisite order."}
                   </p>
                   <small>
-                    {effect.remaining_errors} remaining · Cost{" "}
-                    {effect.unit_cost} · {selected.governance.decision}
+                    {effect.remaining_errors === 0
+                      ? "Target restored"
+                      : effect.remaining_errors + " remaining"}{" "}
+                    · Cost {effect.unit_cost}
                   </small>
                 </div>
               </li>
@@ -495,9 +619,21 @@ export function Playground({ user }: { user: Profile }) {
         </p>
       </section>
     );
-  return <Workspace allowed={user.permissions.includes("ai.generate")} />;
+  return <Workspace user={user} />;
 }
-function Workspace({ allowed }: { allowed: boolean }) {
+function Workspace({ user }: { user: Profile }) {
+  const [full, setFull] = useState(false),
+    [fullError, setFullError] = useState(false);
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const sync = () => setFull(!!document.fullscreenElement);
+    document.addEventListener("fullscreenchange", sync);
+    return () => {
+      document.removeEventListener("fullscreenchange", sync);
+      if (document.fullscreenElement) void document.exitFullscreen();
+    };
+  }, []);
+
   const lab = useLab(),
     { state: s, report, scenario } = lab;
   const [overlay, setOverlay] = useState(true);
@@ -512,6 +648,13 @@ function Workspace({ allowed }: { allowed: boolean }) {
   const count = s.expected.length;
   const cases = kinds[s.kind];
   const preview = lab.preview;
+  useEffect(() => {
+    const element = dialog.current;
+    if (!preview || !element) return;
+    element.showModal();
+    return () => element.close();
+  }, [preview]);
+
   return (
     <div className={"lab " + (present ? "present" : "")}>
       <div className="bar lab-title">
@@ -524,7 +667,32 @@ function Workspace({ allowed }: { allowed: boolean }) {
             <ScanLine />
             Simulation only
           </span>
-          <button aria-pressed={present} onClick={() => setPresent(!present)}>
+          {present && document.fullscreenEnabled && (
+            <button
+              onClick={async () => {
+                try {
+                  setFullError(false);
+                  if (full) await document.exitFullscreen();
+                  else await document.documentElement.requestFullscreen();
+                } catch {
+                  setFullError(true);
+                }
+              }}
+            >
+              {full ? "Exit fullscreen" : "Fullscreen"}
+            </button>
+          )}
+          {present && fullError && (
+            <span role="status">Fullscreen unavailable</span>
+          )}
+          <button
+            aria-pressed={present}
+            onClick={() => {
+              if (full) void document.exitFullscreen();
+              setPresent(!present);
+              window.scrollTo(0, 0);
+            }}
+          >
             <Presentation />
             {present ? "Exit presentation" : "Present"}
           </button>
@@ -652,13 +820,7 @@ function Workspace({ allowed }: { allowed: boolean }) {
             <span className="version">State v{s.version}</span>
           </div>
           {s.kind === "board" ? (
-            <Board
-              overlay={overlay}
-              setOverlay={setOverlay}
-              lab={lab}
-              s={s}
-              key={s.version}
-            />
+            <Board overlay={overlay} setOverlay={setOverlay} lab={lab} s={s} />
           ) : s.kind === "procedure" ? (
             <Steps lab={lab} s={s} />
           ) : (
@@ -668,52 +830,44 @@ function Workspace({ allowed }: { allowed: boolean }) {
         <Guidance lab={lab} />
       </div>
       {preview && (
-        <div className="veil">
-          <section
-            className="surface popup"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Isolated simulation"
-            onKeyDown={(e) => {
-              if (e.key === "Escape") lab.setPreview(undefined);
-              if (e.key === "Tab") e.preventDefault();
-            }}
-          >
-            <div className="bar">
-              <h2>Isolated simulation</h2>
-              <button autoFocus onClick={() => lab.setPreview(undefined)}>
-                <X />
-                Close preview
-              </button>
-            </div>
-            <h3>
-              Current · Discrepancies {report?.initial.differences.length}
-            </h3>
-            {s.kind === "board" ? (
-              <Strip slots={s.observed} />
-            ) : (
-              <p>
-                {s.kind === "procedure"
-                  ? s.observed.map(label).join(" → ")
-                  : report?.initial.correct.length + " verified"}
-              </p>
-            )}
-            <h3>
-              Predicted ·{" "}
-              {preview.actions.map(actionName).join(", ") || "No action"}
-            </h3>
-            <Prediction check={preview} />
-            {report?.deterministic && (
-              <>
-                <h3>Full deterministic outcome</h3>
-                <Prediction check={report.deterministic} />
-              </>
-            )}
-            <p>Preview only. The observed state has not changed.</p>
-          </section>
-        </div>
+        <dialog
+          ref={dialog}
+          className="surface popup"
+          aria-label="Isolated simulation"
+          onCancel={() => lab.setPreview(undefined)}
+        >
+          <div className="bar">
+            <h2>Isolated simulation</h2>
+            <button autoFocus onClick={() => lab.setPreview(undefined)}>
+              <X />
+              Close preview
+            </button>
+          </div>
+          <h3>Current · Discrepancies {report?.initial.differences.length}</h3>
+          {s.kind === "board" ? (
+            <Strip slots={s.observed} />
+          ) : (
+            <p>
+              {s.kind === "procedure"
+                ? s.observed.map(label).join(" → ")
+                : report?.initial.correct.length + " verified"}
+            </p>
+          )}
+          <h3>
+            Predicted ·{" "}
+            {preview.actions.map(actionName).join(", ") || "No action"}
+          </h3>
+          <Prediction check={preview} />
+          {report?.deterministic && (
+            <>
+              <h3>Full deterministic outcome</h3>
+              <Prediction check={report.deterministic} />
+            </>
+          )}
+          <p>Preview only. The observed state has not changed.</p>
+        </dialog>
       )}
-      <Comparison lab={lab} allowed={allowed} />
+      <Comparison lab={lab} user={user} />
       {technical && (
         <section className="surface pad">
           <h2>
@@ -737,7 +891,9 @@ function Workspace({ allowed }: { allowed: boolean }) {
           <button aria-pressed={lab.adapter} onClick={lab.toggleAdapter}>
             Adapter policy preview {lab.adapter ? "on" : "off"}
           </button>
-          <pre>{JSON.stringify({ state: s, report }, null, 2)}</pre>
+          <pre tabIndex={0}>
+            {JSON.stringify({ state: s, report }, null, 2)}
+          </pre>
         </section>
       )}
       <details className="surface timeline">

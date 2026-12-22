@@ -4,26 +4,8 @@ import { useQuery } from "@tanstack/react-query";
 import { Activity, Cpu, HardDrive, ShieldCheck } from "lucide-react";
 import { z } from "zod";
 import { request, RequestError, type Profile } from "./account";
+import { status, useRuntime, SwitchStatus } from "./Runtime";
 const number = z.number().nonnegative().nullable();
-const status = z.object({
-  provider: z.literal("ollama"),
-  version: z.string(),
-  checked_at: z.iso.datetime(),
-  input_limit: z.number(),
-  output_limit: z.number(),
-  context: z.number(),
-  models: z.array(
-    z.object({
-      name: z.enum(["qwen2.5:0.5b", "qwen2.5:7b"]),
-      digest: z.string(),
-      size_bytes: z.number(),
-      loaded: z.boolean(),
-      parameters: z.string().nullable(),
-      quantization: z.string().nullable(),
-      capabilities: z.array(z.string()),
-    }),
-  ),
-});
 const diagnostics = z.object({
   model: z.string().nullish(),
   residency: z.enum(["CPU", "GPU", "mixed", "unloaded", "unknown"]),
@@ -132,6 +114,7 @@ function Verify({
   refresh: () => void;
 }) {
   const [selected, select] = useState("qwen2.5:0.5b");
+  const blocked = info.models.some((m) => m.loaded && m.name !== selected);
   const available = info.models.some((m) => m.name === selected);
   const [text, setText] = useState(
     "Which planet is called the Red Planet? Answer with only the planet name.",
@@ -142,7 +125,7 @@ function Verify({
   const controller = useRef<AbortController | null>(null);
   useEffect(() => () => controller.current?.abort(), []);
   async function run() {
-    if (controller.current || !available) return;
+    if (controller.current || blocked || !available) return;
     const current = new AbortController();
     controller.current = current;
     setBusy(true);
@@ -200,6 +183,9 @@ function Verify({
             ))}
           </select>
         </label>
+        {available && (
+          <SwitchStatus requested={selected} models={info.models} busy={busy} />
+        )}
         <label>
           Synthetic prompt
           <textarea
@@ -207,7 +193,11 @@ function Verify({
             value={text}
             rows={4}
             maxLength={info.input_limit}
-            onChange={(e) => setText(e.target.value)}
+            onChange={(e) => {
+              setText(e.target.value);
+              setOutput(undefined);
+              setError("");
+            }}
           />
         </label>
         <small>
@@ -217,7 +207,7 @@ function Verify({
         <div className="gov-actions">
           <button
             className="accent"
-            disabled={!available || !text.trim() || busy}
+            disabled={blocked || !available || !text.trim() || busy}
           >
             {busy ? "Generating…" : "Run inference"}
           </button>
@@ -257,14 +247,7 @@ export function Models({ user }: { user: Profile }) {
   const allowed = user.permissions.includes("ai.view");
   const admin = user.permissions.includes("ai.diagnostics");
   const generate = user.permissions.includes("ai.generate");
-  const overview = useQuery({
-    queryKey: ["private", user.id, "ai", "status"],
-    enabled: allowed,
-    retry: false,
-    refetchInterval: 15000,
-    queryFn: async ({ signal }) =>
-      status.parse(await request("/ai/status", "GET", undefined, signal)),
-  });
+  const overview = useRuntime(user);
   const hardware = useQuery({
     queryKey: ["private", user.id, "ai", "diagnostics"],
     enabled: allowed && admin && overview.isSuccess,
@@ -361,24 +344,6 @@ export function Models({ user }: { user: Profile }) {
                     </div>
                   ))}
                 </article>
-                {admin ? (
-                  <article className="account-panel">
-                    <div className="account-brand">
-                      <Cpu /> Hardware diagnostics
-                    </div>
-                    {hardware.isPending ? (
-                      "Checking hardware…"
-                    ) : hardware.isError ? (
-                      <p role="alert">{problem(hardware.error)}</p>
-                    ) : (
-                      <Metrics data={hardware.data} />
-                    )}
-                  </article>
-                ) : (
-                  <small>
-                    Hardware diagnostics require administrator permission.
-                  </small>
-                )}
               </div>
               {generate && info.models.length > 0 ? (
                 <Verify info={info} refresh={refresh} />
@@ -394,12 +359,31 @@ export function Models({ user }: { user: Profile }) {
                   </p>
                 </article>
               )}
+              {admin ? (
+                <article className="account-panel hardware">
+                  <div className="account-brand">
+                    <Cpu /> Hardware diagnostics
+                  </div>
+                  {hardware.isPending ? (
+                    "Checking hardware…"
+                  ) : hardware.isError ? (
+                    <p role="alert">{problem(hardware.error)}</p>
+                  ) : (
+                    <Metrics data={hardware.data} />
+                  )}
+                </article>
+              ) : (
+                <small>
+                  Hardware diagnostics require administrator permission.
+                </small>
+              )}
             </div>
           )}
           {admin && user.permissions.includes("ai.benchmark") && (
             <Benchmark
               key={user.id}
               user={user.id}
+              loaded={info?.models.filter((m) => m.loaded).map((m) => m.name)}
               models={info?.models.map((m) => m.name)}
             />
           )}

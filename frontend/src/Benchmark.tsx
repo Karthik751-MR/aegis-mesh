@@ -437,16 +437,19 @@ function label(r: Run) {
 }
 export function Benchmark({
   user,
+  loaded = [],
   model: defaultModel,
   models,
 }: {
   user: string;
   model?: string;
+  loaded?: string[];
   models?: string[];
 }) {
   const installed = models ?? (defaultModel ? [defaultModel] : []);
   const [choice, choose] = useState("qwen2.5:0.5b");
   const model = installed.includes(choice) ? choice : undefined;
+  const blocked = !!model && loaded.some((name) => name !== model);
   const history = useQuery({
     queryKey: ["private", user, "runs"],
     retry: false,
@@ -483,6 +486,7 @@ export function Benchmark({
   async function execute(resume?: Run) {
     if (
       controller.current ||
+      blocked ||
       !model ||
       (resume && resume.options.model !== model)
     )
@@ -619,10 +623,16 @@ export function Benchmark({
             </select>
           </label>
         </div>
+        {blocked && (
+          <p role="status">
+            Waiting for {loaded.join(", ")} to unload before using {model}. Use
+            Check now to refresh availability.
+          </p>
+        )}
         <div className="gov-actions">
           <button
             className="accent"
-            disabled={!model || busy}
+            disabled={!model || busy || blocked}
             onClick={() => void execute()}
           >
             Run development benchmark
@@ -634,7 +644,7 @@ export function Benchmark({
           )}
           {!busy && current && current.attempted < current.total && (
             <button
-              disabled={model !== current.options.model}
+              disabled={blocked || model !== current.options.model}
               onClick={() => void execute(current)}
             >
               Resume run · {current.options.model}

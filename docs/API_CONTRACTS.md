@@ -6,7 +6,7 @@ Read-only loopback endpoints under /api/v1 require no credentials. All responses
 | GET path | Successful JSON contract |
 |---|---|
 | /health | status equals ok while the application lifespan is active, otherwise 503. No claims about hardware, database or models |
-| /info | name, version string and integer phase |
+| /info | name, release version string, integer phase (3) and development milestone string (03B.4C) |
 | /modules | Array of id, status and available capability strings. Optional status filter accepts partial, planned or unavailable. Core is partial. Ghost, Rewind and Echo are planned. Unavailable is reserved for an implemented but inaccessible module |
 
 Unknown query fields and invalid filters return 422. Error envelopes use code, message and request_id. Invalid hosts return 400. Missing paths return 404. Server failures return 500 without exception details. CORS permits GET for the configured local UI origin. Logs contain event, status and request ID only.
@@ -48,7 +48,7 @@ GET /api/v1/readiness returns HTTP 200 for a successful status observation, incl
 | connected | mismatch | false |
 | connected | current | true |
 
-The check verifies one expected Alembic head and readable mapped columns. Full schema comparison runs separately. The original health, info and modules contracts remain unchanged. No mutation endpoints are live.
+The check verifies one expected Alembic head and readable mapped columns. Full schema comparison runs separately. Phase 03B.4C adds milestone to info and updates the advertised Core capabilities. No mutation endpoints are live.
 
 ## Phase 2B · Live browser API
 This section supersedes the proposed session routes. Use /api/v1 and the [browser request requirements](AUTHENTICATION.md#browser-and-api-boundary). JSON uses snake_case for transport fields. The nested .aegis body retains its own schema. All mutations require an exact Origin and X-Aegis-CSRF header. Session cookies are only issued via Set-Cookie.

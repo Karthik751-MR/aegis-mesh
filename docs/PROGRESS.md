@@ -95,6 +95,14 @@ All 444 unique routine checks passed without skips. The prior 404 gained 15 Pyth
 
 Passed make check, test-db, test-auth, test-governance, test-ai, test-benchmark, test-recovery including test-verification, test-playground, test-playground-e2e, test-playground-live, benchmark-validate, benchmark-audit and recovery-demo. Focused reruns overlap. The permutation oracle and 600 randomized arrangements passed. Chrome checked 360–1440 px, keyboard controls, reduced motion, both themes, stale responses, restricted access and offline inference fallback. Reviewed synthetic screenshots. Corrected a test selector that counted unrelated shell controls, a strict test annotation, procedure reference ordering and vacancy counts. The existing Starlette HTTPX warning remains.
 
+## Phase 03B.4C · UI stabilization
+
+Reviewed the running Chrome UI before and after changes. The [audit](UI_AUDIT.md) tracks 12 confirmed findings and four reported rendering risks. Updated semantic themes, navigation, overview, account dashboard, model conflict feedback and recovery presentation. The release remains 0.1.0. Added [design guidance](DESIGN_SYSTEM.md) and [browser quality gates](VISUAL_TESTING.md).
+
+452 distinct tests passed. The 284 Python, 46 Vitest, 85 PostgreSQL, six workspace, 15 authenticated and nine playground tests are joined by six accessibility tests and one visual test. The latter gates include 78 axe scans and 16 reviewed image comparisons. Clean Chrome did not reproduce all desktop symptoms. See the audit for the remaining manual checks.
+
+Passed make check including the production build, test-db, test-auth, test-governance, test-ai, test-benchmark, test-recovery including test-verification, test-playground, test-playground-e2e, test-accessibility and test-visual. An interrupted test-auth invocation was rerun successfully. Focused checks overlap the totals. The existing Starlette warning remains. No live inference, camera, hardware changes or migrations.
+
 ## Next milestone
 
-Phase 03B.3 remains deferred pending explicit instruction. The verified synthetic workspace is available for further research. No perception, physical execution or persistent semantic memory was added.
+Phase 03B.3A remains deferred pending explicit instruction. The verified synthetic workspace is available for further research. No perception, physical execution or persistent semantic memory was added.

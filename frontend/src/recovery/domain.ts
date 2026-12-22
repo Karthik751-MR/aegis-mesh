@@ -351,7 +351,11 @@ export function describe(d: Diff) {
       );
     case "dependency":
       return (
-        who + " needs " + label(d.expected.replace(/[[\]']/g, "")) + " first."
+        "Complete “" +
+        label(d.expected.replace(/[[\]']/g, "")) +
+        "” before “" +
+        who +
+        "”."
       );
     case "missing_step":
       return who + " is missing. Dependent steps need it first.";

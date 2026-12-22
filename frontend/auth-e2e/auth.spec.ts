@@ -581,7 +581,10 @@ if (process.env.AEGIS_TEST_PLAYGROUND === "1") {
   const openLab = async (page: Page) => {
     await page.setViewportSize({ width: 1440, height: 960 });
     await signin(page, admin());
-    await page.getByRole("link", { name: "Recovery Playground" }).click();
+    await page
+      .getByRole("navigation")
+      .getByRole("link", { name: "Recovery Playground" })
+      .click();
     await expect(page.locator(".guide")).toContainText("1 minimum action");
   };
   const scenario = (page: Page, name: string) =>
@@ -615,6 +618,7 @@ if (process.env.AEGIS_TEST_PLAYGROUND === "1") {
         data.structure,
         data.answer.reason,
       );
+      await page.getByText(/Original response ·/).click();
       await expect(page.locator(".compare code")).toHaveText(
         data.answer.output,
       );
@@ -821,7 +825,9 @@ if (process.env.AEGIS_TEST_PLAYGROUND === "1") {
       await expect(guide).toContainText("6 of 6 correct");
       await button(page, "Complete Project folder").click();
       await button(page, "Move down Activate environment").click();
-      await expect(guide).toContainText("needs Activate environment first");
+      await expect(guide).toContainText(
+        "Complete “Activate environment” before “Install dependencies”",
+      );
       await button(page, "Apply next").click();
       await expect(guide).toContainText("Target verified");
       await expect(page.locator(".process")).toContainText(
@@ -896,7 +902,7 @@ if (process.env.AEGIS_TEST_PLAYGROUND === "1") {
       await expect(page.locator(".guide")).toContainText("2 minimum actions");
       await expect(page.locator(".version")).toHaveText("State v2");
       await expect(page.locator('.tile[data-slot="1"]')).toHaveAccessibleName(
-        /Slot 1, D/,
+        /Slot 1\s*, D/,
       );
     });
     test("playground denies restricted account", async ({ page }) => {
@@ -925,3 +931,6 @@ if (process.env.AEGIS_TEST_PLAYGROUND === "1") {
     });
   }
 }
+
+import { uiSuite } from "./ui";
+if (process.env.AEGIS_UI_GATE) uiSuite(() => admin(), signin);

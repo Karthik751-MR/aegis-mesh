@@ -27,7 +27,8 @@ def test_info(client: TestClient) -> None:
     assert client.get("/api/v1/info").json() == {
         "name": "Aegis Mesh",
         "version": "0.1.0",
-        "phase": 1,
+        "phase": 3,
+        "milestone": "03B.4C",
     }
 
 

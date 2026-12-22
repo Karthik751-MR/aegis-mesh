@@ -51,7 +51,9 @@ for (const [width, height] of [
     await page.setViewportSize({ width, height });
     await page.goto("/");
     await expect(page.getByRole("status")).toHaveText("Backend online");
-    await expect(page.getByText("Foundation", { exact: true })).toBeVisible();
+    await expect(
+      page.getByText("Core services", { exact: true }),
+    ).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
     if (process.env.AEGIS_TEST_SCREENSHOTS === "1")
       await page.screenshot({
@@ -59,7 +61,7 @@ for (const [width, height] of [
         fullPage: true,
       });
     await page.keyboard.press("Tab");
-    await expect(page.locator(".card").first()).toBeFocused();
+    await expect(page.locator(".shortcuts a").first()).toBeFocused();
     await page.getByRole("button", { name: "Switch to light theme" }).click();
     await page.reload();
     await expect(
@@ -130,5 +132,5 @@ test("real API interruption and restart", async ({ page }) => {
   await expect(page.getByText("Status unknown")).toHaveCount(4);
   await start();
   await expect(status).toHaveText("Backend online");
-  await expect(page.getByText("Planned")).toHaveCount(3);
+  await expect(page.getByText("Simulation in Core")).toHaveCount(3);
 });

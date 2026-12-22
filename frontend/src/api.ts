@@ -13,6 +13,7 @@ const info = z.object({
   name: z.literal("Aegis Mesh"),
   version: z.string().min(1),
   phase: z.number().int().positive(),
+  milestone: z.string().min(1).optional(),
 });
 const health = z.object({ status: z.literal("ok") });
 export const config = {

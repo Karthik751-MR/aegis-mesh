@@ -99,3 +99,7 @@ test-playground-e2e:
 	AEGIS_TEST_PLAYGROUND=1 PYTHONPATH=backend/src $(PY) -m scripts.auth_browser
 test-playground-live:
 	AEGIS_TEST_PLAYGROUND=1 AEGIS_TEST_LIVE_AI=1 PYTHONPATH=backend/src $(PY) -m scripts.auth_browser
+
+.PHONY: test-accessibility test-visual
+test-accessibility test-visual:
+	AEGIS_UI_GATE=$@ PYTHONPATH=backend/src $(PY) -m scripts.auth_browser

@@ -1,3 +1,6 @@
+import { useRuntime } from "./Runtime";
+import { readinessQuery, statusQuery } from "./api";
+import { useList, ticket } from "./governance";
 import { Models } from "./Models";
 import { Governance } from "./Governance";
 import {
@@ -9,7 +12,17 @@ import {
 } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { Eye, EyeOff, ArrowRight, ShieldCheck } from "lucide-react";
+import {
+  Eye,
+  EyeOff,
+  ArrowRight,
+  ShieldCheck,
+  Activity,
+  Layers,
+  PanelsTopLeft,
+  BookOpen,
+  Cpu,
+} from "lucide-react";
 import { z } from "zod";
 import { Button } from "./components/ui/button";
 import {
@@ -456,27 +469,7 @@ function Private({ user, identity }: { user: Profile; identity: Identity }) {
       </div>
       {notice && <div role="alert">{notice}</div>}
       <div className="account-grid">
-        {pathname === "/dashboard" && (
-          <>
-            <section className="account-panel">
-              <div className="account-brand">
-                <ShieldCheck /> Signed in
-              </div>
-              <h2>{user.display_name}</h2>
-              <p>{user.email}</p>
-              <Link to="/account">Edit profile →</Link>
-            </section>
-            <section className="account-panel">
-              <h2>Workspace</h2>
-              <Link className="account-row" to="/skills">
-                Skill Library <ArrowRight />
-              </Link>
-              <Link className="account-row" to="/security">
-                Account security <ArrowRight />
-              </Link>
-            </section>
-          </>
-        )}
+        {pathname === "/dashboard" && <Dashboard user={user} />}
         {pathname === "/account" && (
           <section className="account-panel">
             <h2>Profile details</h2>
@@ -567,5 +560,180 @@ export function Accounts({ identity }: { identity: Identity }) {
     <Governance key={identity.user.id} user={identity.user} />
   ) : (
     <Private key={identity.user.id} identity={identity} user={identity.user} />
+  );
+}
+
+function RecentRequests({ user }: { user: Profile }) {
+  const recent = useList(user, "/governance/requests?limit=3", ticket);
+  return (
+    <section className="account-panel">
+      <h2>
+        <Layers />
+        Recent requests
+      </h2>
+      {recent.isError ? (
+        <p>Requests unavailable.</p>
+      ) : recent.isPending ? (
+        <p>Checking requests…</p>
+      ) : recent.data.length ? (
+        recent.data.map((t) => (
+          <div className="account-row" key={t.id}>
+            <span>{t.purpose}</span>
+            <strong>{t.state}</strong>
+          </div>
+        ))
+      ) : (
+        <p>
+          No requests yet. Review your permissions or try a simulated policy
+          decision.
+        </p>
+      )}
+      <Link to="/governance">
+        Open governance <ArrowRight />
+      </Link>
+    </section>
+  );
+}
+function Dashboard({ user }: { user: Profile }) {
+  const health = useQuery(statusQuery),
+    db = useQuery(readinessQuery),
+    runtime = useRuntime(user);
+  const read = user.permissions.includes("skills.read"),
+    ai = user.permissions.includes("ai.view");
+  const library = useQuery({
+    queryKey: ["private", user.id, "skills"],
+    enabled: read,
+    retry: false,
+    queryFn: async ({ signal }) =>
+      skills.parse(await request("/skills", "GET", undefined, signal)),
+  });
+  const recover =
+    user.permissions.includes("governance.own") &&
+    user.roles.some((r) => r === "operator" || r === "administrator");
+  return (
+    <div className="dashboard">
+      <section className="account-panel welcome">
+        <div>
+          <div className="account-brand">
+            <ShieldCheck />
+            Signed in · {user.roles.join(", ")}
+          </div>
+          <h2>{user.display_name}</h2>
+          <p>{user.email}</p>
+          <Link to="/account">Edit profile →</Link>
+        </div>
+        <div className="shortcuts">
+          {recover && (
+            <Link to="/recovery">
+              <PanelsTopLeft />
+              Open Recovery Playground
+            </Link>
+          )}
+          {read && (
+            <Link to="/skills">
+              <BookOpen />
+              Skill Library
+            </Link>
+          )}
+        </div>
+      </section>
+      <section className="account-panel">
+        <h2>
+          <Activity />
+          Service status
+        </h2>
+        <dl>
+          <div className="account-row">
+            <dt>Backend</dt>
+            <dd>
+              {health.isSuccess
+                ? "Online"
+                : health.isError
+                  ? "Offline"
+                  : "Checking…"}
+            </dd>
+          </div>
+          <div className="account-row">
+            <dt>Database</dt>
+            <dd>
+              {db.isPending
+                ? "Checking…"
+                : db.isError
+                  ? "Unknown"
+                  : db.data.ready
+                    ? "Connected · Schema current"
+                    : db.data.database === "connected"
+                      ? "Migration required"
+                      : db.data.database}
+            </dd>
+          </div>
+          {ai && (
+            <div className="account-row">
+              <dt>Local AI</dt>
+              <dd>
+                {runtime.isPending
+                  ? "Checking…"
+                  : runtime.isError
+                    ? "Unavailable"
+                    : runtime.data.models.length + " approved models"}
+              </dd>
+            </div>
+          )}
+        </dl>
+        {ai && (
+          <Link to="/models">
+            <Cpu />
+            Model Management
+          </Link>
+        )}
+      </section>
+      <section className="account-panel">
+        <h2>
+          <BookOpen />
+          Private skills
+        </h2>
+        {read ? (
+          <>
+            {library.isSuccess ? (
+              <>
+                <p>
+                  {library.data.length
+                    ? library.data.length + " saved"
+                    : "No saved skills yet."}
+                </p>
+                {library.data.slice(0, 3).map((skill) => (
+                  <div className="account-row" key={skill.skill_id}>
+                    {skill.name}
+                    <span>Rev. {skill.revision}</span>
+                  </div>
+                ))}
+              </>
+            ) : (
+              <p>
+                {library.isError ? "Library unavailable." : "Checking skills…"}
+              </p>
+            )}
+            <Link to="/skills">
+              Browse library <ArrowRight />
+            </Link>
+          </>
+        ) : (
+          <p>Read access required.</p>
+        )}
+      </section>
+      {user.permissions.includes("governance.own") && (
+        <RecentRequests user={user} />
+      )}
+      <section className="account-panel">
+        <h2>
+          <ShieldCheck />
+          Account security
+        </h2>
+        <p>Review active sessions, recent sign-ins and password settings.</p>
+        <Link to="/security">
+          Account security <ArrowRight />
+        </Link>
+      </section>
+    </div>
   );
 }

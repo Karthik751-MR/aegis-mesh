@@ -30,12 +30,14 @@ Select 10, 20 or 32 simulated documents. Start processing advances one verified 
 
 See [state](STATE_REPRESENTATION.md), [verification](SEMANTIC_VERIFICATION.md), [bounds](RECOVERY_ALGORITHMS.md), [API](API_CONTRACTS.md) and [limitations](KNOWN_LIMITATIONS.md). No migrations, new provider, permission grants, external files or devices are involved.
 
-## Rendered examples
+## Rendered examples · Phase 03B.4C
+
+Use Present to keep the board and guide together. Fullscreen appears when supported. Open Verification details or Inspect selected plan for costs and predictions. Original response contains the unmodified proposal. If another model is resident, wait for idle unload and choose Refresh runtime. Replay Experiment G remains available without live generation.
 
 The six-slot board shows the two misplaced components and Core's one-step correction.
 
-![Dark theme with D and B exchanged on a synthetic board](images/recovery-board.png)
+![Dark theme with D and B exchanged on a synthetic board](../frontend/auth-e2e/auth.spec.ts-snapshots/recovery-dark-linux.png)
 
 The historical example shows why a permitted swap can still fail verification.
 
-![Recorded Experiment G proposal and independently verified flip](images/recovery-comparison.png)
+![Recorded Experiment G proposal and independently verified flip](../frontend/auth-e2e/auth.spec.ts-snapshots/comparison-linux.png)

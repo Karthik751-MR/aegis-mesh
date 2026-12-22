@@ -9,6 +9,9 @@ import {
   Cpu,
   Fingerprint,
   PanelsTopLeft,
+  UserRound,
+  KeyRound,
+  Gauge,
   Ghost,
   History,
   LayoutGrid,
@@ -47,16 +50,17 @@ const modules: Page[] = [
     id: "core",
     name: "Aegis Core",
     icon: Cpu,
-    summary: "Coordinate models, permissions and recovery plans.",
+    summary: "Manage permissions, local models and verified recovery plans.",
     phase: 3,
     detail:
-      "Core will select local providers and manage shared procedural memory. Explore synthetic recovery in the Recovery Playground.",
+      "Manage local inference, check policy and verify recovery plans before applying a simulated change.",
   },
   {
     id: "ghost",
     name: "Aegis Ghost",
     icon: Ghost,
-    summary: "Guide browser tasks and correct missed steps.",
+    summary:
+      "Repair missing steps in a simulated procedure. Live browser guidance is planned.",
     phase: 5,
     detail:
       "A consented demonstration will teach a procedure. Ghost will highlight the next control when a layout changes or a step is skipped.",
@@ -65,7 +69,7 @@ const modules: Page[] = [
     id: "rewind",
     name: "Aegis Rewind",
     icon: Box,
-    summary: "Detect misplaced objects and guide restoration.",
+    summary: "Restore a virtual board. Physical recognition is planned.",
     phase: 6,
     detail:
       "Compare a marked board with its reference, identify moved pieces and verify each correction from a fresh camera view.",
@@ -74,7 +78,8 @@ const modules: Page[] = [
     id: "echo",
     name: "Aegis Echo",
     icon: AudioLines,
-    summary: "Resume interrupted workflows without duplicates.",
+    summary:
+      "Reconcile simulated document batches. File automation is planned.",
     phase: 7,
     detail:
       "Preview a file workflow in an approved local folder. Echo will verify completed operations before resuming from a checkpoint.",
@@ -125,10 +130,6 @@ const tools: Page[] = [
 ];
 const settings = { id: "settings", name: "Settings", icon: Settings2 };
 const overview = { id: "", name: "Overview", icon: LayoutGrid };
-const groups = [
-  { title: "Workspace", items: [overview, ...modules.slice(1)] },
-  { title: "Management", items: tools },
-];
 function Navigation({
   close,
   identity,
@@ -136,6 +137,48 @@ function Navigation({
   close?: () => void;
   identity: Identity;
 }) {
+  const user = identity.user;
+  const groups = [
+    {
+      title: "Workspace",
+      items: [
+        overview,
+        ...(user ? [{ id: "dashboard", name: "Dashboard", icon: Gauge }] : []),
+        ...modules.slice(1),
+      ],
+    },
+    {
+      title: "Intelligence",
+      items: tools.filter(
+        (p) =>
+          p.id !== "governance" &&
+          (p.id !== "recovery" ||
+            !user ||
+            user.roles.some((r) => r === "operator" || r === "administrator")),
+      ),
+    },
+    {
+      title: "Administration",
+      items: [
+        ...tools.filter((p) => p.id === "governance"),
+        ...(user?.permissions.includes("events.review")
+          ? [{ id: "admin", name: "Security review", icon: ShieldCheck }]
+          : []),
+      ],
+    },
+    {
+      title: "Account",
+      items: [
+        ...(user
+          ? [
+              { id: "account", name: "Profile", icon: UserRound },
+              { id: "security", name: "Security", icon: KeyRound },
+            ]
+          : [{ id: "login", name: "Sign in", icon: KeyRound }]),
+        settings,
+      ],
+    },
+  ];
   const item = ({ id, name, icon: Icon }: typeof settings) => (
     <NavLink key={id} to={"/" + id} onClick={close}>
       <Icon />
@@ -166,18 +209,6 @@ function Navigation({
         </section>
       ))}
       <div className="bottom">
-        {identity.user ? (
-          <>
-            {item({ id: "dashboard", name: "Dashboard", icon: LayoutGrid })}
-            {item({ id: "account", name: "Profile", icon: Monitor })}
-            {item({ id: "security", name: "Security", icon: ShieldCheck })}
-            {identity.user.permissions.includes("events.review") &&
-              item({ id: "admin", name: "Security review", icon: ShieldCheck })}
-          </>
-        ) : (
-          item({ id: "login", name: "Sign in", icon: ShieldCheck })
-        )}
-        {item(settings)}
         <div className="local">
           <Monitor />
           Local workspace
@@ -191,8 +222,8 @@ function Badge({ row }: { row?: Module }) {
     <span className={"badge " + row?.status}>
       {row
         ? {
-            partial: "Foundation",
-            planned: "Planned",
+            partial: "Core services",
+            planned: "Simulation in Core",
             unavailable: "Unavailable",
           }[row.status]
         : "Status unknown"}
@@ -213,7 +244,13 @@ function Preview({ page, row }: { page: Page; row?: Module }) {
         {row && <Badge row={row} />}
         <h2>{page.summary}</h2>
         <p>{page.detail}</p>
-        <strong>Planned for Phase {page.phase}</strong>
+        {page.id === "core" ? (
+          <Link className="back" to="/governance">
+            Open governance →
+          </Link>
+        ) : (
+          <strong>Live capability planned for Phase {page.phase}</strong>
+        )}
         {!!row?.available.length && (
           <>
             <h2>Available now</h2>
@@ -253,10 +290,17 @@ export default function App() {
     )[route.pathname] ??
     "Page not found";
   useEffect(() => {
+    document.documentElement.scrollTop = 0;
     document.title = current + " · Aegis Mesh";
     drawer.current?.close();
     main.current?.focus({ preventScroll: true });
   }, [current]);
+  useEffect(() => {
+    const mobile = window.matchMedia("(max-width: 800px)");
+    const reset = () => drawer.current?.close();
+    mobile.addEventListener?.("change", reset);
+    return () => mobile.removeEventListener?.("change", reset);
+  }, []);
   useEffect(() => {
     localStorage.setItem("theme", light ? "light" : "dark");
   }, [light]);
@@ -313,6 +357,7 @@ export default function App() {
             variant="ghost"
             size="icon"
             aria-label="Toggle navigation"
+            title="Toggle navigation"
             onClick={() =>
               window.matchMedia("(max-width: 800px)").matches
                 ? drawer.current?.showModal()
@@ -365,9 +410,21 @@ export default function App() {
                       <h1>Aegis Mesh</h1>
                       <h2>Understand. Detect. Recover. Verify.</h2>
                       <p>
-                        Explore how Aegis Mesh can help recover digital and
-                        physical tasks while preserving completed work.
+                        Govern local AI and test recovery plans in simulation.
+                        See what would change and which work you can keep.
                       </p>
+                      <div className="shortcuts">
+                        {(!identity.user ||
+                          identity.user.roles.some(
+                            (r) => r === "operator" || r === "administrator",
+                          )) && (
+                          <Link to="/recovery">
+                            Recovery Playground <ArrowUpRight size={16} />
+                          </Link>
+                        )}
+                        <Link to="/models">Model Management</Link>
+                        <Link to="/governance">Governance</Link>
+                      </div>
                     </div>
                   </section>
                   <div className="heading">
@@ -395,8 +452,11 @@ export default function App() {
                   </div>
                   {data && (
                     <footer>
-                      <span>Application v{data.app.version}</span>
-                      <span>Phase {data.app.phase} · Foundation</span>
+                      <span>Release v{data.app.version}</span>
+                      <span>
+                        Development ·{" "}
+                        {data.app.milestone ?? "Phase " + data.app.phase}
+                      </span>
                     </footer>
                   )}
                 </>

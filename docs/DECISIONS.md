@@ -63,3 +63,9 @@ Prioritize deterministic checking before vision because valid JSON failed substa
 ## Phase 03B.4B
 
 Use a private Core route and in-memory React snapshots. Plan already returns comparison, so one debounced request covers both. Preserve procedure display order across canonical backend sorting. Re-evaluate before each single simulated transition. Keep structured board inference behind both recovery and generation gates. Only this explicit analysis defaults to 7B. Keep the historical example available without a model. No new dependency, module, migration or execution permission.
+
+## Phase 03B.4C · Paired theme tokens and rendered review
+
+Keep the existing shell and four modules. Pair opaque semantic surfaces with their own ink and map Tailwind utilities into this same theme. Keep release version and research milestone separate. Derive dashboard values from authorized endpoints. Share runtime inventory across views and wait for provider-managed unload on a model conflict. The browser cannot determine ownership of an unrelated runner. No unload endpoint or automatic retry was added.
+
+Use development-only @axe-core/playwright and reviewed Linux Playwright baselines. Keep these gates separate from the container-independent check because they require isolated PostgreSQL. A computed contrast assertion also covers SVG strokes. Inspect visible pixels before accepting a baseline.

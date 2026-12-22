@@ -40,7 +40,8 @@ class Health(BaseModel):
 class Info(BaseModel):
     name: str = "Aegis Mesh"
     version: str = "0.1.0"
-    phase: int = 1
+    phase: int = 3
+    milestone: str = "03B.4C"
 
 
 class Module(BaseModel):
@@ -68,7 +69,12 @@ modules = [
     Module(
         id="core",
         status="partial",
-        available=["Application shell", "Health checks", "Module directory"],
+        available=[
+            "Governance and consent",
+            "Local model management",
+            "Synthetic recovery and verification",
+            "Private skill library",
+        ],
     ),
     Module(id="ghost", status="planned"),
     Module(id="rewind", status="planned"),

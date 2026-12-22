@@ -53,3 +53,7 @@ Use make check, make test-db, make test-auth, make test-governance, make test-ai
 Run make test-playground-e2e on free ports 18001 and 5174 with rootless Podman and Chrome. The isolated suite covers board edits, playback, cancellation, stale transitions, search limits, historical rejection, simulated inference responses, offline recovery, schedules, batches, keyboard, reduced motion, viewport sizes and restricted access. For separately authorized capture set AEGIS_TEST_SCREENSHOTS=1 on that command. Review frontend/test-results/playground before sharing. A later browser gate may clear test-results.
 
 Use make test-playground-live separately with explicit authorization and the managed pinned model available. The live test checks that the actual answer reaches the UI and that valid actions receive independent evaluation. No particular model outcome is required. The existing make recovery-demo is the console example and make dev serves the graphical workspace.
+
+## Browser quality since Phase 03B.4C
+
+Run [the visual and accessibility gates](VISUAL_TESTING.md) on each frontend milestone. Use disposable accounts, inspect screenshots before and after and review contrast, focus, zoom and overflow on changed surfaces. Run `make test-accessibility` and `make test-visual` sequentially. They share ports with other Chrome tests. The visual test contains 16 comparisons and the accessibility suite contains repeated scans. Count each Playwright test once. The captured [audit](UI_AUDIT.md) documents coverage and limits.

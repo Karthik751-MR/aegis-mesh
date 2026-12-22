@@ -40,12 +40,32 @@ def isolated() -> Iterator[tuple[Database, auth.Registration]]:
                     cfg.attributes["connection"] = conn
                     command.upgrade(cfg, "head")
                 reviewer = auth.Registration(
-                    email=uuid4().hex + "@example.org",
+                    email="reviewer@example.org"
+                    if os.environ.get("AEGIS_UI_GATE")
+                    else uuid4().hex + "@example.org",
                     display_name="Test reviewer",
                     password=SecretStr(uuid4().hex),
                 )
                 with transaction(owner) as session:
                     auth.register(session, reviewer, admin=True)
+                    if os.environ.get("AEGIS_UI_GATE") == "test-accessibility":
+                        for role in ("viewer", "operator"):
+                            person = auth.Registration(
+                                email=role + "@example.org",
+                                display_name="Synthetic viewer"
+                                if role == "viewer"
+                                else "Long display name " * 4,
+                                password=reviewer.password,
+                            )
+                            auth.register(session, person)
+                            if role == "operator":
+                                session.flush()
+                                session.execute(
+                                    text(
+                                        "UPDATE user_roles SET role='operator' WHERE user_id=(SELECT id FROM users WHERE email=:email)"
+                                    ),
+                                    {"email": person.email},
+                                )
             finally:
                 owner.dispose()
             yield db, reviewer
@@ -56,12 +76,14 @@ def isolated() -> Iterator[tuple[Database, auth.Registration]]:
 def main() -> None:
     live = os.environ.get("AEGIS_TEST_LIVE_AI") == "1"
     lab = os.environ.get("AEGIS_TEST_PLAYGROUND") == "1"
+    gate = os.environ.get("AEGIS_UI_GATE", "")
     with isolated() as (db, reviewer):
         env = {
             k: v for k, v in os.environ.items() if not k.startswith(("AEGIS_", "PG"))
         }
         env.update(
             AEGIS_ENVIRONMENT="test",
+            AEGIS_UI_GATE=gate,
             AEGIS_AI_ENABLED="true" if live else "false",
             AEGIS_TEST_LIVE_AI="1" if live else "0",
             AEGIS_TEST_PLAYGROUND="1" if lab else "0",
@@ -79,10 +101,18 @@ def main() -> None:
                 "exec",
                 "playwright",
                 "test",
+                *(
+                    ["--update-snapshots=all"]
+                    if gate == "test-visual"
+                    and os.environ.get("AEGIS_UPDATE_VISUAL") == "1"
+                    else []
+                ),
                 "--config",
                 "playwright.auth.config.ts",
                 *(
-                    ["--grep", "playground"]
+                    ["--grep", gate]
+                    if gate
+                    else ["--grep", "playground"]
                     if lab
                     else ["--grep", "model management"]
                     if live

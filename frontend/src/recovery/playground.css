@@ -7,25 +7,19 @@ main:has(.lab) {
   display: none;
 }
 .lab {
-  --bad: #ff969b;
-  --warn: #ffca76;
-  --board-base: #0b1420;
-  --wash: color-mix(in srgb, var(--mint) 8%, var(--panel));
-  --soft: color-mix(in srgb, var(--muted) 7%, var(--panel));
-  font-size: 13px;
+  --bad: var(--danger-foreground);
+  --warn: var(--warning-foreground);
+  --wash: var(--active);
+  --soft: var(--raised);
+  font-size: 0.9375rem;
   container-type: inline-size;
-}
-.light .lab {
-  --bad: #ad263b;
-  --warn: #8d5104;
-  --board-base: #fbfdff;
 }
 .lab * {
   min-width: 0;
 }
 .lab :is(button, select, summary) {
   font: inherit;
-  font-size: 12px;
+  font-size: 0.875rem;
   font-weight: 560;
   cursor: pointer;
 }
@@ -36,7 +30,7 @@ main:has(.lab) {
   gap: 7px;
   min-height: 35px;
   background: var(--panel);
-  border: 1px solid var(--border);
+  border: 1px solid var(--control);
   border-radius: 8px;
   color: var(--text);
   padding: 6px 11px;
@@ -48,7 +42,9 @@ main:has(.lab) {
 }
 .lab button:disabled {
   cursor: not-allowed;
-  opacity: 0.49;
+  color: var(--muted);
+  background: var(--raised);
+  border-style: dashed;
 }
 .lab button:not(:disabled):hover,
 .lab button[aria-pressed="true"]:not(.tile) {
@@ -91,7 +87,7 @@ main:has(.lab) {
   margin: 0 0 5px;
 }
 .lab h2 {
-  font-size: 15px;
+  font-size: 1rem;
   font-weight: 640;
   letter-spacing: -0.025em;
 }
@@ -111,7 +107,7 @@ main:has(.lab) {
   color: var(--warn);
 }
 .lab .sim {
-  font-size: 12px;
+  font-size: 0.875rem;
   font-weight: 540;
   gap: 6px;
   margin-right: 10px;
@@ -123,7 +119,7 @@ main:has(.lab) {
   gap: 12px;
 }
 .lab .modes button {
-  font-size: 13px;
+  font-size: 0.875rem;
   padding: 10px 13px;
   border: 0;
   border-bottom: 2px solid transparent;
@@ -160,7 +156,7 @@ main:has(.lab) {
 .lab .counts,
 .lab .timeline span,
 .lab h4 {
-  font-size: 11.5px;
+  font-size: 0.8125rem;
   color: var(--muted);
   font-weight: 500;
 }
@@ -189,7 +185,7 @@ main:has(.lab) {
     var(--board-base);
 }
 .lab h3 {
-  font-size: 13px;
+  font-size: 0.875rem;
   letter-spacing: 0;
   font-weight: 620;
 }
@@ -232,39 +228,41 @@ main:has(.lab) {
   padding: 7px 4px 9px;
   border-radius: 11px;
   position: relative;
-  background: linear-gradient(
-    165deg,
-    color-mix(in srgb, var(--tone) 8%, var(--panel)),
-    var(--panel)
-  );
-  border-color: color-mix(in srgb, var(--tone) 37%, var(--border));
+  background: var(--tile-bg, var(--raised));
+  border: 1px solid var(--tone);
   color: var(--tone);
   touch-action: manipulation;
 }
 .lab .tile:hover:not(:disabled) {
-  background: var(--soft);
+  background: var(--tile-bg, var(--raised));
+  box-shadow: inset 0 0 0 2px var(--tone);
   color: var(--tone);
 }
 .lab .tile[draggable="true"] {
   cursor: grab;
 }
 .lab .tile.right {
-  --tone: var(--mint);
+  --tone: var(--success-foreground);
+  --tile-bg: var(--success);
 }
+.lab .tile.missing,
 .lab .tile.wrong {
+  --tile-bg: var(--danger);
   --tone: var(--bad);
 }
 .lab .tile.turn {
+  --tile-bg: var(--warning);
   --tone: var(--warn);
 }
 .lab .tile.next {
-  outline: 1.5px solid var(--cyan);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 .lab .tile[aria-pressed="true"] {
   outline: 3px solid var(--violet);
   outline-offset: 2px;
-  background: color-mix(in srgb, var(--violet) 18%, var(--panel));
+  background: var(--tile-bg, var(--raised));
+  box-shadow: inset 0 0 0 2px var(--violet);
 }
 .lab .tile:focus-visible {
   box-shadow: inset 0 0 0 3px var(--text);
@@ -274,7 +272,7 @@ main:has(.lab) {
   display: flex;
   color: var(--muted);
   justify-content: space-between;
-  font-size: 11px;
+  font-size: 0.8125rem;
 }
 .lab .slot-number svg {
   color: var(--cyan);
@@ -289,14 +287,14 @@ main:has(.lab) {
   display: flex;
   align-items: center;
   gap: 3px;
-  font-size: clamp(10px, 1cqw, 12px);
+  font-size: 0.8125rem;
 }
 .lab .state-label svg {
   width: 13px;
   height: 13px;
 }
 .lab .hint {
-  font-size: 12px;
+  font-size: 0.875rem;
   margin-top: 16px;
 }
 .lab .tools button {
@@ -338,7 +336,7 @@ main:has(.lab) {
 .lab .issues {
   max-height: 105px;
   margin-block: 12px;
-  font-size: 12px;
+  font-size: 0.875rem;
 }
 .lab .issues p,
 .lab .notice {
@@ -371,17 +369,17 @@ main:has(.lab) {
   font-weight: 650;
 }
 .lab .plan-list li:first-child > span,
-.lab button.solid {
+.lab button.solid:enabled {
   background: var(--mint);
-  color: var(--panel);
+  color: var(--primary-foreground);
   border-color: transparent;
 }
 .lab .plan-list p {
-  font-size: 12px;
+  font-size: 0.875rem;
   margin: 3px 0 7px;
 }
 .lab .policy {
-  font-size: 12px;
+  font-size: 0.875rem;
   margin: 16px 0 10px;
 }
 .lab .controls {
@@ -417,7 +415,7 @@ main:has(.lab) {
 .lab .columns ol,
 .lab .columns dl,
 .lab .columns h4 {
-  font-size: 12px;
+  font-size: 0.875rem;
   margin: 7px 0;
 }
 .lab .columns dl > div {
@@ -431,7 +429,7 @@ main:has(.lab) {
   text-align: right;
 }
 .lab .result {
-  font-size: 11px;
+  font-size: 0.8125rem;
   letter-spacing: 0.06em;
   font-weight: 680;
   margin-top: 10px;
@@ -441,7 +439,7 @@ main:has(.lab) {
 }
 .lab .prediction .strip span {
   height: 31px;
-  font-size: 13px;
+  font-size: 0.875rem;
   gap: 0;
 }
 .lab .prediction .strip svg {
@@ -473,7 +471,7 @@ main:has(.lab) {
   overflow-wrap: anywhere;
   overflow: auto;
   max-height: 320px;
-  font-size: 12px;
+  font-size: 0.875rem;
 }
 .lab .process {
   padding: 16px 18px;
@@ -491,7 +489,7 @@ main:has(.lab) {
   padding: 6px 9px;
   background: var(--soft);
   border-radius: 6px;
-  font-size: 12px;
+  font-size: 0.875rem;
 }
 .lab .step {
   padding: 10px 0;
@@ -500,7 +498,7 @@ main:has(.lab) {
 }
 .lab .step p,
 .lab .process > p {
-  font-size: 12px;
+  font-size: 0.875rem;
 }
 .lab .step.bad p {
   color: var(--bad);
@@ -524,19 +522,13 @@ main:has(.lab) {
 .lab .popup {
   width: min(92vw, 690px);
   padding: 22px;
+  margin: auto;
+  height: auto;
   max-height: 90dvh;
   overflow: auto;
 }
 .lab .popup h3 {
   margin-top: 20px;
-}
-.lab .veil {
-  position: fixed;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  z-index: 10;
-  background: #050a15be;
 }
 .lab.present h1 {
   font-size: clamp(25px, 3cqw, 42px);
@@ -548,11 +540,11 @@ main:has(.lab) {
   font-size: 26px;
 }
 .lab.present .guide {
-  font-size: 15px;
+  font-size: 1rem;
 }
 @container (max-width:965px) {
   .lab .bench {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .lab .controls {
     grid-template-columns: repeat(4, 1fr);
@@ -570,7 +562,7 @@ main:has(.lab) {
   }
   .lab .modes button {
     flex: 1;
-    font-size: 11.5px;
+    font-size: 0.8125rem;
     padding: 9px 2px;
     flex-direction: column;
   }
@@ -600,7 +592,7 @@ main:has(.lab) {
     display: none;
   }
   .lab .state-label {
-    font-size: 10px;
+    font-size: 0.8125rem;
   }
   .lab .observed {
     margin-top: 12px;
@@ -636,7 +628,7 @@ main:has(.lab) {
   max-height: 330px;
 }
 .lab h2 .quiet {
-  font-size: 15px;
+  font-size: 1rem;
   font-weight: 640;
   color: var(--text);
   padding-inline: 0;
@@ -666,4 +658,173 @@ main:has(.lab) {
   .lab .stats span {
     flex: 1 0 70px;
   }
+}
+
+.lab .slot-number {
+  font-size: 0.875rem;
+  color: var(--text);
+}
+.lab .slot-number svg {
+  color: var(--tone);
+}
+.lab .tile[data-locked="true"] {
+  border-style: dashed;
+  border-width: 2px;
+}
+.lab .tile.missing {
+  border-style: dotted;
+}
+.lab .tile.unknown {
+  background: var(--raised);
+}
+.lab .tile .state-label {
+  color: var(--tone);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.lab .strip span {
+  background: var(--raised);
+  color: var(--text);
+  border-color: var(--control);
+}
+.lab .columns summary {
+  display: list-item;
+  color: var(--cyan);
+  margin: 9px 0;
+}
+.lab .columns .recommended {
+  font-weight: 650;
+  font-size: 1rem;
+}
+.lab .columns .runner {
+  margin-block: 8px;
+}
+.lab .plan-list li:first-child b {
+  font-size: 1rem;
+}
+.lab .popup {
+  color: var(--text);
+}
+.lab .popup::backdrop {
+  background: #030817c9;
+}
+.lab .popup p,
+.lab .popup h3,
+.lab .issues p,
+.lab .plan-list li {
+  overflow-wrap: anywhere;
+}
+.lab .gauge {
+  background: var(--raised);
+}
+.lab .plan-list li:first-child {
+  border-color: var(--primary);
+}
+.lab .modes button {
+  line-height: 1.35;
+}
+.lab .tile .chip {
+  width: 95%;
+}
+@container (max-width: 680px) {
+  .lab .modes button {
+    font-size: 0.8125rem;
+  }
+  .lab .state-label {
+    font-size: 0.75rem;
+  }
+  .lab .slot-number {
+    font-size: 0.8125rem;
+  }
+  .lab .toolbar select {
+    padding-inline: 6px;
+  }
+  .lab .controls button {
+    font-size: 0.8125rem;
+  }
+  .lab .tile {
+    padding-inline: 2px;
+  }
+  .lab .step .grow {
+    overflow-wrap: anywhere;
+  }
+}
+@container (min-width:966px) {
+  .lab.present
+    :is(
+      p,
+      small,
+      .counts,
+      .version,
+      .state-label,
+      .slot-number,
+      .policy,
+      h3,
+      button,
+      select
+    ) {
+    font-size: 1rem;
+  }
+  .lab.present h2,
+  .lab.present .plan-list li:first-child b {
+    font-size: 1.125rem;
+  }
+  .lab.present .bench {
+    grid-template-columns: minmax(0, 1fr) minmax(370px, 31%);
+  }
+}
+@media (max-height: 800px) and (min-width: 1080px) {
+  main:has(.present) {
+    margin-block: 10px;
+  }
+  .lab.present h1 {
+    font-size: 1.75rem;
+  }
+  .lab.present .modes {
+    margin: 5px 0 10px;
+  }
+  .lab.present .toolbar {
+    margin-bottom: 8px;
+  }
+  .lab.present :is(.pad, .tools, .guide) {
+    padding: 10px 14px;
+  }
+  .lab.present .board-field {
+    padding-block: 10px;
+  }
+  .lab.present .chip {
+    max-width: 100px;
+  }
+  .lab.present :is(.observed, .hint, .outcome, .policy, .controls) {
+    margin-top: 7px;
+  }
+  .lab.present .plan-list {
+    max-height: 155px;
+  }
+  .lab.present .issues {
+    max-height: 65px;
+    margin: 5px 0;
+  }
+  .lab.present .plan-list li {
+    padding: 7px;
+  }
+}
+
+.lab .columns > div:last-child:has(.abstain) {
+  background: var(--raised);
+}
+.lab .columns .abstain {
+  color: var(--warn);
+}
+.lab .plan-list:has(> li:only-child) {
+  max-height: none;
+}
+.lab .columns .source {
+  font-weight: 600;
+}
+.lab .columns .runner {
+  font-size: 0.8125rem;
+}
+.lab .tile .sr-only {
+  white-space: nowrap;
 }

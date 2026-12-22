@@ -151,7 +151,7 @@ test("operator selects the installed candidate without changing the default", as
     return Response.json({
       ...info,
       models: [
-        ...info.models,
+        { ...info.models[0], loaded: false },
         {
           ...info.models[0],
           name: "qwen2.5:7b",
@@ -169,4 +169,32 @@ test("operator selects the installed candidate without changing the default", as
   await userEvent.click(screen.getByText("Run inference"));
   expect(await screen.findByText(result.output)).toBeVisible();
   expect(sent).toBe("qwen2.5:7b");
+});
+test("a resident model blocks a conflicting request until refreshed", async () => {
+  let loaded = true;
+  mount(undefined, async () =>
+    Response.json({
+      ...info,
+      models: [
+        { ...info.models[0], loaded },
+        {
+          ...info.models[0],
+          name: "qwen2.5:7b",
+          digest: "b".repeat(64),
+          loaded: false,
+        },
+      ],
+    }),
+  );
+  await userEvent.selectOptions(
+    await screen.findByLabelText("Approved model"),
+    "qwen2.5:7b",
+  );
+  expect(screen.getByText("Run inference")).toBeDisabled();
+  expect(screen.getByText(/Waiting for idle unload/)).toBeVisible();
+  expect(fetch).toHaveBeenCalledTimes(1);
+  loaded = false;
+  await userEvent.click(screen.getByText("Check now"));
+  await screen.findByText("Loaded · None");
+  expect(screen.getByText("Run inference")).toBeEnabled();
 });

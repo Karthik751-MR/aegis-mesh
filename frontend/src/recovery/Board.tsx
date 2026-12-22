@@ -97,6 +97,7 @@ export function Strip({ slots }: { slots: Layout["observed"] }) {
       {slots.map((p, i) => (
         <span
           key={i}
+          role="img"
           aria-label={`Slot ${i + 1} ${p ? (p.id ?? "unknown") : "empty"} ${p?.id ? (p.orientation ? "down" : "up") : ""}`}
         >
           {p ? (p.id ?? "?") : "–"}
@@ -137,7 +138,13 @@ export function Board({
   overlay: boolean;
   setOverlay: (v: boolean) => void;
 }) {
-  const [choice, setChoice] = useState<number>();
+  const [selection, setSelection] = useState<{
+    slot: number;
+    version: number;
+  }>();
+  const choice = selection?.version === s.version ? selection.slot : undefined;
+  const setChoice = (slot?: number) =>
+    setSelection(slot === undefined ? undefined : { slot, version: s.version });
   const initial = lab.report?.initial,
     next = lab.report?.recommendation?.[0];
   const locked = (i: number) => s.locked.includes(i + 1);
@@ -222,11 +229,10 @@ export function Board({
         </div>
         <div className="slot-grid" style={grid(s.observed.length)}>
           {s.observed.map((p, i) => {
-            const [tone, name] = status(
-              p,
-              initial?.differences,
-              initial?.correct,
-            );
+            const [tone, name] =
+              !p && !s.vacancy
+                ? ["missing", "Missing"]
+                : status(p, initial?.differences, initial?.correct);
             const highlight =
               overlay &&
               ((next?.type === "SWAP" && [next.a, next.b].includes(i + 1)) ||
@@ -236,8 +242,8 @@ export function Board({
                 key={i}
                 data-slot={i + 1}
                 aria-pressed={choice === i}
+                data-locked={locked(i)}
                 className={`tile ${tone} ${highlight ? "next" : ""}`}
-                aria-label={`Slot ${i + 1}, ${p ? (p.id ?? "unknown") : "empty"}${p?.id ? (p.orientation ? ", down" : ", up") : ""}, ${name}${locked(i) ? ", locked" : ""}`}
                 draggable={!locked(i) && !!p?.id}
                 onDragStart={(e) => {
                   e.dataTransfer.setData(
@@ -288,7 +294,10 @@ export function Board({
                 }}
               >
                 <span className="slot-number">
-                  {String(i + 1).padStart(2, "0")}
+                  <span>
+                    <span className="sr-only">Slot</span> {i + 1}
+                    <span className="sr-only">{`, ${p ? (p.id ?? "unknown") : "empty"}${p?.id ? (p.orientation ? ", down" : ", up") : ""}${locked(i) ? ", locked" : ""}${tone === "wrong" && overlay ? ", misplaced" : ""}`}</span>
+                  </span>
                   {locked(i) ? (
                     <LockKeyhole />
                   ) : highlight ? (
@@ -299,7 +308,7 @@ export function Board({
                     )
                   ) : null}
                 </span>
-                <Module piece={p} />
+                <Module piece={p} />{" "}
                 <span className="state-label">
                   {tone === "right" ? (
                     <Check />

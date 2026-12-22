@@ -56,3 +56,6 @@ Keep deterministic comparison, bounded search and simulation in Core. Read docs/
 
 ## Phase 03B.4B playground
 Read docs/RECOVERY_PLAYGROUND.md and docs/DEMONSTRATION_GUIDE.md. Keep all observations synthetic and bounded in memory. Core owns comparison, planning, proposal validation and simulation. Preserve per-step authorization, version invalidation, cancellation and distinct historical and live labels. Run make test-playground and make test-playground-e2e sequentially with disposable PostgreSQL. Keep make test-playground-live and synthetic screenshot capture separate and explicitly authorized. Never log model bodies.
+
+## Frontend quality since Phase 03B.4C
+For each frontend milestone read docs/DESIGN_SYSTEM.md and docs/VISUAL_TESTING.md. Capture affected pages before and after changes with synthetic fixtures only and explicit screenshot authorization. Inspect actual rendered images, computed contrast, keyboard focus, both themes, narrow screens and browser zoom. Extend coverage for changed interactions. Run make test-accessibility and make test-visual sequentially alongside applicable browser checks. Review candidate baselines individually and run a clean comparison. Never suppress a real failure or commit raw captures. Record limitations and any unavailable checks.

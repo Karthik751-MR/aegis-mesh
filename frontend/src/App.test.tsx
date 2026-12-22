@@ -55,12 +55,12 @@ test("shows loading then live metadata", async () => {
   expect(screen.getByRole("status")).toHaveTextContent("Connecting");
   expect(screen.getAllByText("Checking status…")).toHaveLength(4);
   await screen.findByText("Backend online");
-  expect(screen.getAllByText("Planned")).toHaveLength(3);
-  expect(screen.getByText("Foundation")).toBeVisible();
+  expect(screen.getAllByText("Simulation in Core")).toHaveLength(3);
+  expect(screen.getByText("Core services")).toBeVisible();
 });
 test("opens module preview", async () => {
   mount();
-  await userEvent.click(await screen.findByText("Foundation"));
+  await userEvent.click(await screen.findByText("Core services"));
   expect(screen.getByRole("heading", { name: "Aegis Core" })).toBeVisible();
 });
 test("remembers theme across remount", async () => {

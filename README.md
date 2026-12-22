@@ -3,7 +3,9 @@
 
 Aegis-Mesh: An AI Control Plane for Secure Enterprise AI Governance and Multi-Model Orchestration
 
-Phase 03A provides optional [local inference](docs/AI_RUNTIME.md), authenticated skill storage and [governance](docs/GOVERNANCE.md) in Aegis Core. The research question is whether one recovery engine can preserve completed work across browser guidance, board restoration and interrupted file processing. These capabilities are previews.
+Phase 03B.4C improves [interface accessibility and readability](docs/UI_AUDIT.md). See the [design system](docs/DESIGN_SYSTEM.md) and run `make test-accessibility` and `make test-visual` separately using the [visual testing guide](docs/VISUAL_TESTING.md).
+
+Aegis Core provides optional [local inference](docs/AI_RUNTIME.md), authenticated skill storage and [governance](docs/GOVERNANCE.md) in Aegis Core. The research question is whether one recovery engine can preserve completed work across browser guidance, board restoration and interrupted file processing. These capabilities are previews.
 
 ## Reading guide
 - Start with [vision and MVP](docs/PROJECT_VISION.md), [progress](docs/PROGRESS.md), [roadmap](docs/DEVELOPMENT_ROADMAP.md) and [limitations](docs/KNOWN_LIMITATIONS.md).
