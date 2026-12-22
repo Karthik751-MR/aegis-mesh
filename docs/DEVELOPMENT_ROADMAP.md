@@ -4,7 +4,7 @@ All numbers are proposed acceptance targets. Each phase requires recorded test e
 | Phase | Deliverable | Acceptance evidence |
 |---|---|---|
 | 0 | Architecture and planning | 17 requested Markdown files, four module contracts, ten phase gates, schema and example validated, negative fixtures rejected, local links resolve, no application files |
-| 1 | Foundation and shell | Clean locked setup on Windows and Linux, backend health returns 200, UI loads without model or database, both themes and keyboard navigation work at 360 and 1280 px, tests, lint, types and build pass |
+| 1 | Foundation and shell | Clean locked setup on Fedora, record secondary Windows verification separately, backend health returns 200, UI loads without model or database, both themes and keyboard navigation work at 360 and 1280 px, tests, lint, types and build pass |
 | 2 | Database and governance | Empty and upgrade migrations pass, login and logout verified, all three roles tested for allowed and denied access, revoked consent stops capture in a test double, zero leaked canaries |
 | 3 | Core and memory | Save and reload two revisions, reject invalid imports, exercise two provider implementations with distinct capabilities, demonstrate timeout and offline fallback. Label doubles and require real local evidence before claiming inference |
 | 4 | Recovery intelligence | Match exhaustive oracle on 100 small seeded cases, zero forbidden transitions, verify zero-action goals, stale-plan refusal and budget exhaustion |

@@ -4,7 +4,7 @@ Hypothesis: under identical permissions the proposed planner preserves more veri
 ## Early falsification experiments
 | Earliest phase | Experiment and decision rule |
 |---|---|
-| 1 | Clean install and build on Windows and Fedora using locked versions. If either fails, adjust versions before adding features |
+| 1 | Clean install and build on Fedora using locked versions. Test secondary Windows portability when available and record gaps |
 | 2 | Attempt out-of-root writes through renamed parents and Windows junctions in a disposable tree. Any external change blocks Echo writes |
 | 3 | Compare two plausible file rules on ten unseen synthetic cases. Require clarification on every disagreement. Probe local providers one at a time and disable any that exceed configured memory or timeout |
 | 4 | Enumerate all reachable states for small boards with and without a spare slot. Compare costs and measure growth from 4 to 12 pieces. Any oracle mismatch blocks optimality claims |

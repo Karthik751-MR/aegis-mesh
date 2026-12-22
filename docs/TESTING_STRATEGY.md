@@ -12,3 +12,6 @@ Phase 0 checks contracts only. For each later change link requirements to fixtur
 | UI | Component and end-to-end checks for focus order, keyboard-only stop, contrast, accessible status announcements, reduced motion, empty and failed states |
 
 Run fast tests, formatting, lint, type checks and build on each applicable change. Run integration and browser checks before phase sign-off. Keep physical and performance runs separate from CI. A skipped hardware test stays open. Use [evaluation protocol](RESEARCH_EVALUATION.md) for benchmark reporting.
+
+## Phase 1 checks
+Run make check on Fedora. Pytest uses the application lifespan and a synthetic exception route. Vitest uses mocked transport and dialog APIs. Playwright starts real loopback services, checks navigation, keyboard focus, console errors and overflow across four widths, substitutes one malformed response and terminates then restarts the API. The interruption intentionally produces connection refusals. Inspect both themes and offline screenshots under frontend/test-results after execution. Use the README for browser prerequisites.

@@ -41,3 +41,10 @@ research/                   scenario manifests, baselines, raw results
 Overview leads to the active task, observed difference and next safe action. Ghost, Rewind and Echo have dedicated views. Skill Library, Recovery History, Model Management, Governance and Settings belong to Core. Show only available operations. Use navy and graphite with restrained cyan and emerald, paired light tokens, text plus icons, keyboard focus, reduced motion and announced status. Preserve the stop control at narrow widths. Show empty, loading, offline and failure states with a recovery action. Explain decisions using evidence and policy reasons.
 
 Use HTTP polling with sequence cursors first. Add authenticated WebSockets only if measured latency warrants it. Keep raw frames local to Rewind and raw documents local to Echo.
+
+## Phase 1 implementation
+The repository now contains the root Makefile, scripts/dev.py, pyproject.toml, requirements.lock, backend/src/aegis/config.py and api/app.py, tests/test_api.py and frontend. Remaining domain adapters, persistence, extension and research harness are deferred.
+
+Vite proxies /api to the local FastAPI factory. Pydantic declares transport models and generates OpenAPI. The TypeScript client validates these small shared contracts with Zod. Update both sides together. TanStack Query polls every five seconds while active, applies a three-second timeout per request and retries transport failure once after 400 ms. Invalid payloads stop that attempt immediately. Until all responses validate the UI withholds live capability status.
+
+React Router maps the nine destinations and a separate Core detail view. App.tsx owns navigation, preview content and local theme preference. main.tsx provides query context and the render boundary. Mesh.tsx and public/mark.svg supply original vector art. The local shadcn button is adapted from the New York registry for native buttons. Tailwind utilities and theme variables share style.css. Unit tests live beside the UI and Playwright tests in frontend/e2e.

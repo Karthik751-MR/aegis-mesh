@@ -1,4 +1,18 @@
-# Proposed local HTTP API
+# Local HTTP API
+
+## Implemented in Phase 1
+Read-only loopback endpoints under /api/v1 require no credentials. All responses carry X-Request-ID (server UUID) and Cache-Control no-store. The offline-readable OpenAPI specification is at /api/openapi.json. No hosted documentation scripts are needed.
+
+| GET path | Successful JSON contract |
+|---|---|
+| /health | status equals ok while the application lifespan is active, otherwise 503. No claims about hardware, database or models |
+| /info | name, version string and integer phase |
+| /modules | Array of id, status and available capability strings. Optional status filter accepts partial, planned or unavailable. Core is partial. Ghost, Rewind and Echo are planned. Unavailable is reserved for an implemented but inaccessible module |
+
+Unknown query fields and invalid filters return 422. Error envelopes use code, message and request_id. Invalid hosts return 400. Missing paths return 404. Server failures return 500 without exception details. CORS permits GET for the configured local UI origin. Logs contain event, status and request ID only.
+
+## Full design for later phases
+Only health in the table below is already live. Session and mutation rules are future scope.
 Prefix /api/v1. JSON over loopback, same-origin session cookie and CSRF token for mutations after login. IDs are opaque UUIDs. Use UTC RFC 3339 timestamps. Derive actor from session. Reject unknown fields. Require Idempotency-Key on job creation and execution commands. Repeat identical requests with the original result, reject changed bodies under the same key. Require If-Match with the current task ETag on existing-task mutations except stop.
 
 | Method and path | Request → response |

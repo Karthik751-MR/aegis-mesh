@@ -1,0 +1,102 @@
+import "@testing-library/jest-dom/vitest";
+import { cleanup, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MemoryRouter } from "react-router-dom";
+import { beforeEach, afterEach, expect, test, vi } from "vitest";
+import App from "./App";
+const sample = ["core", "ghost", "rewind", "echo"].map((id) => ({
+  id,
+  status: id === "core" ? "partial" : "planned",
+  available: [],
+}));
+const mount = (url = "/") =>
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter initialEntries={[url]}>
+        <App />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+beforeEach(() => {
+  Object.defineProperty(HTMLDialogElement.prototype, "close", {
+    configurable: true,
+    value: function (this: HTMLDialogElement) {
+      this.open = false;
+    },
+  });
+  Object.defineProperty(HTMLDialogElement.prototype, "showModal", {
+    configurable: true,
+    value: function (this: HTMLDialogElement) {
+      this.open = true;
+    },
+  });
+  vi.stubGlobal("matchMedia", () => ({ matches: true }));
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string) =>
+      Response.json(
+        url.endsWith("/health")
+          ? { status: "ok" }
+          : url.endsWith("/modules")
+            ? sample
+            : { name: "Aegis Mesh", version: "0.1.0", phase: 1 },
+      ),
+    ),
+  );
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  localStorage.clear();
+});
+test("shows loading then live metadata", async () => {
+  mount();
+  expect(screen.getByRole("status")).toHaveTextContent("Connecting");
+  expect(screen.getAllByText("Checking status…")).toHaveLength(4);
+  await screen.findByText("Backend online");
+  expect(screen.getAllByText("Planned")).toHaveLength(3);
+  expect(screen.getByText("Foundation")).toBeVisible();
+});
+test("opens module preview", async () => {
+  mount();
+  await userEvent.click(await screen.findByText("Foundation"));
+  expect(screen.getByRole("heading", { name: "Aegis Core" })).toBeVisible();
+});
+test("remembers theme across remount", async () => {
+  mount();
+  await userEvent.click(screen.getByLabelText("Switch to light theme"));
+  cleanup();
+  mount();
+  expect(screen.getByLabelText("Switch to dark theme")).toBeVisible();
+  await screen.findByText("Backend online");
+});
+test("mobile menu closes on navigation", async () => {
+  mount();
+  await userEvent.click(screen.getByLabelText("Toggle navigation"));
+  const dialog = screen.getByRole("dialog");
+  await userEvent.click(dialog.querySelector('a[href="/echo"]')!);
+  expect(dialog).not.toHaveAttribute("open");
+  expect(screen.getByRole("heading", { name: "Aegis Echo" })).toBeVisible();
+});
+test("invalid payload cannot produce online status", async () => {
+  vi.stubGlobal("fetch", async () => Response.json({ status: "ok" }));
+  mount();
+  await screen.findByText("Invalid response");
+  expect(screen.getByRole("alert")).toHaveTextContent("Unexpected API");
+});
+test("offline and manual recovery", async () => {
+  vi.mocked(fetch)
+    .mockRejectedValueOnce(new Error())
+    .mockRejectedValueOnce(new Error());
+  mount();
+  await screen.findByText("Backend offline");
+  await userEvent.click(screen.getByText("Retry"));
+  await screen.findByText("Backend online");
+});
+test("unknown route returns to overview", async () => {
+  mount("/absent");
+  await userEvent.click(screen.getByText("Return to overview"));
+  expect(screen.getByRole("heading", { name: "Aegis Mesh" })).toBeVisible();
+  await screen.findByText("Backend online");
+});
