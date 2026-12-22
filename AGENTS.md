@@ -12,9 +12,19 @@ Fedora Linux on the developer's laptop is primary. Keep Windows portability prac
 
 Use pyenv local 3.12.14 and the committed .python-version. Inspect pyenv versions and the existing root .venv first. Preserve a valid environment. If absent use python -m venv .venv with the selected interpreter. Activate with source .venv/bin/activate and upgrade pip inside it. Verify python --version, which python, python -m pip --version, sys.prefix != sys.base_prefix and python -m pip check. Use .venv/bin/python explicitly across shells. Install only into this environment. Keep requirements.lock resolved and .venv ignored.
 
-Use pnpm exclusively under frontend and retain pnpm-lock.yaml. Run make check before sign-off. Do not push without authorization.
+Use pnpm exclusively under frontend and retain pnpm-lock.yaml. Run make check before sign-off.
 
 ## Hardware diagnostics
 Start with `make doctor` in the normal sandbox. Distinguish developer reports, sandbox readings, approved host readings and synthetic tests. Hidden nodes cannot establish hardware absence. When isolated, use Codex shell approval (`sandbox_permissions=require_escalated`) separately for each necessary read-only command listed in the README. Explain the device and purpose in the justification. Respect refusals and use the manual Fedora fallback. Never bypass isolation or change permissions, ownership, drivers or SELinux.
 
 Keep hardware probes out of automatic checks and app startup. Camera metadata queries do not grant capture consent. Only run `make test-camera` with explicit authorization for that invocation and device, plus host approval when needed. Prior consent and saved command prefixes never authorize another capture. Discard all frames immediately without display, storage or transmission.
+
+## Permanent GitHub workflow
+The owner authorizes pushes of completed milestones only to https://github.com/Karthik751-MR/aegis-mesh.git on origin/main unless the current request withholds a push. Verify both origin URLs, branch and repository-local GitHub noreply author and committer email before publishing. Use existing authentication or interactive gh login and approved host execution if isolated. Never expose credentials.
+
+1. Review relevant code, run applicable automated tests, lint, type checks and production build.
+2. Update relevant docs and docs/PROGRESS.md. Inspect changes and outgoing history for secrets, private data, unrelated files and generated artifacts.
+3. Commit meaningful verified work using feat:, fix:, docs:, test:, refactor:, perf:, chore:, build: or ci:. Never manufacture contribution activity.
+4. Fetch and reconcile divergent work safely, preserving both histories. Never force push, delete remote branches or rewrite published history. Do not publish broken, incomplete or unverified milestones.
+5. Push completed commits to origin/main and verify the remote contains the local commit with a fresh fetch and ancestry check.
+6. Report repository URL, branch, commit hash and message, push status, remote verification and working tree status for every milestone.
