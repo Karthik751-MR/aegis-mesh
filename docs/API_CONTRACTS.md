@@ -121,3 +121,7 @@ Under /api/v1/ai, all operations require the benchmark and generation gates. POS
 | GET /runs/{key} | Same access. Returns run and metrics, or a JSON string containing an export with format=json, csv or md |
 
 Unknown owner-local IDs return 404. Denials prevent scheduling. Abort the active request to stop and fetch history to reconcile. Synthetic answers remain inert. The isolated CLI uses a separate internal artifact root.
+
+## Phase 03B.2A
+
+GET /api/v1/ai/runs/{key} adds analysis with aligned diagnostic lists, explicit ratios, token totals and pooled timings. Run details include evaluator and prompt versions. Development reads rescore in memory. Supplying against as a second UUID with format requests a paired export. Both IDs must pass identical owner or shared CLI access checks. Incompatible or incomplete comparisons return 409. Options include a nullable profile. B1 through E1 require the isolated harness and fixed development settings. Browser starts with elevated profiles are denied. Historical evaluator 1.0 checkpoints remain readable. Start a new run instead of appending 1.1 grades to an old partial run.

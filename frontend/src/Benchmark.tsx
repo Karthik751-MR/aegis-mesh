@@ -11,7 +11,15 @@ const summary = z.object({
   failure: z.string().nullish(),
   attempted: z.number(),
   total: z.number(),
-  options: z.object({ model: z.string(), category: z.string().nullable() }),
+  options: z.object({
+    model: z.string(),
+    profile: z.string().nullish(),
+    limit: z.number().optional(),
+    seed: z.number().optional(),
+    difficulty: z.string().nullish(),
+    trials: z.number().optional(),
+    category: z.string().nullable(),
+  }),
 });
 const rate = z.number().nullable();
 const groups = z.record(
@@ -20,7 +28,17 @@ const groups = z.record(
 );
 const stats = z.record(z.string(), z.number());
 const detail = z.object({
+  analysis: z
+    .object({
+      semantic: z.object({ n: z.number(), d: z.number() }),
+      diagnoses: z.array(z.array(z.string())),
+      tokens: rate,
+      timing: z.record(z.string(), stats),
+    })
+    .optional(),
   run: z.object({
+    evaluator_version: z.string().optional(),
+    prompt_version: z.string().optional(),
     id: z.uuid(),
     created: z.string(),
     digest: z.string(),
@@ -31,12 +49,19 @@ const detail = z.object({
     rows: z.array(
       z.object({
         case_id: z.string(),
+        difficulty: z.string().optional(),
         scenario: z.string(),
         category: z.string(),
         expected: z.string(),
         explanation: z.string(),
         execution: z.string(),
-        answer: z.object({ output: z.string() }).nullable(),
+        answer: z
+          .object({
+            output: z.string(),
+            reason: z.string().nullish(),
+            output_tokens: rate.optional(),
+          })
+          .nullable(),
         score: z
           .object({
             outcome: z.string(),
@@ -92,7 +117,8 @@ function Scores({ data }: { data: Detail }) {
   return (
     <article className="account-panel bench-card">
       <small>
-        {run.options.model} · {new Date(run.created).toLocaleString()} · Ollama{" "}
+        {configuration(run.options)} · {run.options.model} ·{" "}
+        {new Date(run.created).toLocaleString()} · Ollama{" "}
         {run.runtime ?? "unknown"}
       </small>
       <h2>{percent(m.accuracy)} task accuracy</h2>
@@ -104,8 +130,25 @@ function Scores({ data }: { data: Detail }) {
       <p>
         {m.correct} correct / {m.attempted} attempted · Structure{" "}
         {percent(m.structural)} · Semantics on gradable answers{" "}
-        {percent(m.semantic)}
+        {percent(m.semantic)}{" "}
+        {data.analysis &&
+          "(" + data.analysis.semantic.n + "/" + data.analysis.semantic.d + ")"}
       </p>
+      <p>
+        Incomplete {m.failures.incomplete ?? 0}/{m.attempted} · Generated{" "}
+        {data.analysis?.tokens ?? "—"} tokens
+      </p>
+      {data.analysis && (
+        <p>
+          All starts · Median {format(data.analysis.timing.latency_ms?.median)}{" "}
+          ms · p95 {format(data.analysis.timing.latency_ms?.p95)} ms ·{" "}
+          {format(data.analysis.timing.tokens_per_second?.median)} tokens/s
+        </p>
+      )}
+      <small>
+        Prompt {run.prompt_version ?? "—"} · Evaluator{" "}
+        {run.evaluator_version ?? "—"}
+      </small>
       <Breakdown title="Category" values={m.category} />
       <Breakdown title="Difficulty" values={m.difficulty} />
       <h3>Failures and review</h3>
@@ -139,17 +182,62 @@ function Scores({ data }: { data: Detail }) {
     </article>
   );
 }
-function Cases({ data }: { data: Detail }) {
+function configuration(options: Run["options"]) {
+  return (
+    (options.profile ??
+      (options.limit === 96 &&
+      options.seed === 42 &&
+      options.trials === 1 &&
+      !options.category &&
+      !options.difficulty
+        ? "A · Plain"
+        : "Custom")) +
+    " · " +
+    (options.limit ?? "—") +
+    " tokens"
+  );
+}
+type Row = Detail["run"]["rows"][number];
+function outcome(r: Row) {
+  return r.execution === "completed"
+    ? r.score?.outcome
+    : r.execution === "incomplete"
+      ? "incomplete"
+      : "runtime_error";
+}
+function Cases({ data, previous }: { data: Detail; previous?: Detail }) {
+  const [status, setStatus] = useState("");
   const [category, filter] = useState("");
   const [index, pick] = useState(0);
   const rows = data.run.rows.filter(
-    (r) => !category || r.category === category,
+    (r) =>
+      (!category || r.category === category) &&
+      (!status || status === outcome(r)),
   );
   const row = rows[index];
-  if (!row) return null;
+  const slot = data.run.rows.indexOf(row);
+  const prior = previous?.run.rows[slot];
   return (
     <article className="account-panel bench-card">
-      <h2>Inspect synthetic cases</h2>
+      <h2>Failure analysis</h2>
+      <label>
+        Filter outcome
+        <select
+          value={status}
+          onChange={(e) => {
+            setStatus(e.target.value);
+            pick(0);
+          }}
+        >
+          <option value="">All outcomes</option>
+          <option value="correct">Correct</option>
+          <option value="invalid_structure">Invalid structure</option>
+          <option value="semantic_mismatch">Semantic mismatch</option>
+          <option value="incomplete">Incomplete generation</option>
+          <option value="human_review">Human review required</option>
+          <option value="runtime_error">Runtime errors</option>
+        </select>
+      </label>
       <div className="account-grid">
         <label>
           Filter category
@@ -178,35 +266,55 @@ function Cases({ data }: { data: Detail }) {
           </select>
         </label>
       </div>
-      <p>{row.scenario}</p>
-      <div className="account-grid">
-        <section>
-          <h3>Expected answer</h3>
-          <pre>{row.expected}</pre>
-        </section>
-        <section>
-          <h3>Actual answer · untrusted</h3>
-          <pre>{row.answer?.output ?? "No response"}</pre>
-        </section>
-      </div>
-      <strong>
-        {row.execution} ·{" "}
-        {row.score?.outcome.replaceAll("_", " ") ?? "unscored"}
-      </strong>
-      <p>{row.explanation}</p>
-      {row.score && (
-        <small>
-          Structure {row.score.structural ? "valid" : "invalid"} · Proposed
-          answer{" "}
-          {row.score.semantic === null
-            ? "unverified"
-            : row.score.semantic
-              ? "valid"
-              : "incorrect"}
-          {row.score.extra_actions !== null &&
-            " · Extra moves " + row.score.extra_actions}
-        </small>
-      )}
+      {!row ? (
+        <p role="status">No matching cases.</p>
+      ) : (
+        <>
+          <h3>
+            {row.case_id} · {row.category} · {row.difficulty}
+          </h3>
+          <p>{row.scenario}</p>
+          <p>
+            Termination {row.answer?.reason ?? "—"} ·{" "}
+            {row.answer?.output_tokens ?? "—"} tokens ·{" "}
+            {data.analysis?.diagnoses[slot]?.join(" · ").replaceAll("_", " ")}
+          </p>
+          {prior && prior.case_id === row.case_id && (
+            <section>
+              <h3>Comparison · {outcome(prior)?.replaceAll("_", " ")}</h3>
+              <pre>{prior.answer?.output ?? "No response"}</pre>
+            </section>
+          )}
+          <div className="account-grid">
+            <section>
+              <h3>Expected answer</h3>
+              <pre>{row.expected}</pre>
+            </section>
+            <section>
+              <h3>Actual answer · untrusted</h3>
+              <pre>{row.answer?.output ?? "No response"}</pre>
+            </section>
+          </div>
+          <strong>
+            {row.execution} ·{" "}
+            {row.score?.outcome.replaceAll("_", " ") ?? "unscored"}
+          </strong>
+          <p>{row.explanation}</p>
+          {row.score && (
+            <small>
+              Structure {row.score.structural ? "valid" : "invalid"} · Semantic
+              result{" "}
+              {row.score.semantic === null
+                ? "unverified"
+                : row.score.semantic
+                  ? "valid"
+                  : "incorrect"}
+              {row.score.extra_actions !== null &&
+                " · Extra moves " + row.score.extra_actions}
+            </small>
+          )}
+        </>
+      )}{" "}
     </article>
   );
 }
@@ -221,6 +329,8 @@ function useRun(user: string, id: string) {
 }
 function label(r: Run) {
   return (
+    configuration(r.options) +
+    " · " +
     new Date(r.created).toLocaleString() +
     " · " +
     (r.options.category ?? "All") +
@@ -252,6 +362,9 @@ export function Benchmark({ user, model }: { user: string; model?: string }) {
       r.attempted === r.total &&
       r.id !== current?.id &&
       r.options.category === current?.options.category &&
+      r.options.difficulty === current?.options.difficulty &&
+      r.options.trials === current?.options.trials &&
+      r.options.seed === current?.options.seed &&
       r.total === current?.total,
   );
   const first = useRun(user, current?.id ?? "");
@@ -318,7 +431,16 @@ export function Benchmark({ user, model }: { user: string; model?: string }) {
     try {
       const content = z
         .string()
-        .parse(await request(base + "/" + current.id + "?format=" + ext));
+        .parse(
+          await request(
+            base +
+              "/" +
+              current.id +
+              "?format=" +
+              ext +
+              (second ? "&against=" + second : ""),
+          ),
+        );
       const a = document.createElement("a");
       a.href = URL.createObjectURL(
         new Blob([content], { type: "application/octet-stream" }),
@@ -474,11 +596,22 @@ export function Benchmark({ user, model }: { user: string; model?: string }) {
       )}
       {!busy && history.isSuccess && first.isSuccess && (
         <>
+          {second && other.isSuccess && (
+            <h2>
+              {first.data.run.digest === other.data.run.digest
+                ? "Same model · configuration comparison"
+                : "Model comparison"}
+            </h2>
+          )}
           <div className={second ? "account-grid" : ""}>
             <Scores data={first.data} />
             {second && other.isSuccess && <Scores data={other.data} />}
           </div>
-          <Cases key={first.data.run.id} data={first.data} />
+          <Cases
+            key={first.data.run.id}
+            data={first.data}
+            previous={second ? other.data : undefined}
+          />
         </>
       )}
     </section>

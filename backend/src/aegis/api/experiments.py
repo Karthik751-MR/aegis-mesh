@@ -5,15 +5,16 @@ from time import perf_counter
 from typing import Annotated, Literal
 from uuid import UUID
 
+from aegis.core.analysis import analysis
 from aegis.core.evaluation import PRIVATE
 from aegis.core.experiments import (
     Experiment,
     Options,
-    TrialPrompt,
     fingerprint,
     metrics,
     now,
     read,
+    rescore,
     result,
     save,
     schedule,
@@ -79,6 +80,7 @@ def history(
 class Detail(Closed):
     run: Experiment
     metrics: dict[str, object]
+    analysis: dict[str, object]
 
 
 @router.get("/{key}")
@@ -87,15 +89,21 @@ def detail(
     request: Request,
     permit: Access,
     diagnostics: Diagnostics,
+    against: UUID | None = None,
     format: Literal["json", "md", "csv"] | None = None,
 ) -> Detail | str:
     root = directory(request, permit)
-    e = read(root if (root / f"{key}.json").exists() else PRIVATE / "baseline", key)
-    if e.options.split != "development":
-        raise Failure("reserved_split", 403)
+
+    def fetch(uid: UUID) -> Experiment:
+        e = read(root if (root / f"{uid}.json").exists() else PRIVATE / "baseline", uid)
+        if e.options.split != "development":
+            raise Failure("reserved_split", 403)
+        return rescore(e)
+
+    e = fetch(key)
     if format:
-        return export(e, format)
-    return Detail(run=e, metrics=metrics(e))
+        return export(e, format, fetch(against) if against else None)
+    return Detail(run=e, metrics=metrics(e), analysis=analysis(e))
 
 
 @router.post("", openapi_extra=WRITE_HEADERS)
@@ -105,10 +113,14 @@ def start(options: Options, request: Request, permit: Access) -> Summary:
     ):
         raise Failure("reserved_split", 403)
     c = permit.runtime.config
+    if options.profile and not getattr(request.app.state, "evaluation_directory", None):
+        raise Failure("isolated_only", 403)
     if options.limit > c.ai_max_output_tokens:
         raise Failure("inference_limit", 422)
     e = Experiment(
         options=options,
+        evaluator_version="1.1",
+        prompt_version="1.1" if options.profile == "E1" else "1.0",
         dataset_hash=fingerprint(options),
         context=c.ai_context_length,
         keep_alive=c.ai_model_keep_alive,
@@ -134,6 +146,8 @@ async def advance(
         c = permit.runtime.config
         if (
             e.done
+            or e.evaluator_version != "1.1"
+            or e.prompt_version != ("1.1" if e.options.profile == "E1" else "1.0")
             or len(e.rows) != cursor.offset
             or e.dataset_hash != fingerprint(e.options)
             or (e.context, e.timeout, e.keep_alive)
@@ -142,6 +156,7 @@ async def advance(
             raise Failure("stale_checkpoint", 409)
         tasks = await run_in_threadpool(schedule, e.options)
         task = tasks[cursor.offset]
+        prompt = e.options.prompt(task)
         state: Literal["cold", "warm", "unknown"] = "unknown"
         answer = None
         error = None
@@ -149,7 +164,9 @@ async def advance(
         begin = perf_counter()
         try:
             info = await permit.runtime.bounded(permit.runtime.provider.status, 5)
-            if version and version != info.version:
+            if (version and version != info.version) or (
+                e.options.profile and info.version != "0.40.25"
+            ):
                 raise Failure("runtime_changed", 409)
             version = info.version
             if not info.models:
@@ -157,13 +174,7 @@ async def advance(
             if await request.is_disconnected():
                 raise Failure("cancelled", 499)
             state = "warm" if info.models[0].loaded else "cold"
-            answer = await run(
-                request,
-                permit,
-                TrialPrompt(
-                    text=task.prompt(), max_tokens=e.options.limit, seed=e.options.seed
-                ),
-            )
+            answer = await run(request, permit, prompt)
         except Failure as exc:
             if state == "unknown":
                 await run_in_threadpool(record, request, permit, exc.code)
@@ -171,6 +182,7 @@ async def advance(
                 raise
             error = exc.code
         row = result(task, state, (perf_counter() - begin) * 1000, answer, error)
+        row = row.model_copy(update={"scenario": prompt.text})
         e = e.model_copy(
             update={"runtime": version, "rows": [*e.rows, row], "updated": now()}
         )

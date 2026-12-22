@@ -28,6 +28,10 @@ class Prompt(Closed):
     max_tokens: int | None = Field(default=None, strict=True, ge=1, le=256)
     purpose: Literal["synthetic"] = "synthetic"
 
+    def output_schema(self) -> dict[str, object] | None:
+        """Only internal prompt types can select a constrained decoder."""
+        return None
+
     @field_validator("text")
     @classmethod
     def clean(cls, value: str) -> str:

@@ -232,6 +232,8 @@ def grade(task: Task, output: str) -> Grade:
                     ) != len(data):
                         raise ValueError
                     if m == "sequence":
+                        if any(not re.fullmatch("[a-z]+(?:_[a-z]+)*", x) for x in data):
+                            raise ValueError
                         ok = data == ref or data in task.accepted_alternatives
                     else:
                         assert isinstance(ref, list)

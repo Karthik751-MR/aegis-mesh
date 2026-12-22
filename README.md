@@ -126,3 +126,7 @@ Run make test-ai for isolated checks, make ai-smoke for a real request and make 
 ## Phase 03B.1 · AI intelligence evaluation
 
 Open [Model Management](http://127.0.0.1:5173/models) as an administrator to run and compare synthetic development evaluations. Start with the [benchmark guide](docs/AEGIS_BENCHMARK.md), [scoring and splits](docs/BENCHMARK_METHODOLOGY.md) and [local Qwen baseline](docs/BENCHMARK_BASELINE.md). Run make benchmark-validate and make test-benchmark for verification. With the approved service running, make benchmark-smoke starts the development checkpoint, make benchmark-baseline continues it and make benchmark-report writes local JSON, CSV and Markdown. Only public data is available in a fresh clone. The database remains at 0004.
+
+## Phase 03B.2A · Configuration experiments
+
+Review the [paired results](docs/BENCHMARK_EXPERIMENTS.md), [failure audit](docs/BENCHMARK_FAILURE_ANALYSIS.md) and [reproduction procedure](docs/INFERENCE_OPTIMIZATION.md). Run make benchmark-audit offline. Real development runs are separate opt-in host commands. Model Management compares recorded configurations and exports paired results.

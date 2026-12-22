@@ -4,17 +4,22 @@ import csv
 import io
 import json
 
+from .analysis import analysis, compare
 from .experiments import Experiment, metrics
 
 LIMITS = "Internal synthetic evaluation. Strict formats, single-host timings, no independent validation. Review items receive no automatic credit."
 
 
-def export(run: Experiment, format: str) -> str:
+def export(run: Experiment, format: str, previous: Experiment | None = None) -> str:
     options = run.options.model_dump(exclude_none=True)
     reproduce = (
         "PYTHONPATH=backend/src .venv/bin/python -m scripts.evaluate baseline --new "
         + " ".join(f"--{k} {v}" for k, v in options.items())
     )
+    if run.options.profile:
+        reproduce = (
+            "make benchmark-experiment-smoke followed by make benchmark-experiments"
+        )
     metadata = run.model_dump(mode="json", exclude={"rows"})
     summary = metrics(run)
     failures = [
@@ -30,10 +35,13 @@ def export(run: Experiment, format: str) -> str:
     sections = dict(
         configuration=metadata,
         metrics=summary,
+        analysis=analysis(run),
         failures=failures,
         limitations=LIMITS,
         reproduce=reproduce,
     )
+    if previous:
+        sections["comparison"] = compare(previous, run)
     if format == "json":
         return json.dumps(
             {**sections, "cases": [r.model_dump(mode="json") for r in run.rows]},

@@ -13,11 +13,16 @@ from uuid import UUID, uuid4
 from pydantic import Field, model_validator
 
 from .evaluation import COUNTS, DATA, Difficulty, Grade, Task, grade, load, render
-from .inference import DIGEST, MODEL, Answer, Failure, Hardware, Prompt
+from .inference import DIGEST, MODEL, Answer, Failure, Hardware
 from .policy import Closed
+from .protocol import TrialPrompt, improved, schema_kind
+
+type Profile = Literal["B1", "C1", "D1", "E1"]
+LIMITS: dict[Profile, int] = {"B1": 256, "C1": 512, "D1": 512, "E1": 512}
 
 
 class Options(Closed):
+    profile: Profile | None = None
     dataset: Literal["v1"] = "v1"
     split: Literal["development", "validation"] = "development"
     model: Literal["qwen2.5:0.5b"] = MODEL
@@ -25,17 +30,35 @@ class Options(Closed):
     difficulty: Difficulty | None = None
     trials: int = Field(default=1, strict=True, ge=1, le=5)
     seed: int = Field(default=42, strict=True, ge=0, le=2147483647)
-    limit: int = Field(default=96, strict=True, ge=1, le=256)
+    limit: int = Field(default=96, strict=True, ge=1, le=512)
 
     @model_validator(mode="after")
     def known(self) -> Self:
         if self.category is not None and self.category not in COUNTS:
             raise ValueError("unknown category")
+        if self.profile:
+            if (
+                self.split != "development"
+                or self.limit != LIMITS[self.profile]
+                or self.seed != 42
+                or self.trials != 1
+                or self.category
+                or self.difficulty
+            ):
+                raise ValueError("fixed development configuration")
+        elif self.limit > 256:
+            raise ValueError("experiment only")
         return self
 
-
-class TrialPrompt(Prompt):
-    seed: int
+    def prompt(self, task: Task) -> TrialPrompt:
+        if self.profile and task.dataset_split != "development":
+            raise ValueError("reserved split")
+        return TrialPrompt(
+            text=improved(task) if self.profile == "E1" else task.prompt(),
+            max_tokens=self.limit,
+            seed=self.seed,
+            kind=schema_kind(task) if self.profile in ("D1", "E1") else None,
+        )
 
 
 def schedule(options: Options) -> list[Task]:
@@ -108,7 +131,8 @@ class Experiment(Closed):
     options: Options
     digest: str = DIGEST
     dataset_hash: str
-    prompt_version: Literal["1.0"] = "1.0"
+    evaluator_version: Literal["1.0", "1.1"] = "1.0"
+    prompt_version: Literal["1.0", "1.1"] = "1.0"
     context: int
     keep_alive: int
     timeout: float
@@ -146,6 +170,30 @@ def read(directory: Path, key: UUID) -> Experiment:
         return Experiment.model_validate_json((directory / f"{key}.json").read_bytes())
     except FileNotFoundError:
         raise Failure("run_missing", 404) from None
+
+
+def rescore(e: Experiment) -> Experiment:
+    if e.options.split != "development" or e.dataset_hash != fingerprint(e.options):
+        raise Failure("incompatible_dataset", 409)
+    tasks = schedule(e.options)
+    if len(tasks) != e.total or len(e.rows) > len(tasks):
+        raise Failure("case_drift", 409)
+    rows = []
+    for t, r in zip(tasks[: len(e.rows)], e.rows, strict=True):
+        if (
+            r.case_id != t.case_id
+            or r.category != t.task_category
+            or r.difficulty != t.difficulty
+            or r.scenario != e.options.prompt(t).text
+            or r.expected != render(t.expected_answer)
+        ):
+            raise Failure("case_drift", 409)
+        rows.append(
+            r.model_copy(
+                update={"score": grade(t, r.answer.output) if r.answer else None}
+            )
+        )
+    return e.model_copy(update={"rows": rows, "evaluator_version": "1.1"})
 
 
 def rate(n: int, d: int) -> float | None:

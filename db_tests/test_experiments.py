@@ -58,6 +58,7 @@ def test_restrictions(cluster: Target, provider: Stub, tmp_path: Path) -> None:
         assert c.post(URL, json={}).status_code == 403
         assert c.get(URL).status_code == 403
         promote(c, cluster)
+        assert c.post(URL, json={"profile": "E1", "limit": 512}).status_code == 403
         assert c.post(URL, json={"split": "validation"}).status_code == 403
         for fields in [
             {"split": "final"},
@@ -104,6 +105,7 @@ def test_resume_failure_export_and_isolation(cluster: Target, provider: Stub) ->
             join(other)
             promote(other, cluster)
             assert other.get(path).status_code == 404
+            assert other.get(path + "?format=json&against=" + key).status_code == 404
             assert other.get(URL).json() == []
         provider.closed = False
         for i, attr in enumerate(["offline", "missing", "timeout"], 1):

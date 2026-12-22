@@ -56,16 +56,22 @@ def capture(experiment: Experiment, samples: list[Hardware]) -> Experiment:
     )
 
 
-def execute(options: Options, smoke: bool, fresh: bool) -> None:
-    marker = RUNS / "current"
-    with authenticated(Settings(), RUNS) as client:
+def execute(
+    options: Options,
+    smoke: bool,
+    fresh: bool,
+    directory: Path = RUNS,
+    settings: Settings | None = None,
+) -> None:
+    marker = directory / "current"
+    with authenticated(settings or Settings(), directory) as client:
         url = ROOT + "ai/runs"
         if fresh or not marker.exists():
             response = client.post(url, json=options.model_dump())
             response.raise_for_status()
             marker.write_text(response.json()["id"])
         key = UUID(marker.read_text())
-        e = read(RUNS, key)
+        e = read(directory, key)
         if e.options != options:
             raise SystemExit(
                 "Different checkpoint configuration. Supply matching options or --new."
@@ -87,7 +93,7 @@ def execute(options: Options, smoke: bool, fresh: bool) -> None:
                         if response.status_code == 403
                         else f"Paused at {i}: HTTP {response.status_code}"
                     )
-                e = read(RUNS, key)
+                e = read(directory, key)
                 row = e.rows[-1]
                 print(
                     i + 1,
@@ -102,7 +108,7 @@ def execute(options: Options, smoke: bool, fresh: bool) -> None:
         finally:
             stop.set()
             worker.join()
-            save(RUNS, capture(read(RUNS, key), samples))
+            save(directory, capture(read(directory, key), samples))
         print(json.dumps(metrics(e)))
 
 
@@ -111,6 +117,8 @@ def main() -> None:
     p.add_argument("action", choices=["validate", "smoke", "baseline", "report"])
     p.add_argument("--new", action="store_true")
     for field, default in Options().model_dump().items():
+        if field == "profile":
+            continue
         p.add_argument(
             "--" + field, default=default, type=int if isinstance(default, int) else str
         )

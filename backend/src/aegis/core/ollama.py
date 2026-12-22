@@ -245,6 +245,8 @@ class Ollama:
         }
         if structured:
             body["format"] = Pair.model_json_schema()
+        elif schema := prompt.output_schema():
+            body["format"] = schema
         first = None
         output = ""
         last = None

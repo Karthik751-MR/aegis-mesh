@@ -41,3 +41,7 @@ A separate final model-cold smoke check after stopping and restarting the manage
 
 ## Phase 03B.1
 The original ten-trial benchmark remains reproducible. The [new development baseline](BENCHMARK_BASELINE.md) uses the [frozen v1 protocol](BENCHMARK_METHODOLOGY.md) with independent grades. Comparing the two percentages as a change in model performance would confound the tasks and scoring rules.
+
+## Phase 03B.2A
+
+[Five configurations on the same 90 development cases](BENCHMARK_EXPERIMENTS.md) show unchanged 3/90 accuracy with plain decoding at 96, 256 and 512 tokens. At 512, schemas yielded 6/90 and revised instructions with schemas yielded 13/90. See the [failure audit](BENCHMARK_FAILURE_ANALYSIS.md) before interpreting the larger structural gains.

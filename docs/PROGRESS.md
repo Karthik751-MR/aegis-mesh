@@ -61,5 +61,14 @@ The live [Qwen development baseline](BENCHMARK_BASELINE.md) used three smoke cas
 
 Passed make check, test-db, test-auth, test-governance, test-ai and test-benchmark sequentially with no skips. 299 unique tests comprise 170 Python, 29 Vitest, 79 disposable PostgreSQL, 6 workspace and 15 authenticated Playwright. Focused gates overlap. Authenticated browsers used intercepted provider data and included the benchmark controls at 1440, 768 and 360 px. Lint, strict types, formatting, production build and dependency checks passed. The existing Starlette HTTPX warning remains.
 
+## Phase 03B.2A · 2026-12-22 · Complete
+
+[Controlled experiments](BENCHMARK_EXPERIMENTS.md) reused all 90 original A responses and added 360 real local development generations, including 12 smoke slots. Accuracy was 3, 3, 3, 6 and 13 out of 90 for A through E. The [failure analysis](BENCHMARK_FAILURE_ANALYSIS.md) separates length stops, structural errors and semantic failures. Evaluator 1.1 corrected procedure syntax with no change to A counts. All 89 objective references and negative probes passed. Frozen fixtures and historical measurements remain intact. No inference on either reserved split.
+
+Added [versioned profiles](INFERENCE_OPTIMIZATION.md), internal schema forwarding, resumable isolated runs, dashboard outcome filters and paired exports. Verified all 21 comparison files locally. No new dependencies, model downloads, device capture, migrations, actions or production execution.
+
+Passed make check, test-db, test-auth, test-governance, test-ai, test-benchmark, benchmark-validate and benchmark-audit. 323 unique tests passed with no skips (193 Python, 30 Vitest, 79 disposable PostgreSQL, 6 workspace and 15 authenticated browser). Focused suites overlap. A direct pytest invocation lacked the project import path. The repository module invocation passed. An initially ambiguous browser throughput locator was scoped to the inference result and the full authenticated suite passed on rerun. The existing Starlette HTTPX deprecation warning remains.
+
 ## Next milestone
-Phase 03B.2 is pending separate instruction. The broader Phase 3 roadmap still requires multiple provider capabilities and memory work.
+
+Phase 03B.2B awaits explicit instruction. E is a development reference only. No reliable board planning, permission discrimination or abstention was demonstrated. The broader Phase 3 roadmap still requires multiple provider capabilities and memory work.

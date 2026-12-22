@@ -99,3 +99,7 @@ The backend buffers bounded [streamed generation](https://docs.ollama.com/api/ge
 
 ## Phase 03B.1 · Fixed experiments
 The [Core evaluator](AEGIS_BENCHMARK.md) uses the same adapter, runtime ceiling, pinned inventory and session policies. Only internally constructed trial prompts supply a configurable seed. Ordinary generation retains seed 42. The run protocol checks residency before each attempt and records length stops separately. No inference on application startup. The authorized benchmark stores synthetic outputs in private local research files. Ordinary prompts and responses are excluded.
+
+## Phase 03B.2A
+
+Only the [isolated research protocol](INFERENCE_OPTIMIZATION.md) permits 512 output tokens. Internal trial prompts can select a validated local schema for the Ollama format field. The browser prompt contract accepts neither schemas nor experiment seeds. The existing application Pair validator remains strict. Raw research answers are graded separately so a malformed answer remains observable.

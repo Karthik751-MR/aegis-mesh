@@ -45,3 +45,8 @@ Accepted for planning on 2026-12-22. Revisit through a dated entry with evidence
 - 28. Extend the existing authenticated benchmark harness. One guarded request advances one slot. This bounds authorization lifetime and supports browser cancellation without background credentials.
 - 29. Store synthetic research checkpoints locally with owner isolation and read-only shared CLI baselines. Portable experiments need no additional PostgreSQL grants or migration. Revisit for multiple workers, distributed research or retention requirements.
 - 30. Freeze the dataset with split digests. Keep final bytes private. Grade exact contracts and simulations independently of runtime success. Withhold automatic credit from free explanations.
+
+## Phase 03B.2A · 2026-12-22
+- 31. Keep the increased output budget and schema selector inside Core's isolated development protocol. The existing authentication, per-attempt authorization and API size limits remain in force.
+- 32. Preserve v1 bytes, original prompts and stored measurements. Rescore development comparisons with evaluator 1.1 and record termination separately from the independent grade.
+- 33. Publish only sanitized per-case diagnostic evidence and aggregates. Keep raw synthetic answers and paired exports in ignored local storage. Retain E as a research reference given its measured limitations.

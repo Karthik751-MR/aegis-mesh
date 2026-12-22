@@ -33,3 +33,7 @@ Concurrency limits are per worker. Local services and the OS account remain trus
 
 ## Phase 03B.1
 [Development results](BENCHMARK_BASELINE.md) cover one English synthetic dataset, one pinned model and one workstation. Strict formatting and short answer codes introduce bias. Free explanations await human review. No validation or final inference, external calibration, vision, hybrid system or production recovery measurement. Family labels cannot guarantee absence of conceptual overlap. The public repository cannot restore the private split. Checkpoints assume a trusted OS account, one API worker and local storage. A crash before replacement can lose the current generation. No automatic retention, tamper evidence or Windows CLI locking support. Hardware sampling is available for explicit host runs only.
+
+## Phase 03B.2A
+
+[Configuration results](BENCHMARK_EXPERIMENTS.md) are single-pass development evidence. Off-the-shelf schema guidance can still repeat IDs, emit illegal actions or exhaust the budget. E failed every permission and board case and every required abstention. No result permits autonomous execution. Provider counters and diagnostic tags cannot identify internal reasoning. The plain and constrained runs differ in cold starts. A fresh checkout needs a new local baseline for dashboard replication. The real protocol targets the pinned Ollama release. No direct CUDA, CPU-only or Windows measurements were added.

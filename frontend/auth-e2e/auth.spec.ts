@@ -496,7 +496,7 @@ test(
     await expect(page.getByText("Mars", { exact: true })).toBeVisible({
       timeout: 100000,
     });
-    await expect(page.getByText(/tokens\/s/)).toBeVisible();
+    await expect(page.getByText(/ms elapsed · .*tokens\/s/)).toBeVisible();
     await expect(page.getByText("Aegis Benchmark v1")).toBeVisible();
     await expect(button(page, "Run development benchmark")).toBeEnabled();
     for (const width of [1440, 768, 360]) {

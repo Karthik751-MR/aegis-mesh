@@ -33,3 +33,7 @@ Use scripted replay for paired comparisons. Report live human timing separately 
 
 ## Phase 03B.1 evidence
 [Aegis Benchmark v1](AEGIS_BENCHMARK.md) establishes a proposal-quality baseline with [predefined scoring](BENCHMARK_METHODOLOGY.md). The [development results](BENCHMARK_BASELINE.md) evaluate text only. The recovery strategy experiments and live verification above remain proposals. Freeze candidate configurations before using validation and protect the final split from selection.
+
+## Phase 03B.2A evidence
+
+[Paired interventions](BENCHMARK_EXPERIMENTS.md) isolated output budgets, then schema guidance, then a bundle of instruction changes. Each condition has one observation per development case. E improved 12 and lost two against A. The next candidate should support local CPU inference, bounded schema generation, exact short decisions, reliable abstention and verified minimum-action proposals. Compare under fixed budgets and include no-op controls. No validation selection or operational approval has occurred.

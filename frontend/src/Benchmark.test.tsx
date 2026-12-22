@@ -133,3 +133,13 @@ test("compare completed runs", async () => {
   );
   expect(await screen.findAllByText("0.0% task accuracy")).toHaveLength(2);
 });
+test("failure analysis filters and returns from an empty outcome", async () => {
+  mount(async (path) =>
+    Response.json(path.endsWith("runs") ? [summary] : detail),
+  );
+  const filter = await screen.findByLabelText("Filter outcome");
+  await userEvent.selectOptions(filter, "incomplete");
+  expect(screen.getByText("No matching cases.")).toBeVisible();
+  await userEvent.selectOptions(filter, "semantic_mismatch");
+  expect(screen.getByText("<b>B</b>")).toBeVisible();
+});
