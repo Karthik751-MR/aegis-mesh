@@ -180,3 +180,7 @@ Core binds actor, login session, attempt, action and policy versions. Start is t
 ## Marker scope · 03B.3B
 
 All three preview bodies additionally accept an optional strict boolean `analysis`, default false. True on start requests a dedicated rewind.markers grant for local tracking and in-memory reference comparison. It requires fresh consent. Send the identical scope on check and stop. Cross-scope ticket use returns 404. The lease response and preview-only requests are unchanged. No upload, storage, observation or planning endpoint was added.
+
+## Observation reliability · 03B.3B.1
+
+The info milestone is 03B.3B.1. Existing marker authorization remains unchanged. Signal, Evidence, comparisons and manual checklist answers are browser-local types with no API serialization, uploads or server persistence.

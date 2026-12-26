@@ -65,3 +65,5 @@ The diagnostic ratios include numerator n, denominator d and a nullable rate. No
 ## Phase 03B.2B · Paired models
 
 Reuse E1 and change only the model for F1. Verify identical prompt bytes, schemas and schedules before dispatch. Record the selected model digest per run and response. The first 23 F slots form the smoke prefix. Credit transitions count all 90 pairs. Persistent errors require completed incorrect grades on both sides. Still uncredited also includes human review and any incomplete generations without credit on the other side. The [measured comparison](MODEL_COMPARISON.md) defines the exploratory paired resampling interval and its limitations. No evaluator or dataset change.
+
+The [Rewind robustness protocol](ROBUSTNESS_PROTOCOL.md) is an independent synthetic pixel benchmark. Its seeds, labels and [results](ROBUSTNESS_RESULTS.md) do not enter language model evaluation.

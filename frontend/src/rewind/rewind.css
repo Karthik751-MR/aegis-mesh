@@ -318,3 +318,32 @@ main:has(.rw-studio) {
     --marker-label: 25;
   }
 }
+.observe-help {
+  border-left: 3px solid var(--primary);
+  padding: 10px 14px;
+  background: var(--raised);
+  border-radius: 6px;
+}
+.observation details,
+.acceptance {
+  line-height: 1.6;
+}
+.acceptance {
+  margin-block: 16px;
+}
+.acceptance summary svg {
+  display: inline;
+  vertical-align: middle;
+  margin-right: 8px;
+}
+.acceptance .marker-list {
+  margin-block: 16px;
+}
+.acceptance label {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.rw-studio details .rw-sliders {
+  margin-block: 14px;
+}

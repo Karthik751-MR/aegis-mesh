@@ -1,8 +1,15 @@
+import { ObservationGuard, freshness } from "./quality";
+import { paint, type Effects } from "./effects";
 import { MarkerDetector } from "./detector";
 import { pixels, type Region, type Frame, type FrameSource } from "./frames";
 import { drawScene, type Change } from "./scene";
 import { SpatialTracker, type Snapshot } from "./spatial";
-export type Demo = { count: number; change: Change; selected: number };
+export type Demo = {
+  effects?: Effects;
+  count: number;
+  change: Change;
+  selected: number;
+};
 export class VisionSession {
   private detector?: MarkerDetector;
   private buffer = document.createElement("canvas");
@@ -11,6 +18,7 @@ export class VisionSession {
   private scope = "";
   private generation = 0;
   private tracker: SpatialTracker;
+  private guard: ObservationGuard;
   private stale = 0;
   constructor(
     private calibrated: boolean,
@@ -19,6 +27,7 @@ export class VisionSession {
     private config: () => Demo,
   ) {
     this.tracker = new SpatialTracker(windowSize);
+    this.guard = new ObservationGuard(windowSize);
   }
   source(
     canvas: HTMLCanvasElement,
@@ -32,7 +41,7 @@ export class VisionSession {
       latest: (time) => {
         const demo = this.config();
         if (previous !== demo) {
-          drawScene(canvas, demo.count, demo.change, demo.selected);
+          paint(canvas, demo, drawScene);
           previous = demo;
         }
         return {
@@ -48,6 +57,7 @@ export class VisionSession {
     this.generation++;
     clearTimeout(this.stale);
     this.tracker = new SpatialTracker(this.windowSize);
+    this.guard = new ObservationGuard(this.windowSize);
     this.publish();
   }
   close() {
@@ -80,11 +90,13 @@ export class VisionSession {
       const ctx = this.buffer.getContext("2d", { willReadFrequently: true })!;
       ctx.drawImage(image, rect.x, rect.y, rect.w, rect.h, 0, 0, w, h);
       const detector = (this.detector ??= new MarkerDetector());
-      const result = await detector.detect(ctx.getImageData(0, 0, w, h));
+      const buffer = ctx.getImageData(0, 0, w, h);
+      const signal = this.guard.inspect(buffer);
+      const result = await detector.detect(buffer);
       if (
         generation !== this.generation ||
         config !== this.config() ||
-        performance.now() - now > 1000
+        performance.now() - now >= freshness
       )
         return;
       const hits = result.hits.map(({ id, points }) => ({
@@ -93,18 +105,25 @@ export class VisionSession {
           i % 2 ? rect.y + (v * rect.h) / h : rect.x + (v * rect.w) / w,
         ),
       }));
-      this.publish(
-        this.tracker.update(
-          hits,
-          width,
-          height,
-          sequence,
-          now,
-          this.calibrated,
-        ),
+      const observation = this.tracker.update(
+        hits,
+        width,
+        height,
+        sequence,
+        now,
+        this.calibrated,
       );
+      observation.evidence = this.guard.review(
+        observation,
+        signal,
+        performance.now(),
+      );
+      this.publish(observation);
       clearTimeout(this.stale);
-      this.stale = window.setTimeout(() => this.reset(), 1000);
+      this.stale = window.setTimeout(
+        () => this.reset(),
+        Math.max(0, now + freshness - performance.now()),
+      );
     } finally {
       this.busy = false;
     }

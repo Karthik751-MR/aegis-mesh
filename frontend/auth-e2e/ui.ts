@@ -392,9 +392,12 @@ export function uiSuite(
           await button(p, "Object tracking").click();
           await button(p, "Start demo").click();
           await expect(p.getByText(/6 sightings · 6 stable/)).toBeVisible();
+          await p.getByText("Setup and measurements").click();
+          await p.getByText("Combine visual disturbances").click();
           await scan(p, theme + " markers");
           await button(p, "Stop demo").click();
           await button(p, "Marker setup").click();
+          await p.getByText(/Physical acceptance · manual checklist/).click();
           await scan(p, theme + " printing");
         }
         if (path === "governance") {

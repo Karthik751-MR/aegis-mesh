@@ -30,3 +30,7 @@ The entire script works offline with local PostgreSQL, API and UI. For live infe
 - If no analysis arrives, check the local API and database, then Recalculate. For missing or unknown observations supply evidence. Unlock a constrained tile before editing it.
 - If generation is unavailable, keep using deterministic planning or historical replay. Check the selected pin and idle runner with `make ai-status`. Wait for a busy runner to unload. Do not evict another service.
 - Stop retains the latest state. Undo restores the previous snapshot. Reset reloads the example. Exit presentation to return to normal navigation. Ctrl+C stops the development processes. Use `make ai-stop` only for the managed runtime you started.
+
+## Rewind · Synthetic reliability walkthrough
+
+With the configured database running, use `make dev` and open [Rewind](http://127.0.0.1:5173/rewind) → Object tracking. Keep default four anchors and tolerances. Activate **Start reliability demo & remember**. Observe a stable six-object reference, a change to #0, a pause under local glare, then a fresh displacement. Choose **Restore scene** for an observed match. Try **Combine visual disturbances** with Rotate or Exchange. Restore image quality removes the sliders' effects while preserving the selected change. Stop demo clears the arrangement. See [manual acceptance](OBSERVATION_QUALITY.md) for a separate authorized session.

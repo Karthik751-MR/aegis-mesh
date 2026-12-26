@@ -65,3 +65,6 @@ Read docs/CAMERA.md. Keep getUserMedia behind a fresh explicit start, Core autho
 
 ## Phase 03B.3B marker vision
 Read docs/MARKER_VISION.md and docs/MARKER_BENCHMARK.md. Preserve the local DICT_4X4_50 worker, scoped marker consent and session-only references. Never supply synthetic truth to the detector or include pixels or observations in requests. Test generated images only. Run make generate-markers, make test-rewind, make benchmark-markers and make benchmark-vision-stress separately. Review generated assets and synthetic screenshots. Preserve the benchmark version and distinguish abstentions, incorrect decisions and detection misses. Never treat a missing sighting as proof of absence.
+
+## Phase 03B.3B.1 observation checks
+Read docs/OBSERVATION_QUALITY.md, docs/ROBUSTNESS_PROTOCOL.md and docs/ROBUSTNESS_RESULTS.md. Keep the historical renderer and frozen seeds intact. Use development for changes and report coverage with accuracy. Separate provisional research scores from released observations. Require fresh complete evidence for a match. Run make test-observation-quality and make test-vision-robustness. Run marker, print and sustained benchmarks individually on their shared port. Manual acceptance stays in page memory. Never treat a checklist result as camera permission.

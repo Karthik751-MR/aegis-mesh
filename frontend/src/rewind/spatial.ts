@@ -1,3 +1,4 @@
+import type { Evidence } from "./quality";
 import type { Hit } from "./detector";
 export type Point = { x: number; y: number };
 export const anchors = [46, 47, 48, 49];
@@ -92,6 +93,7 @@ export type Observation = Pose & {
   ratio: number;
 };
 export type Snapshot = {
+  evidence?: Evidence;
   version: 1;
   frame: number;
   time: number;

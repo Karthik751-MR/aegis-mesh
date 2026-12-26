@@ -1,3 +1,6 @@
+import { Acceptance, Observation, Disturbances } from "./Observation";
+import { paint, defaults } from "./effects";
+import { freshness, visibilityHint } from "./quality";
 import { VisionSession, type Demo } from "./vision";
 import { remember, type Reference, type Snapshot } from "./spatial";
 import { changes, drawScene, type Change } from "./scene";
@@ -123,12 +126,21 @@ export default function Rewind({ user }: { user: Profile }) {
     vision = useRef<VisionSession | null>(null),
     revision = useRef(0);
   const dimensions = useRef("");
-  function edit(delta: Partial<Demo>) {
+  const walkthrough = useRef<{ step: number; since: number } | null>(null);
+  const [stage, showStage] = useState("");
+  function cancelDemo() {
+    walkthrough.current = null;
+    showStage("");
+  }
+  function edit(delta: Partial<Demo>, automatic = false) {
+    if (!automatic) cancelDemo();
+
     settings.current = { ...settings.current, ...delta };
     setDemo(settings.current);
     observe(undefined);
   }
   function clear() {
+    cancelDemo();
     vision.current?.reset();
     save(undefined);
     observe(undefined);
@@ -143,7 +155,10 @@ export default function Rewind({ user }: { user: Profile }) {
     selectTab(i);
     setError("");
   }
-  const candidate = snapshot && remember(snapshot, 1, tolerance / 100, degrees);
+  const candidate =
+    snapshot?.evidence?.level === "Reliable" &&
+    !visibilityHint(snapshot, reference) &&
+    remember(snapshot, 1, tolerance / 100, degrees);
   const active = status !== "Ready";
   const view = displayRegion(region, mirror);
   const w = stats?.width ?? width,
@@ -164,7 +179,7 @@ export default function Rewind({ user }: { user: Profile }) {
       if (tracking) {
         canvas.current.width = width;
         canvas.current.height = height;
-        drawScene(canvas.current, demo.count, demo.change, demo.selected);
+        paint(canvas.current, demo, drawScene);
       } else
         new SyntheticFrameSource(canvas.current, pattern, width, height).latest(
           0,
@@ -219,12 +234,46 @@ export default function Rewind({ user }: { user: Profile }) {
       .catch(() => {});
     return () => controller.abort();
   }, [live, active]);
-  function start() {
+  function stepDemo(s: Snapshot) {
+    const playback = walkthrough.current;
+    if (!playback || !s.evidence) return false;
+    if (playback.step === 0 && s.evidence.level === "Reliable") {
+      const initial = remember(s, 1, tolerance / 100, degrees);
+      if (!initial) return false;
+      revision.current = 1;
+      save(initial);
+      showStage("1 of 4 · Stable synthetic arrangement remembered");
+    } else if (!playback.step || s.time - playback.since < 2100) return false;
+    else if (playback.step === 1) {
+      edit({ change: "Move" }, true);
+      showStage("2 of 4 · Check the displacement");
+    } else if (playback.step === 2) {
+      edit({ effects: { ...defaults, glare: 9 } }, true);
+      showStage("3 of 4 · Check visibility under local glare");
+    } else if (playback.step === 3) {
+      edit({ effects: undefined }, true);
+      showStage("4 of 4 · Light restored. Wait for fresh measurements.");
+    } else {
+      cancelDemo();
+      return false;
+    }
+    playback.since = s.time;
+    playback.step++;
+    return playback.step > 1;
+  }
+  function start(preset = false) {
     if (session.current || !canvas.current || !video.current) return;
     if (live && (!allowed || !consent)) return;
     setError("");
     setStats(undefined);
     agree(false);
+    if (preset) {
+      if (live || !tracking || reference) return;
+      adjust({ x: 0, y: 0, w: 100, h: 100 });
+      edit({ change: "Original", count: 6, selected: 0, effects: undefined });
+      walkthrough.current = { step: 0, since: 0 };
+      showStage("Waiting for stable generated markers");
+    }
     setStatus("Preparing");
     vision.current = tracking
       ? new VisionSession(
@@ -235,6 +284,7 @@ export default function Rewind({ user }: { user: Profile }) {
               const key = s.width + "x" + s.height;
               if (key !== dimensions.current) save(undefined);
               dimensions.current = key;
+              if (stepDemo(s)) return;
             }
             observe(s);
           },
@@ -256,6 +306,7 @@ export default function Rewind({ user }: { user: Profile }) {
       status: setStatus,
       stats: setStats,
       end(reason) {
+        cancelDemo();
         session.current = null;
         vision.current = null;
         save(undefined);
@@ -345,6 +396,7 @@ export default function Rewind({ user }: { user: Profile }) {
         </button>
       </div>
       {error && <p role="alert">{error}</p>}
+      {tracking && stage && <p role="status">{stage}</p>}
       <div className="rw-layout" hidden={tab === 4}>
         <div className="rw-left">
           <section className="rw-panel rw-preview">
@@ -427,7 +479,10 @@ export default function Rewind({ user }: { user: Profile }) {
             </div>
           </section>
           {tracking && snapshot && (
-            <Inventory s={snapshot} reference={reference} />
+            <>
+              <Observation s={snapshot} reference={reference} live={live} />
+              <Inventory s={snapshot} reference={reference} />
+            </>
           )}
           <section className="rw-panel">
             <div className="rw-tools">
@@ -506,6 +561,11 @@ export default function Rewind({ user }: { user: Profile }) {
               </p>
               {!live && (
                 <>
+                  {!active && (
+                    <button onClick={() => start(true)}>
+                      Start reliability demo &amp; remember
+                    </button>
+                  )}
                   <div className="rw-pair">
                     <label>
                       Objects
@@ -550,7 +610,15 @@ export default function Rewind({ user }: { user: Profile }) {
                       ))}
                     </select>
                   </label>
-                  <button onClick={() => edit({ change: "Original" })}>
+                  <Disturbances
+                    effects={demo.effects}
+                    update={(effects) => edit({ effects })}
+                  />
+                  <button
+                    onClick={() =>
+                      edit({ change: "Original", effects: undefined })
+                    }
+                  >
                     Restore scene
                   </button>
                 </>
@@ -586,6 +654,13 @@ export default function Rewind({ user }: { user: Profile }) {
                     </select>
                   </label>
                 </>
+              )}
+              {tab === 2 && (
+                <p>
+                  Distance uses fractions of workspace width and height. Near a
+                  limit, comparison pauses. Choose limits before remembering or
+                  replacing.
+                </p>
               )}
               {tab === 2 && (
                 <div className="rw-pair">
@@ -624,7 +699,12 @@ export default function Rewind({ user }: { user: Profile }) {
               <button
                 disabled={!candidate}
                 onClick={() => {
-                  if (candidate) {
+                  if (
+                    candidate &&
+                    snapshot &&
+                    performance.now() - snapshot.time < freshness
+                  ) {
+                    cancelDemo();
                     save({ ...candidate, revision: ++revision.current });
                   }
                 }}
@@ -645,7 +725,12 @@ export default function Rewind({ user }: { user: Profile }) {
                       </p>
                     ))}
                   </details>
-                  <button onClick={() => save(undefined)}>
+                  <button
+                    onClick={() => {
+                      cancelDemo();
+                      save(undefined);
+                    }}
+                  >
                     Clear reference
                   </button>
                 </>
@@ -657,7 +742,7 @@ export default function Rewind({ user }: { user: Profile }) {
               <button
                 onClick={() => {
                   clear();
-                  edit({ change: "Original", selected: 0 });
+                  edit({ change: "Original", selected: 0, effects: undefined });
                   adjust({ x: 0, y: 0, w: 100, h: 100 });
                 }}
               >
@@ -794,6 +879,9 @@ export default function Rewind({ user }: { user: Profile }) {
           {!tracking && <Metrics data={stats} />}
         </div>
       </div>
+      <div hidden={!tracking && tab !== 4}>
+        <Acceptance />
+      </div>{" "}
     </div>
   );
 }

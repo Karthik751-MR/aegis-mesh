@@ -74,6 +74,54 @@ export function visionSuite(
     expect
       .poll(() => p.evaluate(() => window.mediaLog.tracks.at(-1)?.readyState))
       .toBe("ended");
+  test("test-vision-robustness manual acceptance never starts capture", async ({
+    page: p,
+  }) => {
+    await enter(p);
+    await button(p, "Marker setup").click();
+    await p.getByText(/Physical acceptance · manual checklist/).click();
+    await expect(p.getByText(/16 unverified/)).toBeVisible();
+    const list = p.locator(".acceptance select");
+    await expect(list).toHaveCount(16);
+    await list.first().selectOption("Pass");
+    await list.last().selectOption("Fail");
+    await expect(p.getByText(/1 passed · 1 failed/)).toBeVisible();
+    await button(p, "Reset manual results").click();
+    await expect(p.getByText(/16 unverified/)).toBeVisible();
+    expect(await p.evaluate(() => window.mediaLog.constraints.length)).toBe(0);
+  });
+  test("test-vision-robustness preset pauses and resumes from measured pixels", async ({
+    page: p,
+  }) => {
+    await enter(p);
+    await button(p, "Object tracking").click();
+    const posted: string[] = [];
+    p.on("request", (r) => {
+      if (r.method() === "POST") posted.push(r.url());
+    });
+    const preset = button(p, "Start reliability demo & remember");
+    await preset.focus();
+    await p.keyboard.press("Enter");
+    await expect(p.getByText(/1 of 4 · Stable synthetic/)).toBeVisible();
+    await expect(p.getByText("#0 · Displaced", { exact: true })).toBeVisible();
+    await expect(p.getByText(/3 of 4 · Check visibility/)).toBeVisible();
+    await expect(p.getByText(/Possible occlusion/)).toBeVisible();
+    await expect(p.getByText(/Observed match/)).toHaveCount(0);
+    await expect(p.getByText(/4 of 4 · Light restored/)).toBeVisible();
+    await expect(p.getByText("#0 · Displaced", { exact: true })).toBeVisible();
+    await button(p, "Restore scene").click();
+    await expect(p.getByText(/Observed match/)).toBeVisible();
+    await p.getByText("Combine visual disturbances").click();
+    await p.getByLabel("Brightness ·").press("Home");
+    await expect(p.getByText(/Very dark image/).first()).toBeVisible();
+    await expect(p.getByText(/Observed match/)).toHaveCount(0);
+    await button(p, "Restore image quality").click();
+    await expect(p.getByText(/Observed match/)).toBeVisible();
+    await button(p, "Stop demo").click();
+    await expect.poll(() => p.workers().length).toBe(0);
+    expect(posted).toEqual([]);
+    expect(await p.evaluate(() => window.mediaLog.constraints)).toEqual([]);
+  });
   test("test-rewind-e2e pixel tracking, reference lifecycle and evidence", async ({
     page: p,
   }) => {
@@ -173,6 +221,11 @@ export function visionSuite(
     }
     await button(p, "Present").click();
     await expect(button(p, "Exit presentation")).toBeVisible();
+    await p.setViewportSize({ width: 1366, height: 635 });
+    await p.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await expect(button(p, "Stop demo")).toBeInViewport();
+    if (process.env.AEGIS_TEST_SCREENSHOTS === "1")
+      await p.screenshot({ path: "../.aegis/vision/b31-present.png" });
     await p.getByRole("slider").first().press("ArrowLeft");
     await expect(button(p, "Replace arrangement")).toHaveCount(0);
     await button(p, "Stop demo").click();

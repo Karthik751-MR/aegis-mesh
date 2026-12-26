@@ -57,3 +57,7 @@ Obtain fresh permission for each specific device and invocation first. Use a pri
 5. Stop and verify the camera indicator clears, the reference disappears and no automatic restart occurs. With fresh consent separately test revocation and interruption. Use the Fedora troubleshooting steps in the camera guide.
 
 Future markerless detection needs independent data, licensing, evaluation and consent. Future Core planning must revalidate freshness, uncertainty and policy before issuing any guidance. Neither capability is included here.
+
+## 03B.3B.1 · Reliability
+
+The [observation rules](OBSERVATION_QUALITY.md) now gate reference capture and pose comparisons. Open Setup and measurements to inspect exposure, contrast, marker stability and rate. Double dashed circles identify missing reference sightings. Choose Combine visual disturbances to layer light, reflection, blur, noise, horizontal shift and scale over one base change. Use [manual physical acceptance](OBSERVATION_QUALITY.md#manual-fedora-acceptance--unverified) only under separate authorization.

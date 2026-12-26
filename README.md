@@ -3,6 +3,8 @@
 
 Aegis-Mesh: An AI Control Plane for Secure Enterprise AI Governance and Multi-Model Orchestration
 
+Phase 03B.3B.1 adds [observation checks and manual acceptance](docs/OBSERVATION_QUALITY.md). With a configured account and database, run `make db-up`, `make db-check`, then `make dev`. Open [Rewind](http://127.0.0.1:5173/rewind) → Object tracking → **Start reliability demo & remember**. This uses synthetic pixels only. [Frozen results and reproduction](docs/ROBUSTNESS_RESULTS.md).
+
 Phase 03B.3B adds [local ArUco tracking and session references](docs/MARKER_VISION.md). Open Rewind → Object tracking → Start demo. [Printable A4 set](frontend/public/markers/rewind.pdf) · [Synthetic benchmark](docs/MARKER_BENCHMARK.md). Physical acceptance remains unverified.
 
 Phase 03B.3A adds [Rewind camera preparation](docs/CAMERA.md). Sign in at [Rewind](http://127.0.0.1:5173/rewind) and choose Start demo for generated shapes. Live local preview requires a permitted role, fresh consent and Start Camera. Preparation alone does not run identification or recording.

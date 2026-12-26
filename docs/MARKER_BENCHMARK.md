@@ -53,3 +53,7 @@ A diagnostic CDP session forces garbage collection at checkpoints. Measurements 
 The paced loop fell slightly short of 10 FPS at both sizes. Timer overhead and concurrent load are included. Checks here count the ten expected detections and do not rescore IDs. Use the separate condition table for accuracy.
 
 Both pages reported 2.284 MB of JS heap after warm-up. After the five disposal cycles the 640 page measured 2.562, 2.566, 2.574, 2.575 and 2.541 MB, the 1280 page 2.563, 2.566, 2.574, 2.540 and 2.541 MB. Each active worker reported 134,217,728 bytes of WebAssembly linear memory. One worker while active, zero after each disposal. Listener count stayed at five, document count at one. Node count went from 13 to 15 with the persistent benchmark canvas and stayed there. At the final checkpoint both pages reported zero surviving weak references out of 210 and exactly 70 diagnostic callbacks for 70 start/stop cycles. No sustained leak was established during these runs.
+
+## Follow-up · 03B.3B.1
+
+[Paired replication, per-case failures and controlled experiments](ROBUSTNESS_RESULTS.md) preserve the v1 scoring above. The [frozen protocol](ROBUSTNESS_PROTOCOL.md) uses workspace-level decisions with separate denominators.

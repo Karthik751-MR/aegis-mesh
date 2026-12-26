@@ -1,3 +1,4 @@
+import process from "node:process";
 /* global console, document, performance */
 import { chromium } from "@playwright/test";
 import { createServer } from "vite";
@@ -14,7 +15,8 @@ try {
   });
   page.on("pageerror", (e) => console.log(e.message.slice(0, 200)));
   await page.goto("http://127.0.0.1:5195/tools/vision.html");
-  await page.evaluate(async () => {
+  await page.evaluate(async (enhance) => {
+    const { ObservationGuard } = await import("/src/rewind/quality.ts");
     const { MarkerDetector } = await import("/src/rewind/detector.ts");
     const { drawScene, changes } = await import("/src/rewind/scene.ts");
     const { SpatialTracker, remember, compare, angleDiff, distance, objects } =
@@ -27,7 +29,12 @@ try {
       const height = width === 640 ? 480 : 720;
       canvas.width = width;
       canvas.height = height;
-      const read = () => detector.detect(c.getImageData(0, 0, width, height));
+      const guard = enhance ? new ObservationGuard() : null;
+      const read = () => {
+        const image = c.getImageData(0, 0, width, height);
+        guard?.inspect(image);
+        return detector.detect(image);
+      };
       drawScene(canvas, 6, "Original");
       const base = new SpatialTracker();
       let ref;
@@ -207,7 +214,7 @@ try {
       }
     }
     detector.close();
-  });
+  }, process.argv.includes("--contrast"));
 } finally {
   await browser.close();
   await server.close();

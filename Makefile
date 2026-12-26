@@ -127,3 +127,17 @@ benchmark-vision-stress:
 	cd frontend && pnpm exec node tools/stress.mjs
 generate-markers:
 	cd frontend && pnpm exec node tools/generate.mjs
+
+.PHONY: test-observation-quality test-vision-robustness benchmark-vision-robustness benchmark-vision-development benchmark-vision-reliability
+test-observation-quality: test-camera-unit
+test-vision-robustness: test-observation-quality
+	AEGIS_UI_GATE=test-vision-robustness PYTHONPATH=backend/src $(PY) -m scripts.auth_browser
+benchmark-vision-development:
+	cd frontend && pnpm exec node tools/robustness.mjs diagnose && pnpm exec node tools/robustness.mjs adaptive && pnpm exec node tools/robustness.mjs development && pnpm exec node tools/robustness.mjs trial
+benchmark-vision-robustness:
+	cd frontend && pnpm exec node tools/robustness.mjs evaluation
+benchmark-vision-reliability:
+	cd frontend && pnpm exec node tools/stress.mjs --reliability
+.PHONY: benchmark-markers-contrast
+benchmark-markers-contrast:
+	cd frontend && pnpm exec node tools/benchmark.mjs --contrast

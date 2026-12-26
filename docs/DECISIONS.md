@@ -77,3 +77,7 @@ Choose video-only browser capture and bounded canvas readback. This avoids backe
 ## 03B.3B · Printed identities and temporary comparisons
 
 Use the verified OpenCV.js 4.12.0-release.1 build in a dedicated worker. Keep the existing small diagnostic raster separate. Accept the measured bundle and worker memory costs only on explicit marker starts. Use four current anchors, bounded identity history and circular angle differences. Store only stable structured poses in memory. Retain continuous coordinates and report uncertainty. A new marker action binds existing gate versions without modifying stored policy definitions or tables. No migration, frame endpoint or physical recovery contract is introduced.
+
+## 03B.3B.1 · Separate recognition from verification
+
+Retain the pinned detector and full resolution. Stretch only a measurable bright low-span crop once before decoding. This recovered the historical six-marker dropout without an extra worker pass. Treat enhanced poses as provisional. A complete fresh calibrated comparison is required for an observed match. Missing, stale and near-limit evidence blocks release even when part of the scene is stable. Keep print acceptance manual, ephemeral and separate from Core consent. No additional packages, services, model assets or schema changes. See [trade-offs](ROBUSTNESS_RESULTS.md).

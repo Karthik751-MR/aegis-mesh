@@ -1,6 +1,6 @@
+import { workspaceReport } from "./quality";
 import {
   anchors,
-  compare,
   objects,
   seen,
   type Snapshot,
@@ -55,6 +55,9 @@ export function Overlay({
   mirror: boolean;
   reference?: Reference;
 }) {
+  const report = reference
+    ? workspaceReport(s, reference, performance.now())
+    : [];
   const x = (p: Point) => (mirror ? s.width - p.x : p.x);
   const coords = (p: Point) => x(p) + "," + p.y;
   const pixel = (p: Point) => ({ x: p.x * s.width, y: p.y * s.height });
@@ -90,7 +93,10 @@ export function Overlay({
         (!reference.calibrated || s.plane) &&
         reference.objects.map((r) => {
           const p = pixel(s.plane ? s.plane.back(r) : r),
-            actual = s.rows.find((o) => o.id === r.id && o.state === "Stable");
+            actual =
+              report.some(
+                (row) => row.id === r.id && row.status.startsWith("Displaced"),
+              ) && s.rows.find((o) => o.id === r.id && o.state === "Stable");
           return (
             <g key={r.id} stroke="#a64c00">
               <circle
@@ -99,6 +105,16 @@ export function Overlay({
                 r={13 * factor}
                 strokeDasharray="4 2"
               />
+              {!s.rows.some((o) => o.id === r.id && seen(o)) && (
+                <circle
+                  cx={x(p)}
+                  cy={p.y}
+                  r={25 * factor}
+                  stroke="#b53f00"
+                  strokeWidth={3 * factor}
+                  strokeDasharray="6 4"
+                />
+              )}
               {actual &&
                 Math.hypot(actual.center.x - p.x, actual.center.y - p.y) >
                   10 * factor && (
@@ -170,7 +186,10 @@ export function Inventory({
 }) {
   const list = objects(s),
     current = list.filter(seen),
-    report = reference ? compare(s, reference) : [];
+    report =
+      reference && s.evidence
+        ? workspaceReport(s, reference, performance.now())
+        : [];
   const total = (word: string) =>
     report.filter((r) => r.status.toLowerCase().includes(word)).length;
   return (
@@ -199,7 +218,12 @@ export function Inventory({
             {total("correct position")} correct · {total("displaced")} displaced
             · {total("orientation") + total("rotated")} rotated ·{" "}
             {total("unobserved") + total("missing")} unobserved ·{" "}
-            {total("uncertain") + total("duplicate") + total("unavailable")}{" "}
+            {total("uncertain") +
+              total("duplicate") +
+              total("unavailable") +
+              total("unreliable") +
+              total("movement") +
+              total("insufficient")}{" "}
             uncertain. Movement and rotation may overlap.
           </p>
           <div className="marker-list">
