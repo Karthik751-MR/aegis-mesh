@@ -112,3 +112,13 @@ The workflow queue now pages five rows at a time and explains overlapping review
 494 distinct automated cases including one synthetic benchmark. The breakdown is 284 Python, 75 Vitest, 91 PostgreSQL, six workspace, 15 authentication, nine playground, six accessibility, one visual, six camera browser and one synthetic benchmark. Focused targets overlap these counts. Coverage includes 84 axe scans and 19 image comparisons. The camera suite uses separate disposable accounts after repeated sign-ins and preview starts reached the per-account throttle. Production limits are unchanged.
 
 Physical acceptance remains unverified. No live AI, private evaluation, camera or microphone was used. The existing Starlette test client deprecation and Vite chunk warnings remain. Phase 03B.3B is pending separate authorization.
+
+## Phase 03B.3B · ArUco identification and spatial state
+
+Started from clean main at 002e4e5. The historical 494 included one synthetic benchmark. The comparable automated test base is 493. Rewind now decodes DICT_4X4_50 from local pixels, tracks marker identities, estimates normalized planar poses and compares temporary structured references. Core revalidates distinct marker consent and parent gates. No image endpoint, permanent observation store, schema change, language model or physical planner. See [printing, demonstration and acceptance](MARKER_VISION.md).
+
+[Vision benchmark v1](MARKER_BENCHMARK.md) covers 42 generated conditions with 252/262 correct sightings and zero false positives. Two concurrent five-minute streams delivered 9.92 FPS per resolution at a paced 10 Hz. The instrumented run retained no tested session or media element after disposal. The clean six, twelve and sixteen cases passed. Occlusion, blur, noise and glare caused missed detections. Physical hardware performance and printed-marker acceptance remain unverified.
+
+The separate regression inventory is 512 unique test cases including 284 Python, 86 Vitest, 96 PostgreSQL, six workspace, 15 authenticated, nine playground, six accessibility, one visual, six camera and three marker browser tests. The 21 image comparisons, 88 axe scans, standalone print check, synthetic benchmarks and reruns are not added again. The playground keyboard test initially saw an old state while frontend edits were in progress. A separate clean run passed all nine journeys. The production asset smoke check decoded marker 17 and found no OpenCV resource on the overview. The existing Starlette deprecation and Vite chunk warnings remain.
+
+Phase 03B.3C has not started.

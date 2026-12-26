@@ -69,8 +69,7 @@ const modules: Page[] = [
     id: "rewind",
     name: "Aegis Rewind",
     icon: Box,
-    summary:
-      "Check camera alignment and lighting locally. Object recognition is planned.",
+    summary: "Track printed markers and compare arrangements locally.",
     phase: 6,
     detail:
       "Compare a marked board with its reference, identify moved pieces and verify each correction from a fresh camera view.",

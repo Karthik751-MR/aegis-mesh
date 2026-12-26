@@ -88,3 +88,48 @@ def test_revoked(cluster: Target, reviewer: TestClient, change: str) -> None:
                 db.add(Membership(user_id=key, role="operator"))
             if change.startswith("rewind."):
                 db.delete(db.get_one(PolicyRevision, (change, 2)))
+
+
+@pytest.mark.parametrize(
+    "action",
+    [
+        "rewind.markers",
+        "rewind.analyze",
+        "rewind.reference",
+        "rewind.preview",
+        "rewind.camera",
+    ],
+)
+def test_marker_scope(
+    cluster: Target, reviewer: TestClient, user: TestClient, action: str
+) -> None:
+    body = {"attempt": str(uuid4()), "analysis": True, "consent": True}
+    assert user.post(BASE + "start", json=body).status_code == 403
+    assert (
+        reviewer.post(BASE + "start", json=body | {"consent": False}).status_code == 403
+    )
+    result = reviewer.post(BASE + "start", json=body)
+    assert result.status_code == 200
+    data = {
+        "ticket": result.json()["ticket"],
+        "attempt": body["attempt"],
+        "analysis": True,
+    }
+    assert (
+        reviewer.post(BASE + "check", json=data | {"analysis": False}).status_code
+        == 404
+    )
+    assert reviewer.post(BASE + "check", json=data).status_code == 200
+    key = uid(reviewer)
+    with transaction(cluster[2]) as db:
+        db.add(
+            PolicyRevision(
+                action=action, version=2, enabled=False, max_count=1, editor_id=key
+            )
+        )
+    try:
+        assert reviewer.post(BASE + "check", json=data).status_code == 403
+        assert reviewer.post(BASE + "start", json=body).status_code == 403
+    finally:
+        with transaction(cluster[2]) as db:
+            db.delete(db.get_one(PolicyRevision, (action, 2)))

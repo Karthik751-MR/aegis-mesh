@@ -29,6 +29,7 @@ from .policy import (
     CONSENT,
     DRAFT,
     MANAGE,
+    MARKERS,
     OWN,
     PREVIEW,
     REVIEW,
@@ -60,7 +61,7 @@ class PreviewScope(Closed):
     """Internal only. A fresh opaque browser attempt, never a camera identifier."""
 
     attempt: UUID
-    action: Literal["rewind.preview"] = "rewind.preview"
+    action: Literal["rewind.preview", "rewind.markers"] = "rewind.preview"
     skill_id: None = None
 
 
@@ -315,6 +316,16 @@ def binding(ticket: Ticket, content: str) -> str:
     )
 
 
+def marker_binding(db: Session) -> str | None:
+    versions = []
+    for action in (PREVIEW, "rewind.analyze", "rewind.reference"):
+        gate = policy(db, action)
+        if not gate or not gate.enabled:
+            return None
+        versions.append((action, gate.version))
+    return json.dumps(versions)
+
+
 def open_request(
     db: Session, actor: auth.Actor, data: Proposal | PreviewScope
 ) -> Ticket:
@@ -345,7 +356,12 @@ def open_request(
     if isinstance(data, PreviewScope):
         gate = policy(db, CAMERA)
         if not gate or not gate.enabled:
-            refuse(db, uid, PREVIEW, "CAMERA_DISABLED", 403, current.version)
+            refuse(db, uid, data.action, "CAMERA_DISABLED", 403, current.version)
+        if data.action == MARKERS:
+            binding_versions = marker_binding(db)
+            if not binding_versions:
+                refuse(db, uid, MARKERS, "ANALYSIS_DISABLED", 403, current.version)
+            content = binding_versions
         resource, number = data.attempt, gate.version
     elif data.action == DRAFT:
         if not db.scalar(
@@ -484,7 +500,10 @@ def refresh(db: Session, uid: UUID, t: Ticket) -> Verdict:
         and bool(current and current.version == t.policy_version)
     )
     content = "personal-session"
-    if t.action == PREVIEW:
+    if t.action == MARKERS:
+        content = marker_binding(db) or ""
+        valid = valid and bool(content)
+    if t.action in (PREVIEW, MARKERS):
         gate = policy(db, CAMERA)
         valid = valid and bool(
             gate and gate.enabled and gate.version == t.resource_version

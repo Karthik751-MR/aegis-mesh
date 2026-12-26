@@ -32,3 +32,7 @@ Treat every synthetic observation and proposal as untrusted. The closed action u
 ## Rewind local preview
 
 [Preview authorization](CAMERA.md) covers a single short-lived browser attempt. Core rechecks current roles, policies and login. It does not receive media or device identifiers. A compromised browser can bypass client controls. Avoid sensitive surroundings, third-party scripts, browser extensions with page access and screen sharing. Release tracks locally before attempting server cleanup. Never use preview consent as permission to retain observations or perform recovery.
+
+## Marker processing
+
+Use the marker grant only for the current browser attempt. Keep local marker geometry and reference metadata out of audit, logs, storage and transport. Treat printed IDs as untrusted and copyable. A stable ID supplies no proof of authenticity or safety. Calibration and observed differences grant no authority to apply actions. See [limits](MARKER_VISION.md).

@@ -74,6 +74,110 @@ export function visionSuite(
     expect
       .poll(() => p.evaluate(() => window.mediaLog.tracks.at(-1)?.readyState))
       .toBe("ended");
+  test("test-rewind-e2e pixel tracking, reference lifecycle and evidence", async ({
+    page: p,
+  }) => {
+    await enter(p);
+    await button(p, "Object tracking").click();
+    await button(p, "Start demo").focus();
+    await p.keyboard.press("Enter");
+    await expect(p.getByText(/6 sightings · 6 stable/)).toBeVisible();
+    await button(p, "Remember arrangement").click();
+    await button(p, "State comparison").click();
+    const change = p.getByLabel("Demo change");
+    for (const [scene, text] of [
+      ["Move", "Displaced"],
+      ["Rotate", "Incorrect orientation"],
+      ["Exchange", "Exchange with #1"],
+      ["Duplicate", "Duplicate identity"],
+      ["Missing anchor", "Calibration unavailable"],
+      ["Hide", "Missing or unconfirmed"],
+      ["Unknown", "Unexpected marker"],
+      ["Camera shift", "6 correct"],
+      ["Original", "6 correct"],
+    ]) {
+      await change.selectOption(scene);
+      await expect(p.getByText(text, { exact: false }).first()).toBeVisible();
+    }
+    await button(p, "Reference arrangement").click();
+    await button(p, "Replace arrangement").click();
+    await expect(p.getByText(/Validated reference 2/)).toBeVisible();
+    await button(p, "Clear reference").click();
+    await expect(button(p, "Remember arrangement")).toBeEnabled();
+    await button(p, "Mirror").click();
+    await expect(p.locator(".marker-overlay polygon")).toHaveCount(11);
+    await button(p, "Stop demo").click();
+    await expect.poll(() => p.workers().length).toBe(0);
+    expect(await p.evaluate(() => window.mediaLog.constraints.length)).toBe(0);
+  });
+  test("test-rewind-e2e camera marker consent uses scoped lease and cleanup", async ({
+    page: p,
+  }) => {
+    await enter(p);
+    await button(p, "Object tracking").click();
+    const messages: string[] = [];
+    p.on("request", (r) => {
+      if (r.method() === "POST") messages.push(r.postData() ?? "");
+    });
+    await live(p);
+    await expect(p.getByText(/0 sightings/)).toBeVisible();
+    await button(p, "Stop Camera").click();
+    await expect.poll(() => p.workers().length).toBe(0);
+    await released(p);
+    expect(messages.length).toBeGreaterThan(0);
+    for (const body of messages) {
+      expect(JSON.parse(body).analysis).toBe(true);
+      expect(Object.keys(JSON.parse(body)).sort()).toEqual([
+        "analysis",
+        "attempt",
+        body.includes("consent") ? "consent" : "ticket",
+      ]);
+    }
+  });
+  test("test-rewind-e2e overlays, presentation and keyboard", async ({
+    page: p,
+  }) => {
+    await enter(p);
+    await button(p, "Object tracking").click();
+    await button(p, "Start demo").click();
+    await expect(p.getByText(/6 sightings · 6 stable/)).toBeVisible();
+    await button(p, "Remember arrangement").click();
+    await p.getByLabel("Demo change").selectOption("Move");
+    await expect(p.getByText("#0 · Displaced", { exact: true })).toBeVisible();
+
+    for (const theme of ["dark", "light"]) {
+      if (theme === "light")
+        await p.getByLabel("Switch to light theme").click();
+      for (const [width, height] of sizes) {
+        await p.setViewportSize({ width, height });
+        await p.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+        await expect(button(p, "Stop demo")).toBeInViewport({ ratio: 1 });
+        expect(
+          await p.evaluate(() => document.documentElement.scrollWidth),
+        ).toBeLessThanOrEqual(width);
+        const overlay = await p.locator(".marker-overlay").boundingBox();
+        const box = await p.locator(".rw-image").boundingBox();
+        expect(overlay).toEqual(box);
+        expect(box!.width / box!.height).toBeCloseTo(16 / 9, 1);
+        if (
+          process.env.AEGIS_TEST_SCREENSHOTS === "1" &&
+          [390, 768, 1920].includes(width)
+        ) {
+          await p.evaluate(() => window.scrollTo(0, 0));
+          await p.screenshot({
+            path: "../.aegis/vision/markers-" + theme + "-" + width + ".png",
+            fullPage: true,
+          });
+        }
+      }
+    }
+    await button(p, "Present").click();
+    await expect(button(p, "Exit presentation")).toBeVisible();
+    await p.getByRole("slider").first().press("ArrowLeft");
+    await expect(button(p, "Replace arrangement")).toHaveCount(0);
+    await button(p, "Stop demo").click();
+    await expect.poll(() => p.workers().length).toBe(0);
+  });
   test("test-camera-e2e explicit video only, permission recovery, stop and navigation", async ({
     page: p,
   }) => {

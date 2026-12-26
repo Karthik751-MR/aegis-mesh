@@ -62,6 +62,7 @@ CONSENT = "consent.manage"
 REVIEW = "requests.review"
 MANAGE = "policy.manage"
 DRAFT = "core.review_draft"
+MARKERS = "rewind.markers"
 PREVIEW = "rewind.preview"
 CAMERA = "rewind.camera"
 BROWSER = "ghost.observe"
@@ -197,6 +198,16 @@ RULES = {
             permission="skills.read",
             approval=True,
             consent=True,
+        ),
+        Rule(
+            action=MARKERS,
+            name="Preview, track markers and compare session references for two minutes",
+            resource="camera",
+            permission=CONSENT,
+            roles=("operator", "administrator"),
+            consent=True,
+            sensitivity="restricted",
+            available=True,
         ),
         Rule(
             action=PREVIEW,

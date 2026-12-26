@@ -112,3 +112,18 @@ test-camera-e2e benchmark-vision-synthetic:
 test-vision: test-camera-unit
 	$(PY) -m pytest -q db_tests/test_preview.py
 	$(MAKE) test-camera-e2e
+
+.PHONY: test-marker test-spatial test-tracking test-rewind test-rewind-e2e benchmark-markers benchmark-vision-stress generate-markers
+test-marker test-spatial test-tracking: test-camera-unit
+	cd frontend && pnpm exec node tools/print-check.mjs
+test-rewind: test-marker
+	$(PY) -m pytest -q db_tests/test_preview.py
+	$(MAKE) test-rewind-e2e
+test-rewind-e2e:
+	AEGIS_UI_GATE=$@ PYTHONPATH=backend/src $(PY) -m scripts.auth_browser
+benchmark-markers:
+	cd frontend && pnpm exec node tools/benchmark.mjs
+benchmark-vision-stress:
+	cd frontend && pnpm exec node tools/stress.mjs
+generate-markers:
+	cd frontend && pnpm exec node tools/generate.mjs

@@ -1,3 +1,7 @@
+import { VisionSession, type Demo } from "./vision";
+import { remember, type Reference, type Snapshot } from "./spatial";
+import { changes, drawScene, type Change } from "./scene";
+import { Inventory, Overlay, Setup, tabs } from "./Inventory";
 import { useEffect, useRef, useState } from "react";
 import {
   Camera,
@@ -102,26 +106,71 @@ export default function Rewind({ user }: { user: Profile }) {
   const video = useRef<HTMLVideoElement>(null),
     canvas = useRef<HTMLCanvasElement>(null),
     session = useRef<CameraSession | null>(null);
+  const [tab, selectTab] = useState(0),
+    tracking = tab >= 1 && tab <= 3;
+  const [calibrated, calibrate] = useState(true),
+    [windowSize, setWindow] = useState(3);
+  const [snapshot, observe] = useState<Snapshot>(),
+    [reference, save] = useState<Reference>();
+  const [tolerance, setTolerance] = useState(4),
+    [degrees, setDegrees] = useState(15);
+  const [demo, setDemo] = useState<Demo>({
+    count: 6,
+    change: "Original",
+    selected: 0,
+  });
+  const settings = useRef(demo),
+    vision = useRef<VisionSession | null>(null),
+    revision = useRef(0);
+  const dimensions = useRef("");
+  function edit(delta: Partial<Demo>) {
+    settings.current = { ...settings.current, ...delta };
+    setDemo(settings.current);
+    observe(undefined);
+  }
+  function clear() {
+    vision.current?.reset();
+    save(undefined);
+    observe(undefined);
+  }
+  function navigate(i: number) {
+    const next = i >= 1 && i <= 3;
+    if (next !== tracking || i === 4) {
+      session.current?.stop();
+      agree(false);
+      adjust(next ? { x: 0, y: 0, w: 100, h: 100 } : initialRegion);
+    }
+    selectTab(i);
+    setError("");
+  }
+  const candidate = snapshot && remember(snapshot, 1, tolerance / 100, degrees);
   const active = status !== "Ready";
   const view = displayRegion(region, mirror);
   const w = stats?.width ?? width,
     h = stats?.height ?? height;
   const crop = pixels(region, w, h);
   function adjust(r: Region) {
+    clear();
     current.current = r;
     setRegion(r);
   }
   useEffect(() => () => session.current?.stop(), []);
   useEffect(() => {
-    if (!allowed && session.current)
+    if (live && !allowed && session.current)
       session.current.stop("Camera access is no longer authorized.");
-  }, [allowed]);
+  }, [allowed, live]);
   useEffect(() => {
-    if (!live && !active && canvas.current)
-      new SyntheticFrameSource(canvas.current, pattern, width, height).latest(
-        0,
-      );
-  }, [live, active, pattern, width, height]);
+    if (!live && !active && canvas.current) {
+      if (tracking) {
+        canvas.current.width = width;
+        canvas.current.height = height;
+        drawScene(canvas.current, demo.count, demo.change, demo.selected);
+      } else
+        new SyntheticFrameSource(canvas.current, pattern, width, height).latest(
+          0,
+        );
+    }
+  }, [live, active, pattern, width, height, tracking, demo]);
   useEffect(() => {
     if (!live) return;
     const controller = new AbortController(),
@@ -177,7 +226,23 @@ export default function Rewind({ user }: { user: Profile }) {
     setStats(undefined);
     agree(false);
     setStatus("Preparing");
+    vision.current = tracking
+      ? new VisionSession(
+          calibrated,
+          windowSize,
+          (s) => {
+            if (s) {
+              const key = s.width + "x" + s.height;
+              if (key !== dimensions.current) save(undefined);
+              dimensions.current = key;
+            }
+            observe(s);
+          },
+          () => settings.current,
+        )
+      : null;
     const handle = new CameraSession({
+      vision: vision.current ?? undefined,
       live,
       consent,
       pattern,
@@ -192,6 +257,9 @@ export default function Rewind({ user }: { user: Profile }) {
       stats: setStats,
       end(reason) {
         session.current = null;
+        vision.current = null;
+        save(undefined);
+        revision.current = 0;
         setStats(undefined);
         setStatus("Ready");
         setError(reason);
@@ -228,7 +296,19 @@ export default function Rewind({ user }: { user: Profile }) {
           {present ? "Exit presentation" : "Present"}
         </button>
       </div>
-      <div className="rw-control">
+      <div className="marker-tabs" role="group" aria-label="Rewind views">
+        {tabs.map((name, i) => (
+          <button
+            key={name}
+            aria-pressed={tab === i}
+            onClick={() => navigate(i)}
+          >
+            {name}
+          </button>
+        ))}
+      </div>
+      {tab === 4 && <Setup />}
+      <div className="rw-control" hidden={tab === 4}>
         <strong role="status">
           <span className={live ? "rw-live" : ""}>
             {live ? "Camera" : "Synthetic"}
@@ -265,7 +345,7 @@ export default function Rewind({ user }: { user: Profile }) {
         </button>
       </div>
       {error && <p role="alert">{error}</p>}
-      <div className="rw-layout">
+      <div className="rw-layout" hidden={tab === 4}>
         <div className="rw-left">
           <section className="rw-panel rw-preview">
             <div className="rw-tools">
@@ -302,7 +382,11 @@ export default function Rewind({ user }: { user: Profile }) {
                   ref={canvas}
                   hidden={live}
                   style={{ transform: mirror ? "scaleX(-1)" : "" }}
-                  aria-label={"Synthetic pattern · " + pattern}
+                  aria-label={
+                    tracking
+                      ? "Synthetic markers · " + demo.change
+                      : "Synthetic pattern · " + pattern
+                  }
                 />
                 {live && !stats ? (
                   <div className="rw-off">
@@ -320,8 +404,17 @@ export default function Rewind({ user }: { user: Profile }) {
                         height: view.h + "%",
                       }}
                     />
-                    <small className="rw-tag">
-                      {live ? "Live camera" : "Synthetic · " + pattern}
+                    {tracking && snapshot && (
+                      <Overlay
+                        s={snapshot}
+                        mirror={mirror}
+                        reference={reference}
+                      />
+                    )}
+                    <small className="rw-tag" hidden={tracking}>
+                      {live
+                        ? "Live camera"
+                        : "Synthetic · " + (tracking ? demo.change : pattern)}
                     </small>
                   </>
                 )}
@@ -333,10 +426,19 @@ export default function Rewind({ user }: { user: Profile }) {
               <span>Audio off</span>
             </div>
           </section>
+          {tracking && snapshot && (
+            <Inventory s={snapshot} reference={reference} />
+          )}
           <section className="rw-panel">
             <div className="rw-tools">
               <h2>Region of interest</h2>
-              <button onClick={() => adjust(initialRegion)}>
+              <button
+                onClick={() =>
+                  adjust(
+                    tracking ? { x: 0, y: 0, w: 100, h: 100 } : initialRegion,
+                  )
+                }
+              >
                 <RefreshCw />
                 Reset region
               </button>
@@ -383,6 +485,186 @@ export default function Rewind({ user }: { user: Profile }) {
           </section>
         </div>
         <div className="rw-right">
+          {tracking && (
+            <section className="rw-panel">
+              <h2>{tabs[tab]}</h2>
+              <p>
+                {live
+                  ? active
+                    ? "Camera · local marker analysis."
+                    : "Live input requires a new marker session."
+                  : "Generated ArUco pixels · no webcam."}{" "}
+                {snapshot
+                  ? snapshot.calibrated
+                    ? snapshot.plane
+                      ? "Plane calibrated"
+                      : "Calibration unavailable"
+                    : "Image only"
+                  : active
+                    ? "Waiting for observations"
+                    : "Choose a source below, then start."}
+              </p>
+              {!live && (
+                <>
+                  <div className="rw-pair">
+                    <label>
+                      Objects
+                      <select
+                        disabled={active}
+                        value={demo.count}
+                        onChange={(e) =>
+                          edit({
+                            count: +e.target.value,
+                            selected: 0,
+                            change: "Original",
+                          })
+                        }
+                      >
+                        {[6, 12, 16].map((n) => (
+                          <option key={n}>{n}</option>
+                        ))}
+                      </select>
+                    </label>
+                    <label>
+                      Target ID
+                      <select
+                        value={demo.selected}
+                        onChange={(e) => edit({ selected: +e.target.value })}
+                      >
+                        {Array.from({ length: demo.count }, (_, i) => (
+                          <option key={i}>{i}</option>
+                        ))}
+                      </select>
+                    </label>
+                  </div>
+                  <label>
+                    Demo change
+                    <select
+                      value={demo.change}
+                      onChange={(e) =>
+                        edit({ change: e.target.value as Change })
+                      }
+                    >
+                      {changes.map((c) => (
+                        <option key={c}>{c}</option>
+                      ))}
+                    </select>
+                  </label>
+                  <button onClick={() => edit({ change: "Original" })}>
+                    Restore scene
+                  </button>
+                </>
+              )}
+              {tab === 1 && (
+                <>
+                  <label>
+                    Coordinates
+                    <select
+                      disabled={active}
+                      value={calibrated ? "plane" : "image"}
+                      onChange={(e) => {
+                        calibrate(e.target.value === "plane");
+                        agree(false);
+                      }}
+                    >
+                      <option value="plane">Four anchors</option>
+                      <option value="image">Image only</option>
+                    </select>
+                  </label>
+                  <label>
+                    Stable after
+                    <select
+                      disabled={active}
+                      value={windowSize}
+                      onChange={(e) => setWindow(+e.target.value)}
+                    >
+                      {[3, 5, 8].map((n) => (
+                        <option value={n} key={n}>
+                          {n} frames
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </>
+              )}
+              {tab === 2 && (
+                <div className="rw-pair">
+                  <label>
+                    Distance
+                    <select
+                      value={tolerance}
+                      onChange={(e) => setTolerance(+e.target.value)}
+                    >
+                      {[2, 4, 6, 10].map((n) => (
+                        <option key={n} value={n}>
+                          {n}%
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    Angle
+                    <select
+                      value={degrees}
+                      onChange={(e) => setDegrees(+e.target.value)}
+                    >
+                      {[5, 10, 15, 30].map((n) => (
+                        <option key={n} value={n}>
+                          {n}°
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+              )}
+              <p>
+                Session only. Stopping or changing the region clears the
+                reference. Wait for stable identities before saving.
+              </p>
+              <button
+                disabled={!candidate}
+                onClick={() => {
+                  if (candidate) {
+                    save({ ...candidate, revision: ++revision.current });
+                  }
+                }}
+              >
+                {reference ? "Replace arrangement" : "Remember arrangement"}
+              </button>
+              {reference ? (
+                <>
+                  <details open={tab === 2}>
+                    <summary>
+                      Validated reference {reference.revision} ·{" "}
+                      {reference.position * 100}% / {reference.angle}°
+                    </summary>
+                    {reference.objects.map((r) => (
+                      <p key={r.id}>
+                        #{r.id} · {r.x.toFixed(3)}, {r.y.toFixed(3)} ·{" "}
+                        {r.angle.toFixed(1)}°
+                      </p>
+                    ))}
+                  </details>
+                  <button onClick={() => save(undefined)}>
+                    Clear reference
+                  </button>
+                </>
+              ) : (
+                tab === 3 && (
+                  <p>Remember an arrangement to compare observations.</p>
+                )
+              )}
+              <button
+                onClick={() => {
+                  clear();
+                  edit({ change: "Original", selected: 0 });
+                  adjust({ x: 0, y: 0, w: 100, h: 100 });
+                }}
+              >
+                Reset workspace
+              </button>
+            </section>
+          )}
           <section className="rw-panel">
             <h2>Video source</h2>
             <div className="rw-pair">
@@ -429,7 +711,7 @@ export default function Rewind({ user }: { user: Profile }) {
                   {availability} · Browser permission · {permission}
                 </p>
               </>
-            ) : (
+            ) : tracking ? null : (
               <label>
                 Test pattern
                 <select
@@ -489,8 +771,11 @@ export default function Rewind({ user }: { user: Profile }) {
                     setError("");
                   }}
                 />
-                I consent to local camera preview and scene checks for up to two
-                minutes. Browser permission is separate.
+                I consent to local camera preview and{" "}
+                {tracking
+                  ? "marker analysis with session references"
+                  : "scene checks"}{" "}
+                for up to two minutes. Browser permission is separate.
               </label>
             ) : null}
           </section>
@@ -506,7 +791,7 @@ export default function Rewind({ user }: { user: Profile }) {
               No audio, recording or image uploads.
             </p>
           </section>
-          <Metrics data={stats} />
+          {!tracking && <Metrics data={stats} />}
         </div>
       </div>
     </div>

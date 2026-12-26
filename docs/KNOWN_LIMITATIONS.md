@@ -59,3 +59,7 @@ Runtime status reflects the most recent authorized check of approved models. A r
 ## 03B.3A
 
 [Camera preparation](CAMERA.md) has synthetic Chrome coverage only. No physical webcam acceptance, cross-browser guarantee, recognition, calibration or persistent visual memory. Device labels and permission reporting depend on browser support. Local scheduling affects measured rates and revocation latency.
+
+## 03B.3B
+
+Synthetic Chrome trials only. Printed identity can be copied, covered or misread. Anchor motion can invalidate assumptions even with four visible anchors. Lighting and blur caused measured failures. A four-point transform assumes a plane and cannot estimate metric depth. The local worker reserves a 128 MiB linear heap in this build. Titles and counts remain available outside compact overlays. No markerless recognition or planning. See [benchmark conditions](MARKER_BENCHMARK.md).

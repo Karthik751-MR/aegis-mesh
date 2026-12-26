@@ -23,3 +23,7 @@ An operation is irreversible by default. A missing record is unknown. Pending, p
 ## Integration boundary
 
 The three projections correspond to the skill environments rewind_board, ghost_demo and echo_workspace. Their identifiers can carry validated symbolic skill targets and prerequisites. Current routes neither load a skill nor compile imported steps. Future Rewind observations must distinguish occlusion from absence. Ghost must separate confirmed history from future steps. Echo must reconcile independent output evidence with the journal. Each adapter will require its own scope, live permissions, freshness checks and post-action observation.
+
+## Rewind measurements v1
+
+[Spatial snapshots](MARKER_VISION.md) are session-local observations with continuous positions, time, source frame, coordinate mode and per-identity quality. References are versioned separately. A difference or exchange is descriptive only. Do not pass these coordinates directly to the discrete board planner. Any future conversion requires explicit calibration, validated occupancy and uncertainty handling in Core.

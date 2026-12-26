@@ -121,3 +121,7 @@ The playground also checks core.recovery and core.generate before requesting a l
 ## 03B.3A · Local preview exception
 
 The dedicated rewind.preview action permits an operator or administrator with governance.own and consent.manage to request a two-minute local preview. The existing rewind.camera consent example cannot activate it. Both policies must remain enabled and unchanged. A new random attempt and owner login bind the request. Only the dedicated start route creates it. Check validates continuing scope without consuming an approval or extending login. Stop revokes active consent. Existing governance lifecycle records describe permission only. See [camera boundaries](CAMERA.md).
+
+## 03B.3B · Marker scope
+
+The restricted rewind.markers rule requires the preview roles and permissions with explicit scoped consent. Bind the current camera gate revision and the enabled preview, rewind.analyze and rewind.reference revisions to the attempt. Validate them again on continuation. An administrator cannot substitute a previous preview ticket. The reference exists only in Rewind memory. The independent approval requirement for persistent rewind.store remains unchanged. No synthetic action calls a protected analysis endpoint.

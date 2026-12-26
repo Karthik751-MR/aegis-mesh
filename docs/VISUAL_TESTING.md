@@ -43,3 +43,7 @@ These gates remain separate so routine checks can run without a container host.
 ## Rewind
 
 The visual gate now includes two desktop themes and a mobile generated pattern. The zoom suite covers Rewind at 100%, 125%, 150% and 200%. Camera browser tests check sticky stop visibility across the viewport matrix with generated video. Only with explicit synthetic screenshot authorization, use AEGIS_TEST_SCREENSHOTS=1 make test-camera-e2e to inspect additional active demo renders under ignored .aegis/vision. Do not capture live previews.
+
+## Marker views
+
+The 21 comparisons include generated displacement overlays in both themes. Only the variable elapsed-time field is hidden in the two new baseline captures. Unmasked responsive checks cover both themes, reduced motion, mirror, presentation and sticky stop. With explicit synthetic screenshot authorization, AEGIS_TEST_SCREENSHOTS=1 make test-rewind-e2e also captures 390, 768 and 1920 px layouts under ignored .aegis/vision.

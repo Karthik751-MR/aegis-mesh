@@ -1,5 +1,7 @@
 # Rewind camera preparation · Phase 03B.3A
 
+For the optional Phase 03B.3B processing path see [marker vision](MARKER_VISION.md). The phase 03B.3A details below describe preparation alone.
+
 Sign in at [Rewind](http://127.0.0.1:5173/rewind) after following the [local setup](../README.md). Start demo uses generated shapes. No camera or AI runtime is needed. Choose a pattern, resolution and processing rate before starting. Use Present to hide navigation and Stop demo to change inputs. Failure never switches sources.
 
 ## Trust boundary

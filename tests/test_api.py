@@ -28,7 +28,7 @@ def test_info(client: TestClient) -> None:
         "name": "Aegis Mesh",
         "version": "0.1.0",
         "phase": 3,
-        "milestone": "03B.3A",
+        "milestone": "03B.3B",
     }
 
 

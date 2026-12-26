@@ -73,3 +73,7 @@ Use development-only @axe-core/playwright and reviewed Linux Playwright baseline
 ## 03B.3A · Browser-local preview
 
 Choose video-only browser capture and bounded canvas readback. This avoids backend device permissions and new packages. Core authorizes a random attempt using existing governance rows and a new closed action. No stored rule changed and no schema migration is needed. Keep the existing camera policy as an additional gate. The browser owns track release and device binding. See [limits and timing](CAMERA.md).
+
+## 03B.3B · Printed identities and temporary comparisons
+
+Use the verified OpenCV.js 4.12.0-release.1 build in a dedicated worker. Keep the existing small diagnostic raster separate. Accept the measured bundle and worker memory costs only on explicit marker starts. Use four current anchors, bounded identity history and circular angle differences. Store only stable structured poses in memory. Retain continuous coordinates and report uncertainty. A new marker action binds existing gate versions without modifying stored policy definitions or tables. No migration, frame endpoint or physical recovery contract is introduced.

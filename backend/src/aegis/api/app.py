@@ -42,7 +42,7 @@ class Info(BaseModel):
     name: str = "Aegis Mesh"
     version: str = "0.1.0"
     phase: int = 3
-    milestone: str = "03B.3A"
+    milestone: str = "03B.3B"
 
 
 class Module(BaseModel):
@@ -85,6 +85,7 @@ modules = [
             "Browser camera preview",
             "Local scene diagnostics",
             "Synthetic test patterns",
+            "Local ArUco tracking and session references",
         ],
     ),
     Module(id="echo", status="planned"),

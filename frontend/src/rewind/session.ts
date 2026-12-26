@@ -1,3 +1,4 @@
+import type { VisionSession } from "./vision";
 import { z } from "zod";
 import { request, RequestError } from "../account";
 import {
@@ -61,6 +62,7 @@ export type Stats = {
 };
 type Options = {
   live: boolean;
+  vision?: VisionSession;
   consent: boolean;
   device: string;
   pattern: Pattern;
@@ -96,10 +98,15 @@ export class CameraSession {
   private get closed() {
     return this.controller.signal.aborted;
   }
+  private get scope() {
+    return this.o.vision ? { analysis: true } : {};
+  }
   private revoke(ticket: string) {
-    void request(api + "stop", "POST", { ticket, attempt: this.attempt }).catch(
-      () => {},
-    );
+    void request(api + "stop", "POST", {
+      ticket,
+      attempt: this.attempt,
+      ...this.scope,
+    }).catch(() => {});
   }
   stop = (reason = "") => {
     if (this.closed) return;
@@ -115,6 +122,7 @@ export class CameraSession {
     this.o.canvas.width = 0;
     delete this.o.canvas.dataset.pattern;
     this.processor?.clear();
+    this.o.vision?.close();
     if (this.ticket) this.revoke(this.ticket);
     this.o.end(reason);
   };
@@ -127,8 +135,8 @@ export class CameraSession {
           api + (ticket ? "check" : "start"),
           "POST",
           ticket
-            ? { ticket, attempt: this.attempt }
-            : { attempt: this.attempt, consent: true },
+            ? { ticket, attempt: this.attempt, ...this.scope }
+            : { attempt: this.attempt, consent: true, ...this.scope },
           AbortSignal.timeout(3000),
         ),
       );
@@ -177,7 +185,8 @@ export class CameraSession {
     try {
       if (!o.live) {
         this.run(
-          new SyntheticFrameSource(o.canvas, o.pattern, o.width, o.height),
+          o.vision?.source(o.canvas, o.width, o.height) ??
+            new SyntheticFrameSource(o.canvas, o.pattern, o.width, o.height),
         );
         return;
       }
@@ -267,6 +276,12 @@ export class CameraSession {
           }
           arrival = now;
           last = frame.sequence;
+          if (o.vision)
+            void o.vision
+              .sample(frame, o.region())
+              .catch(() =>
+                this.stop("Marker processing failed. Restart the session."),
+              );
           if (sampler.take(now - start, frame.sequence, now < blocked)) {
             const before = performance.now();
             const result = processor.process(frame, o.region());

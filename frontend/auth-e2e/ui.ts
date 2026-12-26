@@ -204,6 +204,21 @@ export function uiSuite(
           });
           await p.setViewportSize({ width: 1440, height: 900 });
         }
+        if (path === "rewind") {
+          await button(p, "Object tracking").click();
+          await button(p, "Start demo").click();
+          await expect(p.getByText(/6 sightings · 6 stable/)).toBeVisible();
+          await button(p, "Remember arrangement").click();
+          await p.getByLabel("Demo change").selectOption("Move");
+          await expect(
+            p.getByText("#0 · Displaced", { exact: true }),
+          ).toBeVisible();
+          await p.addStyleTag({
+            content: ".rw-readout span:nth-child(2) {visibility:hidden}",
+          });
+          await shot("markers-" + theme);
+          await button(p, "Stop demo").click();
+        }
         if (path === "recovery" && theme === "dark") {
           await button(p, "Present").click();
           await p.setViewportSize({ width: 1280, height: 720 });
@@ -373,6 +388,14 @@ export function uiSuite(
           await button(p, "Start Camera").click();
           await expect(p.getByRole("checkbox")).toBeFocused();
           await scan(p, theme + " camera consent");
+          await button(p, "Synthetic").click();
+          await button(p, "Object tracking").click();
+          await button(p, "Start demo").click();
+          await expect(p.getByText(/6 sightings · 6 stable/)).toBeVisible();
+          await scan(p, theme + " markers");
+          await button(p, "Stop demo").click();
+          await button(p, "Marker setup").click();
+          await scan(p, theme + " printing");
         }
         if (path === "governance") {
           for (const name of [

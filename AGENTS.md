@@ -62,3 +62,6 @@ For each frontend milestone read docs/DESIGN_SYSTEM.md and docs/VISUAL_TESTING.m
 
 ## Phase 03B.3A camera
 Read docs/CAMERA.md. Keep getUserMedia behind a fresh explicit start, Core authorization and personal consent. Video only. Keep pixels and device metadata in Rewind browser memory. Fail closed, release late streams and never auto-resume. Use make test-vision and make benchmark-vision-synthetic with isolated fixtures. Never use physical media in automation. Live browser acceptance requires fresh, device-specific authorization for each session.
+
+## Phase 03B.3B marker vision
+Read docs/MARKER_VISION.md and docs/MARKER_BENCHMARK.md. Preserve the local DICT_4X4_50 worker, scoped marker consent and session-only references. Never supply synthetic truth to the detector or include pixels or observations in requests. Test generated images only. Run make generate-markers, make test-rewind, make benchmark-markers and make benchmark-vision-stress separately. Review generated assets and synthetic screenshots. Preserve the benchmark version and distinguish abstentions, incorrect decisions and detection misses. Never treat a missing sighting as proof of absence.

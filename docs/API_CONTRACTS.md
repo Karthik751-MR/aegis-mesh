@@ -176,3 +176,7 @@ Authenticated same-origin JSON POST under `/api/v1/rewind/preview/`. Send X-Aegi
 | stop | attempt, ticket | JSON null after closing an active consent |
 
 Core binds actor, login session, attempt, action and policy versions. Start is throttled. Refuse on missing authentication (401), policy or consent failure (403), unavailable scope (404), invalid input (422), throttling (429) or service outage (503). Treat every failed or malformed authorization response as terminal. No media endpoint exists. See [lifecycle](CAMERA.md).
+
+## Marker scope · 03B.3B
+
+All three preview bodies additionally accept an optional strict boolean `analysis`, default false. True on start requests a dedicated rewind.markers grant for local tracking and in-memory reference comparison. It requires fresh consent. Send the identical scope on check and stop. Cross-scope ticket use returns 404. The lease response and preview-only requests are unchanged. No upload, storage, observation or planning endpoint was added.

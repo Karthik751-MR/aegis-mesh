@@ -102,3 +102,7 @@ The [interactive workspace](RECOVERY_PLAYGROUND.md) loads on demand within Core'
 ## Implemented Rewind boundary · 03B.3A
 
 Rewind runs in the existing React client. Browser video or generated canvas → latest-frame sampler → bounded region analysis → local diagnostics. Core provides authenticated preview decisions through the existing FastAPI and synchronous database units of work. See [camera design](CAMERA.md). Calibration and physical recovery remain planned.
+
+## 03B.3B · Rewind marker processing
+
+The camera controller optionally feeds VisionSession a local image. A worker decodes pixels with OpenCV.js. SpatialTracker validates the current plane and tracks identities. The React view owns session references and presents measured discrepancies. [Vision components](MARKER_VISION.md) stay within Rewind. Core governs access and remains the sole future planner and independent verifier.

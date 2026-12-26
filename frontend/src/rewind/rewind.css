@@ -269,3 +269,52 @@ main:has(.rw-studio) {
   display: block;
   font-weight: 400;
 }
+.marker-tabs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 15px 0;
+}
+.marker-tabs button {
+  font-size: 0.83rem;
+}
+.rw-image .marker-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.marker-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 185px), 1fr));
+  gap: 9px;
+}
+.marker-list div {
+  padding: 10px;
+  background: var(--raised);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.marker-list small {
+  display: block;
+  color: var(--muted);
+  line-height: 1.6;
+}
+.rw-studio summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.marker-setup a {
+  color: var(--active-text);
+  text-decoration: underline;
+  display: block;
+}
+.rw-studio [hidden] {
+  display: none;
+}
+@container (max-width:550px) {
+  .marker-overlay {
+    --marker-label: 25;
+  }
+}

@@ -61,3 +61,7 @@ Run [the visual and accessibility gates](VISUAL_TESTING.md) on each frontend mil
 ## 03B.3A
 
 Run make test-camera-unit for mocked sessions and math. Run make test-vision for those tests, PostgreSQL preview checks and make test-camera-e2e. Run make benchmark-vision-synthetic separately. No physical input. Count the overlapping suites once. Rewind adds three visual comparisons to the preceding 16. See [fixtures and manual acceptance](CAMERA.md).
+
+## 03B.3B
+
+Run make test-rewind for vision unit, printed asset, database and browser checks. make test-marker, make test-tracking and make test-spatial share tests. Run make test-vision separately for acquisition regressions. Use the [independent synthetic benchmark](MARKER_BENCHMARK.md) commands in sequence. Benchmarks use 5195 and the browser gates share 5174. No physical capture.
