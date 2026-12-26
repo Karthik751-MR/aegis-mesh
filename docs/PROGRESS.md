@@ -103,6 +103,12 @@ Reviewed the running Chrome UI before and after changes. The [audit](UI_AUDIT.md
 
 Passed make check including the production build, test-db, test-auth, test-governance, test-ai, test-benchmark, test-recovery including test-verification, test-playground, test-playground-e2e, test-accessibility and test-visual. An interrupted test-auth invocation was rerun successfully. Focused checks overlap the totals. The existing Starlette warning remains. No live inference, camera, hardware changes or migrations.
 
-## Next milestone
+## Phase 03B.3A · Rewind camera preparation
 
-Phase 03B.3A remains deferred pending explicit instruction. The verified synthetic workspace is available for further research. No perception, physical execution or persistent semantic memory was added.
+The verified base was 91009e9. Its 452-test count is historical. Rewind now offers generated patterns and a separately authorized local video session with bounded scene analysis. Core enforces the new preview rule and existing camera gate. No model, package, schema, driver or permission change. See [design, measurements and manual acceptance](CAMERA.md).
+
+The workflow queue now pages five rows at a time and explains overlapping review flags. Predictions are marked before application. Runtime status polls every ten seconds when loaded and thirty when idle, pausing in the background or after errors. Known synthetic runtime and benchmark fixtures are labelled. Existing model selection and manual retry remain explicit.
+
+494 distinct automated cases including one synthetic benchmark. The breakdown is 284 Python, 75 Vitest, 91 PostgreSQL, six workspace, 15 authentication, nine playground, six accessibility, one visual, six camera browser and one synthetic benchmark. Focused targets overlap these counts. Coverage includes 84 axe scans and 19 image comparisons. The camera suite uses separate disposable accounts after repeated sign-ins and preview starts reached the per-account throttle. Production limits are unchanged.
+
+Physical acceptance remains unverified. No live AI, private evaluation, camera or microphone was used. The existing Starlette test client deprecation and Vite chunk warnings remain. Phase 03B.3B is pending separate authorization.

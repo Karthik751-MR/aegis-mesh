@@ -124,6 +124,7 @@ export const privatePaths = [
   "/skills",
   "/governance",
   "/models",
+  "/rewind",
   "/recovery",
 ];
 export function destination(search: string) {

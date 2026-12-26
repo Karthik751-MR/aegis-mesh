@@ -1,4 +1,4 @@
-import { useRuntime } from "./Runtime";
+import { isFixture, useRuntime } from "./Runtime";
 import { readinessQuery, statusQuery } from "./api";
 import { useList, ticket } from "./governance";
 import { Models } from "./Models";
@@ -35,6 +35,7 @@ import {
   type Profile,
 } from "./account";
 
+const Rewind = lazy(() => import("./rewind/Rewind"));
 const Playground = lazy(async () => ({
   default: (await import("./recovery/Playground")).Playground,
 }));
@@ -548,6 +549,12 @@ export function Accounts({ identity }: { identity: Identity }) {
         }
       />
     );
+  if (pathname === "/rewind")
+    return (
+      <Suspense fallback={<p role="status">Loading Aegis Rewind…</p>}>
+        <Rewind key={identity.user.id} user={identity.user} />
+      </Suspense>
+    );
   if (pathname === "/recovery")
     return (
       <Suspense fallback={<p role="status">Loading Recovery Playground…</p>}>
@@ -675,7 +682,12 @@ function Dashboard({ user }: { user: Profile }) {
                   ? "Checking…"
                   : runtime.isError
                     ? "Unavailable"
-                    : runtime.data.models.length + " approved models"}
+                    : runtime.data.models.length +
+                      " approved models" +
+                      (isFixture(runtime.data.version) ||
+                      runtime.data.models.some((m) => isFixture(m.digest))
+                        ? " · Synthetic fixture"
+                        : "")}
               </dd>
             </div>
           )}

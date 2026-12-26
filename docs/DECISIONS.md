@@ -69,3 +69,7 @@ Use a private Core route and in-memory React snapshots. Plan already returns com
 Keep the existing shell and four modules. Pair opaque semantic surfaces with their own ink and map Tailwind utilities into this same theme. Keep release version and research milestone separate. Derive dashboard values from authorized endpoints. Share runtime inventory across views and wait for provider-managed unload on a model conflict. The browser cannot determine ownership of an unrelated runner. No unload endpoint or automatic retry was added.
 
 Use development-only @axe-core/playwright and reviewed Linux Playwright baselines. Keep these gates separate from the container-independent check because they require isolated PostgreSQL. A computed contrast assertion also covers SVG strokes. Inspect visible pixels before accepting a baseline.
+
+## 03B.3A · Browser-local preview
+
+Choose video-only browser capture and bounded canvas readback. This avoids backend device permissions and new packages. Core authorizes a random attempt using existing governance rows and a new closed action. No stored rule changed and no schema migration is needed. Keep the existing camera policy as an additional gate. The browser owns track release and device binding. See [limits and timing](CAMERA.md).

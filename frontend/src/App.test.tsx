@@ -7,7 +7,7 @@ import { beforeEach, afterEach, expect, test, vi } from "vitest";
 import App from "./App";
 const sample = ["core", "ghost", "rewind", "echo"].map((id) => ({
   id,
-  status: id === "core" ? "partial" : "planned",
+  status: id === "core" || id === "rewind" ? "partial" : "planned",
   available: [],
 }));
 const mount = (url = "/") =>
@@ -55,7 +55,8 @@ test("shows loading then live metadata", async () => {
   expect(screen.getByRole("status")).toHaveTextContent("Connecting");
   expect(screen.getAllByText("Checking status…")).toHaveLength(4);
   await screen.findByText("Backend online");
-  expect(screen.getAllByText("Simulation in Core")).toHaveLength(3);
+  expect(screen.getAllByText("Simulation in Core")).toHaveLength(2);
+  expect(screen.getByText("Local preview")).toBeVisible();
   expect(screen.getByText("Core services")).toBeVisible();
 });
 test("opens module preview", async () => {

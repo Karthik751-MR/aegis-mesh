@@ -117,3 +117,7 @@ Phase 03B.4A adds the 27th rule, core.recovery version 1. Its account scope requ
 The preview_adapter flag adds a stricter hypothetical check for rewind.analyze, ghost.guide or echo.batch by domain. No adapter consent or approval is asserted. This may withhold a recommendation and cannot grant adapter rights. The baseline scope only permits synthetic simulation. No real resource is selected and no permission receipt is issued.
 
 The playground also checks core.recovery and core.generate before requesting a local board proposal. The two policy events share a request correlation ID. Every evaluation and simulated step checks current recovery policy again. A structural pass, semantic pass or model suggestion supplies no consent or execution authority.
+
+## 03B.3A · Local preview exception
+
+The dedicated rewind.preview action permits an operator or administrator with governance.own and consent.manage to request a two-minute local preview. The existing rewind.camera consent example cannot activate it. Both policies must remain enabled and unchanged. A new random attempt and owner login bind the request. Only the dedicated start route creates it. Check validates continuing scope without consuming an approval or extending login. Stop revokes active consent. Existing governance lifecycle records describe permission only. See [camera boundaries](CAMERA.md).

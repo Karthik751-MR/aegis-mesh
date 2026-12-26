@@ -28,7 +28,7 @@ def test_info(client: TestClient) -> None:
         "name": "Aegis Mesh",
         "version": "0.1.0",
         "phase": 3,
-        "milestone": "03B.4C",
+        "milestone": "03B.3A",
     }
 
 
@@ -36,8 +36,9 @@ def test_modules(client: TestClient) -> None:
     rows = client.get("/api/v1/modules").json()
     assert [r["id"] for r in rows] == ["core", "ghost", "rewind", "echo"]
     assert rows[0]["status"] == "partial" and rows[0]["available"]
-    assert rows[1:] == client.get("/api/v1/modules?status=planned").json()
-    assert all(not r["available"] for r in rows[1:])
+    assert rows[2]["status"] == "partial" and rows[2]["available"]
+    assert rows[1::2] == client.get("/api/v1/modules?status=planned").json()
+    assert all(not r["available"] for r in rows[1::2])
     assert client.get("/api/v1/modules?status=unavailable").json() == []
 
 
@@ -110,6 +111,7 @@ def test_openapi(client: TestClient) -> None:
         "/api/v1/health",
         "/api/v1/info",
         "/api/v1/modules",
+        *(f"/api/v1/rewind/preview/{p}" for p in ("start", "check", "stop")),
         "/api/v1/readiness",
         *(
             f"/api/v1/recovery/{p}"

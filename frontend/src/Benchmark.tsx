@@ -1,3 +1,4 @@
+import { isFixture } from "./Runtime";
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ChartColumn } from "lucide-react";
@@ -115,12 +116,15 @@ function Breakdown({
 }
 function Scores({ data }: { data: Detail }) {
   const { run, metrics: m } = data;
+  const fixture = isFixture(run.digest) || isFixture(run.runtime ?? "");
   return (
     <article className="account-panel bench-card">
       <small>
         {configuration(run.options)} · {run.options.model} ·{" "}
-        {new Date(run.created).toLocaleString()} · Ollama{" "}
-        {run.runtime ?? "unknown"}
+        {new Date(run.created).toLocaleString()} ·{" "}
+        {fixture
+          ? "Synthetic benchmark fixture"
+          : "Ollama " + (run.runtime ?? "unknown")}
       </small>
       <h2>{percent(m.accuracy)} task accuracy</h2>
       <progress
@@ -189,7 +193,7 @@ function Scores({ data }: { data: Detail }) {
           {run.peak_ram_mib ?? "—"} MiB · GPU {run.hardware.gpu_percent ?? "—"}%
         </p>
       )}
-      <small>Model digest · {run.digest}</small>
+      {!fixture && <small>Model digest · {run.digest}</small>}
     </article>
   );
 }

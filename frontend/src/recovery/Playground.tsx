@@ -1,3 +1,4 @@
+import { isFixture } from "../Runtime";
 import { useState, useEffect, useRef } from "react";
 import {
   Cpu,
@@ -89,6 +90,9 @@ function Explanation({ check, lab }: { check: Check; lab: Lab }) {
         {label(check.status)}
       </div>
       <p>
+        {check.actions.length > 0 &&
+          check.semantic === "VERIFIED" &&
+          "Predicted · "}
         {check.semantic === "VERIFIED" ||
         check.semantic === "NO_ACTION_REQUIRED"
           ? check.predicted.kind === "board"
@@ -275,11 +279,16 @@ function Plans({
                   Refresh runtime
                 </button>
                 {runtime.isSuccess ? (
-                  <SwitchStatus
-                    requested={lab.model}
-                    models={models}
-                    busy={busy === "AI" && !replay}
-                  />
+                  <>
+                    <SwitchStatus
+                      requested={lab.model}
+                      models={models}
+                      busy={busy === "AI" && !replay}
+                    />
+                    {isFixture(runtime.data.version) && (
+                      <small>Synthetic runtime fixture</small>
+                    )}
+                  </>
                 ) : (
                   <p>
                     {runtime.isPending
@@ -379,6 +388,7 @@ function Plans({
                   : "No action required"}
               </p>
               <p>
+                {lab.selected.actions.length > 0 && "Predicted · "}
                 {lab.selected.actions.length > 1
                   ? lab.selected.actions.length + " steps · "
                   : ""}
@@ -547,8 +557,8 @@ function Guidance({ lab }: { lab: Lab }) {
                   </p>
                   <small>
                     {effect.remaining_errors === 0
-                      ? "Target restored"
-                      : effect.remaining_errors + " remaining"}{" "}
+                      ? "Would restore target"
+                      : effect.remaining_errors + " predicted remaining"}{" "}
                     · Cost {effect.unit_cost}
                   </small>
                 </div>

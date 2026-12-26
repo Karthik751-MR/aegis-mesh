@@ -55,3 +55,7 @@ The playground requires an authenticated local server and database even offline.
 The clean Chrome profile did not reproduce the original disappearing ink or white dark-theme tiles. Check the affected desktop again after refreshing the build. The [UI audit](UI_AUDIT.md) records measured colors and defensive changes. Linux snapshots can vary with browser or font updates. Automated scans and keyboard checks leave manual screen reader, physical projector and other browser testing open. Larger boards and detailed reports can still require vertical scrolling.
 
 Runtime status reflects the most recent authorized check of approved models. A refresh cannot force eviction or predict when another model will unload. Client cancellation can leave the provider busy. The UI gates use synthetic runtime values and recorded replay. They do not measure live inference or GPU use.
+
+## 03B.3A
+
+[Camera preparation](CAMERA.md) has synthetic Chrome coverage only. No physical webcam acceptance, cross-browser guarantee, recognition, calibration or persistent visual memory. Device labels and permission reporting depend on browser support. Local scheduling affects measured rates and revocation latency.

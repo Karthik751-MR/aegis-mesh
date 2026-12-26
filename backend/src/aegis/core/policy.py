@@ -62,6 +62,7 @@ CONSENT = "consent.manage"
 REVIEW = "requests.review"
 MANAGE = "policy.manage"
 DRAFT = "core.review_draft"
+PREVIEW = "rewind.preview"
 CAMERA = "rewind.camera"
 BROWSER = "ghost.observe"
 
@@ -196,6 +197,16 @@ RULES = {
             permission="skills.read",
             approval=True,
             consent=True,
+        ),
+        Rule(
+            action=PREVIEW,
+            name="Preview one camera locally for up to two minutes",
+            resource="camera",
+            permission=CONSENT,
+            roles=("operator", "administrator"),
+            consent=True,
+            sensitivity="restricted",
+            available=True,
         ),
         Rule(
             action=CAMERA,

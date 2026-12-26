@@ -1,0 +1,339 @@
+import { test, expect, type Page } from "@playwright/test";
+import { sizes } from "./ui";
+type Person = { email: string; password: string };
+const button = (p: Page, name: string) =>
+  p.getByRole("button", { name, exact: true });
+async function mock(p: Page) {
+  await p.addInitScript(() => {
+    const log: {
+      constraints: MediaStreamConstraints[];
+      tracks: MediaStreamTrack[];
+      deny: boolean;
+      delay: number;
+    } = { constraints: [], tracks: [], deny: false, delay: 0 };
+    Object.assign(window, { mediaLog: log });
+    const devices = Object.assign(new EventTarget(), {
+      enumerateDevices: async () => [
+        {
+          deviceId: "isolated-video-source",
+          kind: "videoinput",
+          label: "Generated video",
+        },
+      ],
+      getUserMedia: async (c: MediaStreamConstraints) => {
+        log.constraints.push(c);
+        if (log.deny) throw new DOMException("", "NotAllowedError");
+        if (log.delay) await new Promise((r) => setTimeout(r, log.delay));
+        const canvas = document.createElement("canvas");
+        canvas.width = 640;
+        canvas.height = 480;
+        const ctx = canvas.getContext("2d")!;
+        const s = canvas.captureStream(30),
+          t = s.getVideoTracks()[0];
+        log.tracks.push(t);
+        const draw = () => {
+          if (t.readyState !== "live") return;
+          ctx.fillStyle = "#737373";
+          ctx.fillRect(0, 0, 640, 480);
+          requestAnimationFrame(draw);
+        };
+        draw();
+        return s;
+      },
+    });
+    Object.defineProperty(navigator, "mediaDevices", { value: devices });
+  });
+}
+declare global {
+  interface Window {
+    mediaLog: {
+      constraints: MediaStreamConstraints[];
+      tracks: MediaStreamTrack[];
+      deny: boolean;
+      delay: number;
+    };
+  }
+}
+export function visionSuite(
+  admin: () => Person,
+  signin: (p: Page, u: Person) => Promise<void>,
+) {
+  async function enter(p: Page, person = admin()) {
+    await mock(p);
+    await p.emulateMedia({ reducedMotion: "reduce" });
+    await signin(p, person);
+    await p.goto("/rewind");
+    await expect(button(p, "Start demo")).toBeVisible();
+  }
+  async function live(p: Page) {
+    await button(p, "Camera").click();
+    await p.getByRole("checkbox").check();
+    await button(p, "Start Camera").click();
+  }
+  const released = (p: Page) =>
+    expect
+      .poll(() => p.evaluate(() => window.mediaLog.tracks.at(-1)?.readyState))
+      .toBe("ended");
+  test("test-camera-e2e explicit video only, permission recovery, stop and navigation", async ({
+    page: p,
+  }) => {
+    await enter(p);
+    const bodies: string[] = [];
+    p.on("request", (r) => {
+      if (r.method() === "POST") bodies.push(r.postData() ?? "");
+    });
+    await button(p, "Camera").click();
+    await button(p, "Start Camera").click();
+    await expect(p.getByRole("checkbox")).toBeFocused();
+    expect(await p.evaluate(() => window.mediaLog.constraints)).toEqual([]);
+    await p.getByLabel("Camera device").selectOption("isolated-video-source");
+    await p.evaluate(() => (window.mediaLog.deny = true));
+    await p.getByRole("checkbox").check();
+    await button(p, "Start Camera").click();
+    await expect(p.getByRole("alert")).toContainText("permission denied");
+    await p.evaluate(() => (window.mediaLog.deny = false));
+    for (let i = 0; i < 2; i++) {
+      await expect(p.getByRole("checkbox")).not.toBeChecked();
+      await p.getByRole("checkbox").check();
+      await button(p, "Start Camera").focus();
+      await p.keyboard.press("Enter");
+      await expect(p.getByText("Live camera", { exact: true })).toBeVisible();
+      await expect(
+        p.getByText("640 × 480", { exact: true }).first(),
+      ).toBeAttached();
+      if (i === 0) {
+        await button(p, "Stop Camera").click();
+        await released(p);
+      } else {
+        await p.getByRole("navigation").getByText("Overview").click();
+        await released(p);
+      }
+    }
+    const requests = await p.evaluate(() => window.mediaLog.constraints);
+    expect(requests).toHaveLength(3);
+    for (const c of requests)
+      expect(c).toMatchObject({
+        audio: false,
+        video: { deviceId: { exact: "isolated-video-source" } },
+      });
+    expect(bodies.length).toBeGreaterThanOrEqual(5);
+    for (const b of bodies) {
+      expect(Object.keys(JSON.parse(b)).sort()).toEqual([
+        "attempt",
+        b.includes("consent") ? "consent" : "ticket",
+      ]);
+      expect(b).not.toMatch(/isolated-video|image|frame/);
+    }
+  });
+  test("test-camera-e2e pending permission cancellation, hidden page and no resume", async ({
+    page: p,
+  }) => {
+    await enter(p);
+    await p.evaluate(() => (window.mediaLog.delay = 500));
+    await live(p);
+    await expect
+      .poll(() => p.evaluate(() => window.mediaLog.constraints.length))
+      .toBe(1);
+    await button(p, "Stop Camera").click();
+    await released(p);
+    await p.evaluate(() => (window.mediaLog.delay = 0));
+    await p.getByRole("checkbox").check();
+    await button(p, "Start Camera").click();
+    await expect(p.getByText("Live camera", { exact: true })).toBeVisible();
+    await p.evaluate(() => {
+      Object.defineProperty(document, "hidden", {
+        configurable: true,
+        value: true,
+      });
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    await released(p);
+    await p.reload();
+    await expect(button(p, "Start demo")).toBeVisible();
+    expect(await p.evaluate(() => window.mediaLog.constraints.length)).toBe(0);
+  });
+  test("test-camera-e2e stop stays accessible and logout releases video", async ({
+    page: p,
+  }) => {
+    await enter(p, { ...admin(), email: "operator@example.org" });
+    await live(p);
+    await expect(p.getByText("Live camera", { exact: true })).toBeVisible();
+    for (const [width, height] of sizes) {
+      await p.setViewportSize({ width, height });
+      await p.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+      await expect(button(p, "Stop Camera")).toBeInViewport({ ratio: 1 });
+    }
+    // Simulate sign-out from another tab sharing this session.
+    const status = await p.evaluate(
+      async () =>
+        (
+          await fetch("/api/v1/auth/logout", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "X-Aegis-CSRF": "1",
+            },
+            body: "{}",
+          })
+        ).status,
+    );
+    expect(status).toBe(204);
+    await released(p);
+    expect(await p.evaluate(() => window.mediaLog.constraints.length)).toBe(1);
+  });
+  test("test-camera-e2e denial, revocation and policy revalidation", async ({
+    page: p,
+  }) => {
+    await enter(p, { ...admin(), email: "operator@example.org" });
+    await p.route(
+      "**/rewind/preview/start",
+      (r) => r.fulfill({ status: 403, json: {} }),
+      { times: 1 },
+    );
+    await live(p);
+    await expect(p.getByRole("alert")).toContainText("denied");
+    expect(await p.evaluate(() => window.mediaLog.constraints.length)).toBe(0);
+    await p.route("**/rewind/preview/check", (r) =>
+      r.fulfill({ status: 403, json: {} }),
+    );
+    await p.getByRole("checkbox").check();
+    await button(p, "Start Camera").click();
+    await expect(p.getByText("Live camera", { exact: true })).toBeVisible();
+    await released(p);
+    await expect(p.getByRole("alert")).toContainText("revoked");
+  });
+  test("test-camera-e2e synthetic patterns and region", async ({ page: p }) => {
+    await enter(p);
+    await p.getByRole("slider").first().press("ArrowLeft");
+    await expect(p.getByText(/Width · 79%/)).toBeVisible();
+    await button(p, "Mirror").click();
+    await button(p, "Reset region").click();
+    await expect(p.getByText(/Width · 80%/)).toBeVisible();
+    for (const [pattern, result] of [
+      ["Low lighting", "Too dark"],
+      ["Overexposure", "Too bright"],
+      ["Motion", "Changing"],
+      ["Stationary", "Steady"],
+      ["Resolution change", "640 × 480"],
+      ["Device removal", "Camera unavailable"],
+      ["Interrupted frames", "Frames interrupted"],
+    ]) {
+      await p.getByLabel("Test pattern").selectOption(pattern);
+      await button(p, "Start demo").click();
+      await expect(
+        p
+          .locator(".rw-metrics,.rw-readout,[role=alert]")
+          .filter({ hasText: result })
+          .first(),
+      ).toBeVisible();
+      if (await button(p, "Stop demo").isVisible())
+        await button(p, "Stop demo").click();
+    }
+    expect(await p.evaluate(() => window.mediaLog.constraints)).toEqual([]);
+  });
+  test("test-camera-e2e accessible stop and aspect ratio", async ({
+    page: p,
+  }) => {
+    await enter(p);
+    await button(p, "Start demo").click();
+    for (const theme of ["dark", "light"]) {
+      if (theme === "light")
+        await p.getByLabel("Switch to light theme").click();
+      for (const [width, height] of sizes) {
+        await p.setViewportSize({ width, height });
+        await p.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+        await expect(button(p, "Stop demo")).toBeInViewport({ ratio: 1 });
+        expect(
+          await p.evaluate(() => document.documentElement.scrollWidth),
+        ).toBeLessThanOrEqual(width);
+        const box = await p.locator(".rw-image").boundingBox();
+        expect(box!.width / box!.height).toBeCloseTo(16 / 9, 1);
+        if (
+          process.env.AEGIS_TEST_SCREENSHOTS === "1" &&
+          [390, 768, 1920].includes(width)
+        ) {
+          await p.evaluate(() => window.scrollTo(0, 0));
+          await p.screenshot({
+            path: "../.aegis/vision/" + theme + "-" + width + ".png",
+            fullPage: true,
+          });
+        }
+      }
+    }
+    await button(p, "Present").click();
+    await expect(button(p, "Exit presentation")).toBeVisible();
+    await button(p, "Stop demo").click();
+  });
+  test("benchmark-vision-synthetic local processing", async ({ page: p }) => {
+    await enter(p);
+    for (const [width, height] of [
+      [640, 480],
+      [1280, 720],
+    ]) {
+      const metrics = await p.evaluate(
+        async ({ width, height }) => {
+          const modulePath = "/src/rewind/frames.ts";
+          const {
+            SyntheticFrameSource,
+            Sampler,
+            SceneProcessor,
+            initialRegion,
+            percentile,
+          } = (await import(
+            modulePath
+          )) as typeof import("../src/rewind/frames");
+          const source = new SyntheticFrameSource(
+              document.createElement("canvas"),
+              "Motion",
+              width,
+              height,
+            ),
+            processor = new SceneProcessor(),
+            sampler = new Sampler(10);
+          const heap = () =>
+            (
+              performance as Performance & {
+                memory?: { usedJSHeapSize: number };
+              }
+            ).memory?.usedJSHeapSize;
+          const before = heap(),
+            times: number[] = [];
+          let previous = -1;
+          const start = performance.now();
+          let elapsed = 0;
+          while (elapsed < 6000) {
+            await new Promise<void>((resolve) =>
+              requestAnimationFrame(() => resolve()),
+            );
+            elapsed = performance.now() - start;
+            const frame = source.latest(elapsed)!;
+            previous = frame.sequence;
+            if (!sampler.take(elapsed, frame.sequence)) continue;
+            const t = performance.now();
+            processor.process(frame, initialRegion);
+            times.push(performance.now() - t);
+          }
+          processor.clear();
+          return {
+            width,
+            height,
+            elapsed,
+            median: percentile(times, 0.5),
+            p95: percentile(times, 0.95),
+            fps: (1000 * times.length) / elapsed,
+            processed: times.length,
+            skipped: sampler.skipped,
+            queueDepth: 0,
+            sourceGaps: previous + 1 - sampler.seen,
+            heapBefore: before,
+            heapAfter: heap(),
+          };
+        },
+        { width, height },
+      );
+      console.log("SYNTHETIC", JSON.stringify(metrics));
+      expect(metrics.processed).toBeGreaterThan(0);
+      expect(metrics.skipped).toBeGreaterThan(0);
+    }
+  });
+}

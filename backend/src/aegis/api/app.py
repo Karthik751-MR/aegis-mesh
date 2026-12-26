@@ -12,6 +12,7 @@ from aegis.api.accounts import COOKIE, router
 from aegis.api.experiments import router as experiments_router
 from aegis.api.governance import router as governance_router
 from aegis.api.inference import router as ai_router
+from aegis.api.preview import router as preview_router
 from aegis.api.recovery import router as recovery_router
 from aegis.config import Settings
 from aegis.core.auth import Attempts, Denied
@@ -41,7 +42,7 @@ class Info(BaseModel):
     name: str = "Aegis Mesh"
     version: str = "0.1.0"
     phase: int = 3
-    milestone: str = "03B.4C"
+    milestone: str = "03B.3A"
 
 
 class Module(BaseModel):
@@ -77,7 +78,15 @@ modules = [
         ],
     ),
     Module(id="ghost", status="planned"),
-    Module(id="rewind", status="planned"),
+    Module(
+        id="rewind",
+        status="partial",
+        available=[
+            "Browser camera preview",
+            "Local scene diagnostics",
+            "Synthetic test patterns",
+        ],
+    ),
     Module(id="echo", status="planned"),
 ]
 
@@ -165,6 +174,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     raise Denied(413)
                 if (
                     request.url.path.startswith(PREFIX + "/recovery/")
+                    or request.url.path.startswith(PREFIX + "/rewind/")
                     or request.url.path == PREFIX + "/ai/recovery"
                 ):
                     raw = await request.body()
@@ -247,6 +257,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "Local inference request could not be completed.",
         )
 
+    app.include_router(preview_router, prefix=PREFIX)
     app.include_router(
         recovery_router,
         prefix=PREFIX,

@@ -21,13 +21,22 @@ export const status = z.object({
   ),
 });
 
+export function isFixture(value: string) {
+  return /^(.)\1{63}$/.test(value) || /^(test|fixture|synthetic)/i.test(value);
+}
 export function useRuntime(user: Profile) {
   const allowed = user.permissions.includes("ai.view");
-  const overview = useQuery({
+  const overview = useQuery<z.infer<typeof status>>({
     queryKey: ["private", user.id, "ai", "status"],
     enabled: allowed,
     retry: false,
-    refetchInterval: 15000,
+    refetchInterval: (q) =>
+      q.state.error
+        ? false
+        : q.state.data?.models.some((m) => m.loaded)
+          ? 10000
+          : 30000,
+    refetchIntervalInBackground: false,
     queryFn: async ({ signal }) =>
       status.parse(await request("/ai/status", "GET", undefined, signal)),
   });
@@ -53,7 +62,7 @@ export function SwitchStatus({
       ) : waiting ? (
         <span>
           Waiting for idle unload. Only one model can run at a time to limit
-          memory use. Refresh status before retrying.
+          memory use. Status refreshes automatically while visible.
         </span>
       ) : null}
     </div>

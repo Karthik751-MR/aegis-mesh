@@ -69,7 +69,8 @@ const modules: Page[] = [
     id: "rewind",
     name: "Aegis Rewind",
     icon: Box,
-    summary: "Restore a virtual board. Physical recognition is planned.",
+    summary:
+      "Check camera alignment and lighting locally. Object recognition is planned.",
     phase: 6,
     detail:
       "Compare a marked board with its reference, identify moved pieces and verify each correction from a fresh camera view.",
@@ -222,7 +223,7 @@ function Badge({ row }: { row?: Module }) {
     <span className={"badge " + row?.status}>
       {row
         ? {
-            partial: "Core services",
+            partial: row.id === "rewind" ? "Local preview" : "Core services",
             planned: "Simulation in Core",
             unavailable: "Unavailable",
           }[row.status]

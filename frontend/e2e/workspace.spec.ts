@@ -94,7 +94,8 @@ for (const [width, height] of [
           name:
             name === "Overview"
               ? "Aegis Mesh"
-              : name === "Skill Library" ||
+              : name === "Aegis Rewind" ||
+                  name === "Skill Library" ||
                   name === "Governance" ||
                   name === "Model Management"
                 ? "Sign in"
@@ -132,5 +133,6 @@ test("real API interruption and restart", async ({ page }) => {
   await expect(page.getByText("Status unknown")).toHaveCount(4);
   await start();
   await expect(status).toHaveText("Backend online");
-  await expect(page.getByText("Simulation in Core")).toHaveCount(3);
+  await expect(page.getByText("Simulation in Core")).toHaveCount(2);
+  await expect(page.getByText("Local preview", { exact: true })).toBeVisible();
 });

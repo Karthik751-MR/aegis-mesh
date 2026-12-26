@@ -98,3 +98,7 @@ flowchart LR
 ## Phase 03B.4B · Recovery Playground
 
 The [interactive workspace](RECOVERY_PLAYGROUND.md) loads on demand within Core's authenticated shell. React manages synthetic observations, history and rendering. The existing plan, evaluate and simulate endpoints provide all recovery decisions. The optional AI route translates a closed board request into a constrained local prompt. The development replay and live route share a parser in Core without importing evaluation code into production.
+
+## Implemented Rewind boundary · 03B.3A
+
+Rewind runs in the existing React client. Browser video or generated canvas → latest-frame sampler → bounded region analysis → local diagnostics. Core provides authenticated preview decisions through the existing FastAPI and synchronous database units of work. See [camera design](CAMERA.md). Calibration and physical recovery remain planned.

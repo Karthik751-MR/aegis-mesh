@@ -25,10 +25,12 @@ from .db.models import (
 from .db.models import GovernanceRequest as Ticket
 from .policy import (
     BROWSER,
+    CAMERA,
     CONSENT,
     DRAFT,
     MANAGE,
     OWN,
+    PREVIEW,
     REVIEW,
     RULES,
     Closed,
@@ -52,6 +54,14 @@ class State(StrEnum):
     CONSUMED = "CONSUMED"
     EXPIRED = "EXPIRED"
     INVALIDATED = "INVALIDATED"
+
+
+class PreviewScope(Closed):
+    """Internal only. A fresh opaque browser attempt, never a camera identifier."""
+
+    attempt: UUID
+    action: Literal["rewind.preview"] = "rewind.preview"
+    skill_id: None = None
 
 
 class Proposal(Closed):
@@ -305,7 +315,9 @@ def binding(ticket: Ticket, content: str) -> str:
     )
 
 
-def open_request(db: Session, actor: auth.Actor, data: Proposal) -> Ticket:
+def open_request(
+    db: Session, actor: auth.Actor, data: Proposal | PreviewScope
+) -> Ticket:
     uid = actor.user.id
     current = policy(db, data.action)
     if (
@@ -330,7 +342,12 @@ def open_request(db: Session, actor: auth.Actor, data: Proposal) -> Ticket:
     resource = uid
     number = 1
     content = "personal-session"
-    if data.action == DRAFT:
+    if isinstance(data, PreviewScope):
+        gate = policy(db, CAMERA)
+        if not gate or not gate.enabled:
+            refuse(db, uid, PREVIEW, "CAMERA_DISABLED", 403, current.version)
+        resource, number = data.attempt, gate.version
+    elif data.action == DRAFT:
         if not db.scalar(
             select(Skill.id)
             .where(
@@ -467,6 +484,11 @@ def refresh(db: Session, uid: UUID, t: Ticket) -> Verdict:
         and bool(current and current.version == t.policy_version)
     )
     content = "personal-session"
+    if t.action == PREVIEW:
+        gate = policy(db, CAMERA)
+        valid = valid and bool(
+            gate and gate.enabled and gate.version == t.resource_version
+        )
     if t.action == DRAFT:
         skill = db.scalar(
             select(Skill)

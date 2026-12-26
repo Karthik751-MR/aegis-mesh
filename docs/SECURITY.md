@@ -28,3 +28,7 @@ Only synthetic content is authorized for verification. The purpose field is a de
 ## Recovery previews
 
 Treat every synthetic observation and proposal as untrusted. The closed action union contains no executable payloads, paths or external references. Authenticated POSTs retain Origin and CSRF checks. Duplicate JSON keys and excessive depth are rejected. Simulation uses two nonblocking worker slots per app with cooperative cancellation and cleanup. No SQL lock spans planning. Search has separate time, depth, storage and count budgets. Recheck authorization and fresh evidence in any future adapter. Only the existing redacted entry audit persists through HTTP. Offline research replay records stay private and ignored.
+
+## Rewind local preview
+
+[Preview authorization](CAMERA.md) covers a single short-lived browser attempt. Core rechecks current roles, policies and login. It does not receive media or device identifiers. A compromised browser can bypass client controls. Avoid sensitive surroundings, third-party scripts, browser extensions with page access and screen sharing. Release tracks locally before attempting server cleanup. Never use preview consent as permission to retain observations or perform recovery.

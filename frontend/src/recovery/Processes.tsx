@@ -171,6 +171,17 @@ export function Batch({ s, lab }: { s: Workflow; lab: Lab }) {
   const review = initial?.differences
     .filter((d) => d.clarification)
     .map((d) => d.entity);
+  const [page, setPage] = useState(0);
+  const visible = s.observed.filter(
+    (r) =>
+      filter === "All" ||
+      r.status === filter ||
+      (filter === "Review" && review?.includes(r.id)) ||
+      (filter === "Verified" && initial?.correct.includes(r.id)),
+  );
+  const last = Math.max(0, Math.ceil(visible.length / 5) - 1),
+    index = Math.min(last, page),
+    start = 5 * index;
   function update(
     id: string,
     status: RecordState["status"],
@@ -200,7 +211,6 @@ export function Batch({ s, lab }: { s: Workflow; lab: Lab }) {
           ["Pending", pending.length],
           ["Partial", s.observed.filter((r) => r.status === "partial").length],
           ["Failed", s.observed.filter((r) => r.status === "failed").length],
-          ["Review", review?.length],
         ].map(([k, v]) => (
           <span key={k}>
             <b>{v ?? "–"}</b>
@@ -210,7 +220,8 @@ export function Batch({ s, lab }: { s: Workflow; lab: Lab }) {
       </div>
       <p>
         {done ?? "–"} verified {done === 1 ? "operation" : "operations"}{" "}
-        preserved and excluded from repeat processing.
+        preserved. Review flags ({review?.length ?? "–"}) can overlap these
+        counts.
       </p>
       <div className="bar add">
         <button
@@ -231,7 +242,10 @@ export function Batch({ s, lab }: { s: Workflow; lab: Lab }) {
         <select
           aria-label="Filter operations"
           value={filter}
-          onChange={(e) => setFilter(e.target.value)}
+          onChange={(e) => {
+            setPage(0);
+            setFilter(e.target.value);
+          }}
         >
           {["All", "Review", "Verified", "pending", "partial", "failed"].map(
             (t) => (
@@ -241,100 +255,107 @@ export function Batch({ s, lab }: { s: Workflow; lab: Lab }) {
         </select>
       </div>
       <div className="records">
-        {s.observed
-          .filter(
-            (r) =>
-              filter === "All" ||
-              r.status === filter ||
-              (filter === "Review" && review?.includes(r.id)) ||
-              (filter === "Verified" && initial?.correct.includes(r.id)),
-          )
-          .map((r) => {
-            const verified = initial?.correct.includes(r.id);
-            return (
-              <div
-                className={
-                  "step " +
-                  (verified ? "good" : review?.includes(r.id) ? "bad" : "")
-                }
-                key={r.id}
-              >
-                <FileCheck2 />
-                <div className="grow">
-                  <b>
-                    {label(r.id)} · {verified ? "verified" : r.status}
-                  </b>
-                  <p>
-                    Output {r.output} ·{" "}
-                    {r.checkpoint ? "checkpoint" : "no checkpoint"}
-                  </p>
-                </div>
-                <select
-                  aria-label={"Evidence for " + r.id}
-                  value=""
-                  onChange={(e) => {
-                    switch (e.target.value) {
-                      case "conflict":
-                        update(
-                          r.id,
-                          "complete",
-                          "conflict",
-                          true,
-                          "Conflicting evidence",
-                        );
-                        break;
-                      case "absent":
-                        update(
-                          r.id,
-                          "pending",
-                          "absent",
-                          false,
-                          "Confirmed absent · ready to resume",
-                        );
-                        break;
-                      case "match":
-                        update(
-                          r.id,
-                          "complete",
-                          "match",
-                          false,
-                          "Confirmed matching output",
-                        );
-                        break;
-                      case "failed":
-                        update(
-                          r.id,
-                          "failed",
-                          "unknown",
-                          false,
-                          "Simulated failure",
-                        );
-                        break;
-                      case "partial":
-                        update(
-                          r.id,
-                          "partial",
-                          "unknown",
-                          false,
-                          "Partial record",
-                        );
-                        break;
-                    }
-                  }}
-                >
-                  <option value="" disabled>
-                    {review?.includes(r.id) ? "Reconcile…" : "Edit evidence…"}
-                  </option>
-                  <option value="conflict">Conflict</option>
-                  <option value="partial">Partial</option>
-                  <option value="failed">Failed</option>
-                  <option value="match">Confirm match</option>
-                  <option value="absent">Confirm absent</option>
-                </select>
+        {!visible.length && <p>No matching operations.</p>}
+        {visible.slice(start, start + 5).map((r) => {
+          const verified = initial?.correct.includes(r.id);
+          return (
+            <div
+              className={
+                "step " +
+                (verified ? "good" : review?.includes(r.id) ? "bad" : "")
+              }
+              key={r.id}
+            >
+              <FileCheck2 />
+              <div className="grow">
+                <b>
+                  {label(r.id)} · {verified ? "verified" : r.status}
+                </b>
+                <p>
+                  Output {r.output} ·{" "}
+                  {r.checkpoint ? "checkpoint" : "no checkpoint"}
+                </p>
               </div>
-            );
-          })}
+              <select
+                aria-label={"Evidence for " + r.id}
+                value=""
+                onChange={(e) => {
+                  switch (e.target.value) {
+                    case "conflict":
+                      update(
+                        r.id,
+                        "complete",
+                        "conflict",
+                        true,
+                        "Conflicting evidence",
+                      );
+                      break;
+                    case "absent":
+                      update(
+                        r.id,
+                        "pending",
+                        "absent",
+                        false,
+                        "Confirmed absent · ready to resume",
+                      );
+                      break;
+                    case "match":
+                      update(
+                        r.id,
+                        "complete",
+                        "match",
+                        false,
+                        "Confirmed matching output",
+                      );
+                      break;
+                    case "failed":
+                      update(
+                        r.id,
+                        "failed",
+                        "unknown",
+                        false,
+                        "Simulated failure",
+                      );
+                      break;
+                    case "partial":
+                      update(
+                        r.id,
+                        "partial",
+                        "unknown",
+                        false,
+                        "Partial record",
+                      );
+                      break;
+                  }
+                }}
+              >
+                <option value="" disabled>
+                  {review?.includes(r.id) ? "Reconcile…" : "Edit evidence…"}
+                </option>
+                <option value="conflict">Conflict</option>
+                <option value="partial">Partial</option>
+                <option value="failed">Failed</option>
+                <option value="match">Confirm match</option>
+                <option value="absent">Confirm absent</option>
+              </select>
+            </div>
+          );
+        })}
       </div>
+      {last > 0 && (
+        <div className="bar">
+          <button disabled={!index} onClick={() => setPage(index - 1)}>
+            Previous rows
+          </button>
+          <span>
+            {start + 1}–{Math.min(start + 5, visible.length)} of{" "}
+            {visible.length}
+          </span>
+          <button disabled={index === last} onClick={() => setPage(index + 1)}>
+            Next rows
+          </button>
+        </div>
+      )}
       <p className="hint">
         Edit simulated evidence to resolve uncertainty. Confirm a match to
         verify without repeating work.

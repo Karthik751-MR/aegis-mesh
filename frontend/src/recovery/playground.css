@@ -328,7 +328,6 @@ main:has(.lab) {
 }
 .lab .issues,
 .lab .plan-list,
-.lab .records,
 .lab .timeline > div {
   overflow: auto;
   scrollbar-width: thin;
@@ -509,9 +508,7 @@ main:has(.lab) {
 .lab .add {
   margin-top: 14px;
 }
-.lab .records {
-  max-height: 355px;
-}
+
 .lab .stats span {
   flex: 1;
 }

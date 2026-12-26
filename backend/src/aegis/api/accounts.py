@@ -107,7 +107,8 @@ def active(request: Request, db: DB, token: SessionCookie) -> auth.Actor:
         token or "",
         request.app.state.settings,
         not (
-            request.url.path.startswith("/api/v1/governance/")
+            request.url.path == "/api/v1/rewind/preview/check"
+            or request.url.path.startswith("/api/v1/governance/")
             and (request.method == "GET" or request.url.path.endswith("/simulate"))
         ),
     )

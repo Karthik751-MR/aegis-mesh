@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 type Person = { email: string; password: string };
-const sizes = [
+export const sizes = [
   [360, 800],
   [390, 844],
   [430, 932],
@@ -184,6 +184,7 @@ export function uiSuite(
       for (const path of [
         "",
         "dashboard",
+        "rewind",
         "recovery",
         "governance",
         "models",
@@ -229,6 +230,9 @@ export function uiSuite(
         }
       }
     }
+    await open(p, "rewind");
+    await p.setViewportSize({ width: 390, height: 844 });
+    await shot("rewind-mobile");
     await open(p, "recovery");
     await p.setViewportSize({ width: 390, height: 844 });
     await shot("mobile-board");
@@ -267,7 +271,7 @@ export function uiSuite(
         for (const theme of ["dark", "light"]) {
           if (theme === "light")
             await p.getByLabel("Switch to light theme").click();
-          for (const path of ["", "dashboard", "recovery"]) {
+          for (const path of ["", "dashboard", "rewind", "recovery"]) {
             await open(p, path);
             const metrics = await p.evaluate(() => [
               devicePixelRatio,
@@ -358,6 +362,18 @@ export function uiSuite(
         await scan(p, theme + "/" + path);
         if (!["core", "unauthorized", "unknown"].includes(path))
           await contrast(p);
+        if (path === "rewind") {
+          await button(p, "Start demo").click();
+          await expect(
+            p.getByText("Synthetic running", { exact: false }),
+          ).toBeVisible();
+          await scan(p, theme + " synthetic running");
+          await button(p, "Stop demo").click();
+          await button(p, "Camera").click();
+          await button(p, "Start Camera").click();
+          await expect(p.getByRole("checkbox")).toBeFocused();
+          await scan(p, theme + " camera consent");
+        }
         if (path === "governance") {
           for (const name of [
             "Simulator",
@@ -422,6 +438,7 @@ export function uiSuite(
       for (const path of [
         "",
         "dashboard",
+        "rewind",
         "models",
         "governance",
         "recovery",
@@ -521,6 +538,12 @@ export function uiSuite(
         await expect(p.getByText(/Access requires/)).toBeVisible();
       else await expect(p.locator(".outcome")).toBeVisible();
       await scan(p, role + " board");
+      await open(p, "rewind");
+      await button(p, "Camera").click();
+      await expect(button(p, "Start Camera")).toBeEnabled({
+        enabled: role === "operator",
+      });
+      await scan(p, role + " camera");
       await p.goto("/admin");
       await expect(
         p.getByRole("heading", { name: "Access denied" }),

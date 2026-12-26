@@ -57,3 +57,7 @@ Use make test-playground-live separately with explicit authorization and the man
 ## Browser quality since Phase 03B.4C
 
 Run [the visual and accessibility gates](VISUAL_TESTING.md) on each frontend milestone. Use disposable accounts, inspect screenshots before and after and review contrast, focus, zoom and overflow on changed surfaces. Run `make test-accessibility` and `make test-visual` sequentially. They share ports with other Chrome tests. The visual test contains 16 comparisons and the accessibility suite contains repeated scans. Count each Playwright test once. The captured [audit](UI_AUDIT.md) documents coverage and limits.
+
+## 03B.3A
+
+Run make test-camera-unit for mocked sessions and math. Run make test-vision for those tests, PostgreSQL preview checks and make test-camera-e2e. Run make benchmark-vision-synthetic separately. No physical input. Count the overlapping suites once. Rewind adds three visual comparisons to the preceding 16. See [fixtures and manual acceptance](CAMERA.md).

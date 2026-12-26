@@ -48,7 +48,10 @@ def isolated() -> Iterator[tuple[Database, auth.Registration]]:
                 )
                 with transaction(owner) as session:
                     auth.register(session, reviewer, admin=True)
-                    if os.environ.get("AEGIS_UI_GATE") == "test-accessibility":
+                    if os.environ.get("AEGIS_UI_GATE") in (
+                        "test-accessibility",
+                        "test-camera-e2e",
+                    ):
                         for role in ("viewer", "operator"):
                             person = auth.Registration(
                                 email=role + "@example.org",

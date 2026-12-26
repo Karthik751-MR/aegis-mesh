@@ -103,3 +103,12 @@ test-playground-live:
 .PHONY: test-accessibility test-visual
 test-accessibility test-visual:
 	AEGIS_UI_GATE=$@ PYTHONPATH=backend/src $(PY) -m scripts.auth_browser
+
+.PHONY: test-camera-unit test-camera-e2e test-vision benchmark-vision-synthetic
+test-camera-unit:
+	cd frontend && pnpm exec vitest run src/rewind
+test-camera-e2e benchmark-vision-synthetic:
+	AEGIS_UI_GATE=$@ PYTHONPATH=backend/src $(PY) -m scripts.auth_browser
+test-vision: test-camera-unit
+	$(PY) -m pytest -q db_tests/test_preview.py
+	$(MAKE) test-camera-e2e

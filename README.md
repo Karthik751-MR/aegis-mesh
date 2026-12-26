@@ -3,6 +3,8 @@
 
 Aegis-Mesh: An AI Control Plane for Secure Enterprise AI Governance and Multi-Model Orchestration
 
+Phase 03B.3A adds [Rewind camera preparation](docs/CAMERA.md). Sign in at [Rewind](http://127.0.0.1:5173/rewind) and choose Start demo for generated shapes. Live local preview requires a permitted role, fresh consent and Start Camera. No recognition or recording.
+
 Phase 03B.4C improves [interface accessibility and readability](docs/UI_AUDIT.md). See the [design system](docs/DESIGN_SYSTEM.md) and run `make test-accessibility` and `make test-visual` separately using the [visual testing guide](docs/VISUAL_TESTING.md).
 
 Aegis Core provides optional [local inference](docs/AI_RUNTIME.md), authenticated skill storage and [governance](docs/GOVERNANCE.md) in Aegis Core. The research question is whether one recovery engine can preserve completed work across browser guidance, board restoration and interrupted file processing. These capabilities are previews.
@@ -114,7 +116,7 @@ Use [127.0.0.1](http://127.0.0.1:5173/register) consistently in the browser. The
 Run make check, make test-db and make test-auth sequentially. Browser suites share test ports. See [account and security guide](docs/AUTHENTICATION.md) for the permission matrix and limitations.
 
 ## Phase 2C · Governance
-After Phase 2B, use the same environment and lockfiles. Back up any valued data, run `make db-up`, `make db-migrate` and `make db-check` for Alembic 0003, then `make dev`. Sign in and open [Governance](http://127.0.0.1:5173/governance). Start with Simulator for synthetic decisions. My requests and Consents store real records. An independent operator or administrator is needed to review a draft receipt. No browser, camera, file or model adapter is active.
+After Phase 2B, use the same environment and lockfiles. Back up any valued data, run `make db-up`, `make db-migrate` and `make db-check` for Alembic 0003, then `make dev`. Sign in and open [Governance](http://127.0.0.1:5173/governance). Start with Simulator for synthetic decisions. My requests and Consents store real records. An independent operator or administrator is needed to review a draft receipt. Those governance examples do not activate adapters.
 
 Read [governance](docs/GOVERNANCE.md) for examples, the policy matrix and integration requirements. Run `make test-policies` for pure decisions, `make test-governance` for decisions and disposable PostgreSQL workflows, or `make test-consent` for focused consent checks. The standard check includes policy and UI tests. Run the full database and account browser gates separately. Browser screenshot output is opt-in via AEGIS_TEST_SCREENSHOTS=1 for explicitly authorized synthetic runs.
 

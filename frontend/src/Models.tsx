@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Activity, Cpu, HardDrive, ShieldCheck } from "lucide-react";
 import { z } from "zod";
 import { request, RequestError, type Profile } from "./account";
-import { status, useRuntime, SwitchStatus } from "./Runtime";
+import { isFixture, status, useRuntime, SwitchStatus } from "./Runtime";
 const number = z.number().nonnegative().nullable();
 const diagnostics = z.object({
   model: z.string().nullish(),
@@ -296,8 +296,11 @@ export function Models({ user }: { user: Profile }) {
             {overview.isError && <p role="alert">{problem(overview.error)}</p>}
             {info && (
               <p>
-                Version {info.version} · {info.context} context tokens · Local
-                only
+                {isFixture(info.version) ||
+                info.models.some((m) => isFixture(m.digest))
+                  ? "Synthetic runtime fixture"
+                  : "Version " + info.version}{" "}
+                · {info.context} context tokens · Local only
               </p>
             )}
             <small>
@@ -333,7 +336,12 @@ export function Models({ user }: { user: Profile }) {
                           ? "Larger research candidate · Allow memory for weights and runtime buffers. Verify every proposal."
                           : "Default · Lightweight verification. Limited accuracy on multi-step tasks."}
                       </p>
-                      <small>Qwen2 · Apache 2.0 · SHA-256 · {m.digest}</small>
+                      <small>
+                        Qwen2 · Apache 2.0 ·{" "}
+                        {isFixture(m.digest)
+                          ? "Synthetic model fixture"
+                          : "SHA-256 · " + m.digest}
+                      </small>
                       <div className="gov-line">
                         {m.capabilities.map((c) => (
                           <span className="gov-status pending" key={c}>

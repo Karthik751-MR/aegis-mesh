@@ -1,5 +1,5 @@
 import "@testing-library/jest-dom/vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, test, vi, expect } from "vitest";
@@ -65,6 +65,10 @@ test("viewer receives approved model metadata only", async () => {
   expect(screen.getByText("Checking…")).toBeVisible();
   expect(await screen.findByText("Connected")).toBeVisible();
   expect(screen.getByText(/397.82 MB/)).toBeVisible();
+  expect(
+    screen.getByText("Synthetic model fixture", { exact: false }),
+  ).toBeVisible();
+  expect(screen.queryByText(/a{64}/)).toBeNull();
   expect(screen.queryByText("Run inference")).toBeNull();
   expect(fetch).toHaveBeenCalledTimes(1);
 });
@@ -197,4 +201,33 @@ test("a resident model blocks a conflicting request until refreshed", async () =
   await userEvent.click(screen.getByText("Check now"));
   await screen.findByText("Loaded · None");
   expect(screen.getByText("Run inference")).toBeEnabled();
+});
+test("visible runtime polls a loaded model then backs off when idle", async () => {
+  vi.useFakeTimers();
+  try {
+    let loaded = true;
+    mount(["ai.view"], async () =>
+      Response.json({ ...info, models: [{ ...info.models[0], loaded }] }),
+    );
+    const advance = (ms: number) =>
+      act(async () => {
+        await vi.advanceTimersByTimeAsync(ms);
+      });
+    await advance(10);
+    expect(fetch).toHaveBeenCalledTimes(1);
+    loaded = false;
+    await advance(9900);
+    expect(fetch).toHaveBeenCalledTimes(1);
+    await advance(200);
+    expect(fetch).toHaveBeenCalledTimes(2);
+    await advance(29000);
+    expect(fetch).toHaveBeenCalledTimes(2);
+    await advance(1100);
+    expect(fetch).toHaveBeenCalledTimes(3);
+    for (const [, init] of vi.mocked(fetch).mock.calls)
+      expect(init?.method).toBe("GET");
+  } finally {
+    cleanup();
+    vi.useRealTimers();
+  }
 });

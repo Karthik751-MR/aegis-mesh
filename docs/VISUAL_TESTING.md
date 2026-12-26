@@ -39,3 +39,7 @@ with separate text and graphical thresholds. Scans cannot establish conformance.
 Review keyboard flow, readable labels, unexpected clipping, native menus and
 projector legibility manually. Report device, browser and unresolved differences.
 These gates remain separate so routine checks can run without a container host.
+
+## Rewind
+
+The visual gate now includes two desktop themes and a mobile generated pattern. The zoom suite covers Rewind at 100%, 125%, 150% and 200%. Camera browser tests check sticky stop visibility across the viewport matrix with generated video. Only with explicit synthetic screenshot authorization, use AEGIS_TEST_SCREENSHOTS=1 make test-camera-e2e to inspect additional active demo renders under ignored .aegis/vision. Do not capture live previews.

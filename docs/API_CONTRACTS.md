@@ -164,3 +164,15 @@ Requests are limited to 8,192 bytes, 32 entities, 128 actions and the [search ce
 POST `/api/v1/ai/recovery` accepts a closed object with `state` and optional pinned `model` (default qwen2.5:7b here only). Requires the standard mutation headers, authenticated session, core.recovery and core.generate. Only known binary boards with matching unique A–P identifiers, no empty slots and no explicit edges qualify. The prompt contains target, observation, locks and action conventions. No reference solution is supplied.
 
 The response contains the original inert `answer`, `structure` (valid, invalid or incomplete) and nullable `proposal`. Normal completion and at most 32 schema-valid swap or flip strings are required for translation. A valid empty array differs from null. Use recovery/evaluate for independent semantics, cost and permission checks. Existing inference timeouts and structured errors apply. Invalid board requests return 422. No endpoint applies changes outside simulation.
+
+## Rewind preview · 03B.3A
+
+Authenticated same-origin JSON POST under `/api/v1/rewind/preview/`. Send X-Aegis-CSRF header value 1. The 8192-byte bound, unique keys, closed bodies and redacted errors apply.
+
+| Path suffix | Body | 200 result |
+| --- | --- | --- |
+| start | attempt (new UUIDv4), consent (strict true) | ticket (UUID), remaining_ms (positive integer) |
+| check | attempt, ticket | same ticket and remaining_ms, no renewal |
+| stop | attempt, ticket | JSON null after closing an active consent |
+
+Core binds actor, login session, attempt, action and policy versions. Start is throttled. Refuse on missing authentication (401), policy or consent failure (403), unavailable scope (404), invalid input (422), throttling (429) or service outage (503). Treat every failed or malformed authorization response as terminal. No media endpoint exists. See [lifecycle](CAMERA.md).

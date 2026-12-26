@@ -59,6 +59,8 @@ test("inspection, category filter and CSV export", async () => {
   );
   expect(await screen.findByText("<b>B</b>")).toBeVisible();
   expect(screen.getByText("Single-model baseline")).toBeVisible();
+  expect(screen.getByText(/Synthetic benchmark fixture/)).toBeVisible();
+  expect(screen.queryByText(/a{64}|Ollama test/)).toBeNull();
   await userEvent.selectOptions(
     screen.getByLabelText("Filter category"),
     "permission",

@@ -837,6 +837,11 @@ if (process.env.AEGIS_TEST_PLAYGROUND === "1") {
       await page.getByLabel("Environment size").selectOption("32");
       await scenario(page, "Fresh batch");
       await expect(guide).toContainText("32 minimum actions");
+      await expect(page.locator(".process")).toContainText("can overlap");
+      await button(page, "Next rows").click();
+      await expect(page.getByLabel("Evidence for Doc_06")).toBeVisible();
+      await expect(page.getByLabel("Evidence for Doc_01")).toHaveCount(0);
+      await button(page, "Previous rows").click();
       await page.getByLabel("Evidence for Doc_01").selectOption("failed");
       await expect(guide).toContainText("Review required");
       await scenario(page, "Completed batch");
@@ -934,3 +939,5 @@ if (process.env.AEGIS_TEST_PLAYGROUND === "1") {
 
 import { uiSuite } from "./ui";
 if (process.env.AEGIS_UI_GATE) uiSuite(() => admin(), signin);
+import { visionSuite } from "./vision";
+if (process.env.AEGIS_UI_GATE) visionSuite(() => admin(), signin);

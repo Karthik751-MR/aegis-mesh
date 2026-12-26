@@ -59,3 +59,6 @@ Read docs/RECOVERY_PLAYGROUND.md and docs/DEMONSTRATION_GUIDE.md. Keep all obser
 
 ## Frontend quality since Phase 03B.4C
 For each frontend milestone read docs/DESIGN_SYSTEM.md and docs/VISUAL_TESTING.md. Capture affected pages before and after changes with synthetic fixtures only and explicit screenshot authorization. Inspect actual rendered images, computed contrast, keyboard focus, both themes, narrow screens and browser zoom. Extend coverage for changed interactions. Run make test-accessibility and make test-visual sequentially alongside applicable browser checks. Review candidate baselines individually and run a clean comparison. Never suppress a real failure or commit raw captures. Record limitations and any unavailable checks.
+
+## Phase 03B.3A camera
+Read docs/CAMERA.md. Keep getUserMedia behind a fresh explicit start, Core authorization and personal consent. Video only. Keep pixels and device metadata in Rewind browser memory. Fail closed, release late streams and never auto-resume. Use make test-vision and make benchmark-vision-synthetic with isolated fixtures. Never use physical media in automation. Live browser acceptance requires fresh, device-specific authorization for each session.
