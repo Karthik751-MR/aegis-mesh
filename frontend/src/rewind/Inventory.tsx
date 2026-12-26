@@ -1,3 +1,4 @@
+import type { Names } from "./Registration";
 import { workspaceReport } from "./quality";
 import {
   anchors,
@@ -180,9 +181,11 @@ export function Overlay({
 export function Inventory({
   s,
   reference,
+  names,
 }: {
   s: Snapshot;
   reference?: Reference;
+  names: Names;
 }) {
   const list = objects(s),
     current = list.filter(seen),
@@ -230,7 +233,9 @@ export function Inventory({
             {report.map((r) => (
               <div key={r.id}>
                 <strong>
-                  #{r.id} · {r.status}
+                  {names[r.id]
+                    ? names[r.id]?.name + " — " + r.status + " (#" + r.id + ")"
+                    : "#" + r.id + " · " + r.status}
                 </strong>
                 {r.displacement !== undefined && (
                   <small>
@@ -248,8 +253,9 @@ export function Inventory({
         {list.map((r, i) => (
           <div key={i}>
             <strong>
-              #{r.id} · {r.state}
+              {names[r.id]?.name} #{r.id} · {r.state}
             </strong>
+            {names[r.id] && <small>{names[r.id]?.source}</small>}
             {seen(r) && (
               <small>
                 {s.calibrated && !s.plane ? "Image" : "Position"} (

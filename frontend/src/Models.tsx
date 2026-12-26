@@ -1,3 +1,4 @@
+import { VisionCatalog } from "./VisionCatalog";
 import { Benchmark } from "./Benchmark";
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -387,6 +388,10 @@ export function Models({ user }: { user: Profile }) {
               )}
             </div>
           )}
+          <VisionCatalog
+            user={user.id}
+            admin={admin && user.permissions.includes("ai.benchmark")}
+          />
           {admin && user.permissions.includes("ai.benchmark") && (
             <Benchmark
               key={user.id}

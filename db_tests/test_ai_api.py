@@ -165,6 +165,7 @@ def test_admin_policy(target: Fixture, cluster: Target) -> None:
         == 403
     )
     assert c.post(AI + "benchmark", json={"task": "fact"}).status_code == 403
+    assert c.get(AI + "vision/diagram/0").status_code == 403
     assert p.calls == ["diagnostics", "json"]
     assert (
         c.patch(path, json={**edit, "expected_version": 2, "enabled": True}).status_code
@@ -237,3 +238,31 @@ def test_operator_missing_permission(target: Fixture, cluster: Target) -> None:
             conn.execute(
                 text("INSERT INTO role_permissions VALUES ('operator','ai.generate')")
             )
+
+
+def test_vision_policy_and_no_transport(target: Fixture, cluster: Target) -> None:
+    c, provider = target
+    catalog = AI + "vision/catalog"
+    demo = AI + "vision/diagram/0"
+    assert c.get(catalog).status_code == 401
+    assert c.get(demo).status_code == 401
+    join(c)
+    assert len(c.get(catalog).json()) == 3
+    assert c.get(demo).status_code == 403
+    promote(c, cluster)
+    assert c.get(demo).json()["verdict"] == "correct"
+    assert c.get(AI + "vision/diagram/21").status_code == 422
+    assert (
+        c.post(
+            AI + "generate", json={"text": "fixture", "images": ["SyntheticCanary"]}
+        ).status_code
+        == 422
+    )
+    assert (
+        c.post(
+            AI + "generate",
+            json={"text": "fixture", "model": "qwen3-vl:2b-instruct-q4_K_M"},
+        ).status_code
+        == 422
+    )
+    assert not provider.calls

@@ -28,7 +28,7 @@ def test_info(client: TestClient) -> None:
         "name": "Aegis Mesh",
         "version": "0.1.0",
         "phase": 3,
-        "milestone": "03B.3B.1",
+        "milestone": "03B.3C.1",
     }
 
 
@@ -107,6 +107,8 @@ def test_exception() -> None:
 
 def test_openapi(client: TestClient) -> None:
     schema = client.get("/api/openapi.json").json()
+    for path in ("vision/catalog", "vision/diagram/{index}"):
+        assert set(schema["paths"]["/api/v1/ai/" + path]) == {"get"}
     assert set(schema["paths"]) == {
         "/api/v1/health",
         "/api/v1/info",
@@ -122,6 +124,8 @@ def test_openapi(client: TestClient) -> None:
             for p in (
                 "status",
                 "diagnostics",
+                "vision/catalog",
+                "vision/diagram/{index}",
                 "generate",
                 "recovery",
                 "benchmark",

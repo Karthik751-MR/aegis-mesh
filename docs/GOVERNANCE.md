@@ -125,3 +125,6 @@ The dedicated rewind.preview action permits an operator or administrator with go
 ## 03B.3B · Marker scope
 
 The restricted rewind.markers rule requires the preview roles and permissions with explicit scoped consent. Bind the current camera gate revision and the enabled preview, rewind.analyze and rewind.reference revisions to the attempt. Validate them again on continuation. An administrator cannot substitute a previous preview ticket. The reference exists only in Rewind memory. The independent approval requirement for persistent rewind.store remains unchanged. No synthetic action calls a protected analysis endpoint.
+
+## Visual readiness · 03B.3C.1
+[Visual subscopes](VISUAL_INTELLIGENCE.md) constrain existing rules without adding grants. Checking a development diagram requires current benchmark and generation access. A marker session may display locally entered names. No preview, registration, prior consent or policy simulation authorizes machine-local image transfer. All future visual provider operations remain unavailable.

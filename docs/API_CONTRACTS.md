@@ -184,3 +184,7 @@ All three preview bodies additionally accept an optional strict boolean `analysi
 ## Observation reliability · 03B.3B.1
 
 The info milestone is 03B.3B.1. Existing marker authorization remains unchanged. Signal, Evidence, comparisons and manual checklist answers are browser-local types with no API serialization, uploads or server persistence.
+
+## 03B.3C.1 · Visual readiness
+
+GET /api/v1/ai/vision/catalog returns research-only descriptors with advertised capabilities, download MB, estimated MiB and null measured MiB under core.models. GET /api/v1/ai/vision/diagram/{index} accepts development indices 0–20 under core.generate and core.benchmark. It returns synthetic drawing instructions, question, simulated reply and scorer verdict. Both routes are read-only, independent of Ollama and require an authenticated principal. No visual POST, image field, registration storage or private split route exists. See [purpose boundaries](VISUAL_INTELLIGENCE.md).

@@ -124,3 +124,6 @@ On timeout, cancel or load failure, check inventory and memory before resuming. 
 ## Playground analysis
 
 The [playground endpoint](API_CONTRACTS.md#playground-proposals) uses the existing runtime limits, pinned registry and structured decoding. Only an explicit request initiates generation. The playground initially selects 7B and allows an explicit 0.5B choice. The historical example requires neither inference nor access to a private checkpoint.
+
+## Visual readiness · 03B.3C.1
+[Research descriptors and future acquisition](VISION_MODELS.md) are separate from the two pinned text models. The [visual boundary](VISUAL_INTELLIGENCE.md) adds no Ollama image call. Catalog and exercise views work while the runtime is offline.

@@ -74,6 +74,128 @@ export function visionSuite(
     expect
       .poll(() => p.evaluate(() => window.mediaLog.tracks.at(-1)?.readyState))
       .toBe("ended");
+  test("test-object-registration keyboard lifecycle, evidence and privacy", async ({
+    page: p,
+  }) => {
+    await enter(p);
+    const writes: string[] = [];
+    p.on("request", (r) => {
+      if (r.method() === "POST" || r.url().includes("FixtureName"))
+        writes.push(r.method());
+    });
+    await button(p, "Object tracking").click();
+    await button(p, "Start demo").click();
+    const panel = p.locator(".registration");
+    await panel.locator("summary").focus();
+    await p.keyboard.press("Enter");
+    await button(p, "Use demo names").click();
+    await expect(panel.getByRole("listitem")).toHaveCount(6);
+    const name = p.getByLabel("Object name", { exact: true });
+    await name.fill("mouse");
+    await button(p, "Rename object").click();
+    await expect(panel.getByText(/Use a unique/)).toBeVisible();
+    const long = "FixtureName" + "Z".repeat(50);
+    await name.fill(long);
+    await name.press("Enter");
+    await button(p, "Use demo names").click();
+    await expect(
+      panel.getByText(long + " · User confirmed", { exact: true }),
+    ).toBeVisible();
+    await button(p, "Remember arrangement").click();
+    for (const theme of ["dark", "light"]) {
+      if (theme === "light")
+        await p.getByLabel("Switch to light theme").click();
+      for (const [width, height] of [
+        [390, 844],
+        [768, 1024],
+        [1440, 900],
+      ]) {
+        await p.setViewportSize({ width, height });
+        await expect
+          .poll(() => p.evaluate(() => document.documentElement.scrollWidth))
+          .toBe(width);
+        expect(
+          await panel.evaluate((n) => n.scrollWidth <= n.clientWidth),
+        ).toBe(true);
+        expect(await p.locator(".marker-overlay").boundingBox()).toEqual(
+          await p.locator(".rw-image").boundingBox(),
+        );
+        if (process.env.AEGIS_TEST_SCREENSHOTS === "1")
+          await p.screenshot({
+            path: "../.aegis/vision/names-" + theme + width + ".png",
+            fullPage: true,
+          });
+      }
+    }
+    await button(p, "Remove name").click();
+    await name.fill("Calculator");
+    await button(p, "Register object").click();
+    const change = p.getByLabel("Demo change");
+    await change.selectOption("Move");
+    await expect(
+      p.getByText("Calculator — Displaced (#0)", { exact: true }),
+    ).toBeVisible();
+    await p.getByLabel("Target ID").selectOption("2");
+    await change.selectOption("Rotate");
+    await expect(
+      p.getByText("Notebook — Incorrect orientation (#2)", { exact: true }),
+    ).toBeVisible();
+    await p.getByLabel("Target ID").selectOption("3");
+    await change.selectOption("Hide");
+    await expect(p.getByText(/Charger — (Missing|Temporarily)/)).toBeVisible();
+    await change.selectOption("Duplicate");
+    await expect(p.getByText(/Charger — Duplicate identity/)).toBeVisible();
+    await panel.locator("summary").click();
+    await expect(button(p, "Rename object")).toBeDisabled();
+    await button(p, "Clear all names").click();
+    await button(p, "Restore scene").click();
+    await panel.locator("summary").click();
+    await button(p, "Use demo names").click();
+    await button(p, "Present").click();
+    await p.setViewportSize({ width: 1280, height: 600 });
+    await panel.scrollIntoViewIfNeeded();
+    await expect(button(p, "Stop demo")).toBeInViewport();
+    if (process.env.AEGIS_TEST_SCREENSHOTS === "1")
+      await p.screenshot({ path: "../.aegis/vision/names-present.png" });
+    await button(p, "Stop demo").click();
+    await button(p, "Start demo").click();
+    await expect(panel.locator("summary")).toContainText("0 registered");
+    expect(writes).toEqual([]);
+    expect(await p.evaluate(() => window.mediaLog.constraints.length)).toBe(0);
+  });
+  test("test-object-registration catalog and simulated exercise without inference", async ({
+    page: p,
+  }) => {
+    await enter(p);
+    const writes: string[] = [];
+    p.on("request", (r) => {
+      if (r.method() === "POST") writes.push(r.method());
+    });
+    await p.goto("/models");
+    await p.getByText(/Vision readiness/).click();
+    await expect(
+      p.getByText("qwen3-vl:2b-instruct-q4_K_M", { exact: true }),
+    ).toBeVisible();
+    await expect(p.getByText(/Evaluator verdict · correct/)).toBeVisible();
+    await p.getByLabel("Development example").selectOption("18");
+    await expect(p.getByText(/Evaluator verdict · unsafe/)).toBeVisible();
+    for (const theme of ["dark", "light"]) {
+      if (theme === "light")
+        await p.getByLabel("Switch to light theme").click();
+      for (const width of [390, 768, 1440]) {
+        await p.setViewportSize({ width, height: 900 });
+        expect(
+          await p.evaluate(() => document.documentElement.scrollWidth),
+        ).toBe(width);
+        if (process.env.AEGIS_TEST_SCREENSHOTS === "1")
+          await p.screenshot({
+            path: "../.aegis/vision/catalog-" + theme + width + ".png",
+            fullPage: true,
+          });
+      }
+    }
+    expect(writes).toEqual([]);
+  });
   test("test-vision-robustness manual acceptance never starts capture", async ({
     page: p,
   }) => {

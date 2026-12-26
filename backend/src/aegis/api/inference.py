@@ -19,8 +19,11 @@ from aegis.core.inference import (
     Runtime,
     Status,
 )
+from aegis.core.policy import visual_scope
 from aegis.core.recovery.proposals import BoardRequest, Generated, decode
-from fastapi import APIRouter, Depends, Request
+from aegis.core.vision import CANDIDATES, VisionModelDescriptor
+from aegis.core.vision_evaluation import TASKS, Exercise, exercise
+from fastapi import APIRouter, Depends, Path, Request
 from starlette.concurrency import run_in_threadpool
 
 from .accounts import WRITE_HEADERS, SessionCookie
@@ -155,3 +158,20 @@ async def propose(
     permit: Annotated[Permit, Depends(guard("core.generate", recovery=True))],
 ) -> Generated:
     return decode(await run(request, permit, board.prompt()))
+
+
+@router.get("/vision/catalog")
+def visual_catalog(
+    permit: Annotated[Permit, Depends(guard("core.models"))],
+) -> tuple[VisionModelDescriptor, ...]:
+    return CANDIDATES
+
+
+@router.get("/vision/diagram/{index}")
+def visual_diagram(
+    permit: Annotated[Permit, Depends(guard("core.benchmark"))],
+    index: Annotated[int, Path(ge=0, lt=len(TASKS))],
+) -> Exercise:
+    if not visual_scope("evaluation", permit.action):
+        raise Failure("vision_denied", 403)
+    return exercise(index)

@@ -141,3 +141,14 @@ benchmark-vision-reliability:
 .PHONY: benchmark-markers-contrast
 benchmark-markers-contrast:
 	cd frontend && pnpm exec node tools/benchmark.mjs --contrast
+
+.PHONY: test-multimodal test-vision-language test-object-registration audit-vision-benchmark
+test-multimodal:
+	$(PY) -m pytest -q tests/test_multimodal.py db_tests/test_ai_api.py
+test-vision-language:
+	$(PY) -m pytest -q tests/test_vision_language.py
+test-object-registration:
+	cd frontend && pnpm exec vitest run src/rewind/Registration.test.tsx
+	AEGIS_UI_GATE=test-object-registration PYTHONPATH=backend/src $(PY) -m scripts.auth_browser
+audit-vision-benchmark:
+	PYTHONPATH=backend/src $(PY) -m scripts.audit_vision

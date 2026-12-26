@@ -34,3 +34,6 @@ The entire script works offline with local PostgreSQL, API and UI. For live infe
 ## Rewind · Synthetic reliability walkthrough
 
 With the configured database running, use `make dev` and open [Rewind](http://127.0.0.1:5173/rewind) → Object tracking. Keep default four anchors and tolerances. Activate **Start reliability demo & remember**. Observe a stable six-object reference, a change to #0, a pause under local glare, then a fresh displacement. Choose **Restore scene** for an observed match. Try **Combine visual disturbances** with Rotate or Exchange. Restore image quality removes the sliders' effects while preserving the selected change. Stop demo clears the arrangement. See [manual acceptance](OBSERVATION_QUALITY.md) for a separate authorized session.
+
+## 03B.3C.1 · Named objects
+Follow [the synthetic registration walkthrough](VISUAL_INTELLIGENCE.md#register-and-demonstrate). Compare manual names with fixture labels, then open Model Management → Vision readiness → Diagram 21 as an administrator. Inspect the deliberately incorrect simulated answer. No downloads or hardware are needed.

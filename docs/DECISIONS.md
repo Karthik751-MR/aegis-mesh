@@ -81,3 +81,7 @@ Use the verified OpenCV.js 4.12.0-release.1 build in a dedicated worker. Keep th
 ## 03B.3B.1 · Separate recognition from verification
 
 Retain the pinned detector and full resolution. Stretch only a measurable bright low-span crop once before decoding. This recovered the historical six-marker dropout without an extra worker pass. Treat enhanced poses as provisional. A complete fresh calibrated comparison is required for an observed match. Missing, stale and near-limit evidence blocks release even when part of the scene is stable. Keep print acceptance manual, ephemeral and separate from Core consent. No additional packages, services, model assets or schema changes. See [trade-offs](ROBUSTNESS_RESULTS.md).
+
+## 03B.3C.1 · Visual readiness before inference
+
+Keep one Runtime and the existing pinned text adapter. A research descriptor carries advertised capabilities only. Narrow existing read permissions for fixed diagram exercises and explicitly deny image inference. Manual associations join session marker IDs at display time, so a rename cannot mutate geometry. Use 2B Qwen3-VL Instruct Q4_K_M as the first proposed trial under future approval. See [selection and uncertainties](VISION_MODELS.md). No schema migration or new executable governance grant.

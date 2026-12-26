@@ -405,3 +405,20 @@ def simulate(scenario: Scenario, policy: Policy | None) -> Verdict:
         ),
         policy,
     )
+
+
+# Subscopes narrow existing rules. No new persisted grant or inferred camera consent.
+VISUAL_SCOPES = {
+    "evaluation": "core.benchmark",
+    "registration": MARKERS,
+    "description": "rewind.analyze",
+    "question": "rewind.analyze",
+    "inference": "rewind.analyze",
+    "camera_analysis": "rewind.analyze",
+}
+
+
+def visual_scope(operation: str, action: str, *, browser_only: bool = False) -> bool:
+    if VISUAL_SCOPES.get(operation) != action:
+        return False
+    return operation == "evaluation" or (operation == "registration" and browser_only)

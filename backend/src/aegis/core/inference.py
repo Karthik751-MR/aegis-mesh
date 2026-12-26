@@ -9,7 +9,8 @@ from uuid import UUID
 from aegis.config import Settings
 from pydantic import Field, field_validator
 
-from .policy import Closed
+from .policy import Closed, visual_scope
+from .vision import TEXT, Capability, MultimodalRequest, VisionResponse
 
 MODEL: Literal["qwen2.5:0.5b"] = "qwen2.5:0.5b"
 DIGEST = "a8b0c51577010a279d933d14c2a8ab4b268079d44c5c8830c0a93900f1827c67"
@@ -58,7 +59,7 @@ class Model(Closed):
     quantization: str | None = None
     family: str = "qwen2"
     loaded: bool
-    capabilities: tuple[str, ...] = ("text", "structured_json", "provider_stream")
+    capabilities: tuple[Capability, ...] = TEXT
 
 
 class Status(Closed):
@@ -137,6 +138,25 @@ class Runtime:
         self.config = config
         self.provider = provider
         self.slots = asyncio.Semaphore(config.ai_max_concurrent_requests)
+
+    async def visual(
+        self,
+        request: MultimodalRequest,
+        *,
+        action: str,
+        now_ms: int,
+        cancelled: bool = False,
+    ) -> VisionResponse:
+        """No approved image model or transport. Never fall through to generate."""
+        if cancelled:
+            raise Failure("cancelled", 409)
+        if not 0 <= now_ms - request.evidence.observed_ms < 1000:
+            raise Failure("stale_observation", 409)
+        if not visual_scope(request.operation, action):
+            raise Failure("vision_denied", 403)
+        if request.model in PINS:
+            raise Failure("unsupported_capability", 422)
+        raise Failure("vision_unavailable")
 
     async def bounded[T](self, work: Callable[[], Awaitable[T]], seconds: float) -> T:
         if not self.config.ai_enabled:

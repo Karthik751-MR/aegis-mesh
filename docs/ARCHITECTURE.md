@@ -106,3 +106,6 @@ Rewind runs in the existing React client. Browser video or generated canvas → 
 ## 03B.3B · Rewind marker processing
 
 The camera controller optionally feeds VisionSession a local image. A worker decodes pixels with OpenCV.js. SpatialTracker validates the current plane and tracks identities. The React view owns session references and presents measured discrepancies. [Vision components](MARKER_VISION.md) stay within Rewind. Core governs access and remains the sole future planner and independent verifier.
+
+## 03B.3C.1
+Core holds visual metadata contracts, deny-only inference routing, resource admission estimates and the development diagram evaluator. Rewind owns transient human labels and marker evidence. [Visual privacy and authority](VISUAL_INTELLIGENCE.md) describe the future consent boundary. Ghost and Echo are unchanged.

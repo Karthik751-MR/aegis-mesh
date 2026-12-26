@@ -67,3 +67,6 @@ Synthetic Chrome trials only. Printed identity can be copied, covered or misread
 ## 03B.3B.1 · Observation evidence
 
 [Static synthetic tests](ROBUSTNESS_RESULTS.md) cannot establish webcam performance. Saturated paper resembles reflections. Sparse extrema can miss local blur. Hidden duplicates, drift, non-planarity and misplaced anchors can defeat otherwise stable geometry. Enhancement cannot restore clipped detail. The conservative workspace withheld 24 additional valid synthetic targets. No physical guidance, depth, persistent acceptance record or physical pass is implied.
+
+## 03B.3C.1
+The visual catalog is an offline research shortlist. Runtime fit, image support in the installed client/server pair, latency and accuracy remain unmeasured. [Diagram v1](VISION_EVALUATION.md) is a synthetic evaluator check. A typed name is an association that can become wrong if a marker changes hands. No model suggestion, physical acceptance, persistent registration, scene upload or language-driven recovery is enabled.

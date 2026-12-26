@@ -1,3 +1,4 @@
+import { RegistrationPanel, type Names } from "./Registration";
 import { Acceptance, Observation, Disturbances } from "./Observation";
 import { paint, defaults } from "./effects";
 import { freshness, visibilityHint } from "./quality";
@@ -113,6 +114,7 @@ export default function Rewind({ user }: { user: Profile }) {
     tracking = tab >= 1 && tab <= 3;
   const [calibrated, calibrate] = useState(true),
     [windowSize, setWindow] = useState(3);
+  const [names, setNames] = useState<Names>({});
   const [snapshot, observe] = useState<Snapshot>(),
     [reference, save] = useState<Reference>();
   const [tolerance, setTolerance] = useState(4),
@@ -140,6 +142,7 @@ export default function Rewind({ user }: { user: Profile }) {
     observe(undefined);
   }
   function clear() {
+    setNames({});
     cancelDemo();
     vision.current?.reset();
     save(undefined);
@@ -307,6 +310,7 @@ export default function Rewind({ user }: { user: Profile }) {
       stats: setStats,
       end(reason) {
         cancelDemo();
+        setNames({});
         session.current = null;
         vision.current = null;
         save(undefined);
@@ -481,7 +485,13 @@ export default function Rewind({ user }: { user: Profile }) {
           {tracking && snapshot && (
             <>
               <Observation s={snapshot} reference={reference} live={live} />
-              <Inventory s={snapshot} reference={reference} />
+              <RegistrationPanel
+                s={snapshot}
+                names={names}
+                setNames={setNames}
+                live={live}
+              />
+              <Inventory s={snapshot} reference={reference} names={names} />
             </>
           )}
           <section className="rw-panel">
@@ -720,8 +730,8 @@ export default function Rewind({ user }: { user: Profile }) {
                     </summary>
                     {reference.objects.map((r) => (
                       <p key={r.id}>
-                        #{r.id} · {r.x.toFixed(3)}, {r.y.toFixed(3)} ·{" "}
-                        {r.angle.toFixed(1)}°
+                        {names[r.id]?.name} #{r.id} · {r.x.toFixed(3)},{" "}
+                        {r.y.toFixed(3)} · {r.angle.toFixed(1)}°
                       </p>
                     ))}
                   </details>

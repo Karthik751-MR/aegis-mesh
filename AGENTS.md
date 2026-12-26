@@ -68,3 +68,6 @@ Read docs/MARKER_VISION.md and docs/MARKER_BENCHMARK.md. Preserve the local DICT
 
 ## Phase 03B.3B.1 observation checks
 Read docs/OBSERVATION_QUALITY.md, docs/ROBUSTNESS_PROTOCOL.md and docs/ROBUSTNESS_RESULTS.md. Keep the historical renderer and frozen seeds intact. Use development for changes and report coverage with accuracy. Separate provisional research scores from released observations. Require fresh complete evidence for a match. Run make test-observation-quality and make test-vision-robustness. Run marker, print and sustained benchmarks individually on their shared port. Manual acceptance stays in page memory. Never treat a checklist result as camera permission.
+
+## Phase 03B.3C.1 · Visual intelligence
+Read docs/VISUAL_INTELLIGENCE.md, docs/VISION_MODELS.md and docs/VISION_EVALUATION.md. Keep research descriptors separate from text pins. No model pull, live inference, crop upload or implicit camera authorization. Preserve user-confirmed browser names. Run make test-multimodal, make test-vision-language, make test-object-registration and make audit-vision-benchmark separately. Use development diagrams only. Keep private seeds, evaluation keys and future raw responses isolated. A simulated answer is never evidence of model performance.

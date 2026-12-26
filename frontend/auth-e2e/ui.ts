@@ -190,6 +190,14 @@ export function uiSuite(
         "models",
       ]) {
         await open(p, path);
+        if (path === "models") {
+          await p.getByText(/Vision readiness/).click();
+          await p.getByLabel("Development example").selectOption("20");
+          await expect(
+            p.getByText("Identify the desk items from left to right."),
+          ).toBeVisible();
+          await expect(p.getByText(/2b-instruct-q4_K_M/)).toBeVisible();
+        }
         await shot((path || "overview") + "-" + theme);
         if (process.env.AEGIS_TEST_SCREENSHOTS === "1") {
           await p.setViewportSize({ width: 1920, height: 1080 });
@@ -216,6 +224,16 @@ export function uiSuite(
           await p.addStyleTag({
             content: ".rw-readout span:nth-child(2) {visibility:hidden}",
           });
+          await p.locator(".registration summary").click();
+          await button(p, "Use demo names").click();
+          await expect(
+            p.getByText("Calculator — Displaced (#0)", { exact: true }),
+          ).toBeVisible();
+          await p.evaluate(
+            () =>
+              document.activeElement instanceof HTMLElement &&
+              document.activeElement.blur(),
+          );
           await shot("markers-" + theme);
           await button(p, "Stop demo").click();
         }
@@ -394,6 +412,8 @@ export function uiSuite(
           await expect(p.getByText(/6 sightings · 6 stable/)).toBeVisible();
           await p.getByText("Setup and measurements").click();
           await p.getByText("Combine visual disturbances").click();
+          await p.locator(".registration summary").click();
+          await button(p, "Use demo names").click();
           await scan(p, theme + " markers");
           await button(p, "Stop demo").click();
           await button(p, "Marker setup").click();
@@ -425,6 +445,10 @@ export function uiSuite(
           }
         }
         if (path === "models") {
+          await p.getByText(/Vision readiness/).click();
+          await expect(p.getByLabel("Development example")).toBeVisible();
+          await expect(p.getByText(/Simulated response ·/)).toBeVisible();
+          await scan(p, theme + " vision catalog");
           await p.getByLabel("Approved model").selectOption("qwen2.5:7b");
           await expect(button(p, "Run inference")).toBeDisabled();
           await scan(p, "switch");

@@ -347,3 +347,30 @@ main:has(.rw-studio) {
 .rw-studio details .rw-sliders {
   margin-block: 14px;
 }
+.registration,
+.marker-list,
+.rw-studio details p {
+  overflow-wrap: anywhere;
+}
+.registration summary svg {
+  display: inline;
+  vertical-align: middle;
+  margin-right: 8px;
+}
+.registration input {
+  background: var(--raised);
+  color: var(--text);
+  border: 1px solid var(--control);
+  border-radius: 8px;
+  min-height: 40px;
+  width: 100%;
+  padding: 8px;
+  font: inherit;
+}
+.registration ul {
+  padding-inline-start: 20px;
+  line-height: 1.8;
+}
+.registration .rw-tools {
+  margin-block: 12px;
+}
