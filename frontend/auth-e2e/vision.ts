@@ -70,6 +70,94 @@ export function visionSuite(
     await p.getByRole("checkbox").check();
     await button(p, "Start Camera").click();
   }
+  test("test-vision-inference keyboard, cancellation and synthetic privacy", async ({
+    page: p,
+  }) => {
+    await enter(p);
+    const installation = {
+      model: "qwen3-vl:2b-instruct-q4_K_M",
+      digest: "a".repeat(64),
+      size: 1930568531,
+      capabilities: ["completion", "vision"],
+      resident: null,
+      vram: null,
+      conflict: false,
+      quantization: "Q4_K_M",
+      version: "mock",
+    };
+    await p.route("**/ai/vision/status", (r) =>
+      r.fulfill({ json: installation }),
+    );
+    let calls = 0;
+    await p.route("**/ai/vision/evaluate", async (r) => {
+      const trial = r.request().postDataJSON();
+      expect(trial).toEqual({
+        model: installation.model,
+        suite: "development",
+        index: 0,
+        variant: "C",
+      });
+      calls++;
+      if (calls === 1)
+        await new Promise((resolve) => setTimeout(resolve, 1200));
+      if (calls === 3)
+        return r.fulfill({ status: 403, json: { code: "denied" } });
+      return r.fulfill({
+        json: {
+          trial,
+          installation,
+          elapsed_ms: 240,
+          reason: "stop",
+          raw: JSON.stringify({ answer: "mock" + "x".repeat(220) }),
+          parsed: { answer: "mock circle", abstain: false },
+          verdict: "wrong",
+        },
+      });
+    });
+    await p.goto("/models");
+    await p.getByText(/Vision readiness/).click();
+    const run = button(p, "Evaluate diagram");
+    await expect(run).toBeEnabled();
+    await run.focus();
+    await p.keyboard.press("Enter");
+    await expect.poll(() => calls).toBe(1);
+    await button(p, "Cancel evaluation").click();
+    await expect(p.getByText(/Late answers discarded/)).toBeVisible();
+    await run.click();
+    await expect(p.getByText("mock circle")).toBeVisible();
+    await expect(
+      p.getByText("Simulated response · Browser test", { exact: true }),
+    ).toBeVisible();
+    await p.getByText("Original model output").click();
+    await p.getByText(/Historical comparison · Counting/).click();
+    await expect
+      .poll(() =>
+        p
+          .getByAltText("One red circle")
+          .evaluate((el) => (el as HTMLImageElement).naturalWidth),
+      )
+      .toBe(320);
+    for (const theme of ["dark", "light"]) {
+      if (theme === "light")
+        await p.getByLabel("Switch to light theme").click();
+      for (const width of [360, 768, 1440]) {
+        await p.setViewportSize({ width, height: 900 });
+        expect(
+          await p.evaluate(() => document.documentElement.scrollWidth),
+        ).toBe(width);
+        if (process.env.AEGIS_TEST_SCREENSHOTS === "1")
+          await p
+            .getByRole("region", { name: "Local visual intelligence" })
+            .screenshot({
+              path: "../.aegis/vision/vlm-" + theme + width + ".png",
+            });
+      }
+    }
+    await run.click();
+    await expect(p.getByText(/Access denied. Check/)).toBeVisible();
+    await expect(p.getByText("mock circle")).toHaveCount(0);
+    expect(await p.evaluate(() => window.mediaLog.constraints)).toEqual([]);
+  });
   const released = (p: Page) =>
     expect
       .poll(() => p.evaluate(() => window.mediaLog.tracks.at(-1)?.readyState))

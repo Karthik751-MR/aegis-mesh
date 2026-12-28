@@ -38,6 +38,7 @@ Pygments==2.21.0
 pytest==9.2.0
 python-dotenv==1.2.4
 referencing==0.37.0
+resvg-py==0.6.0
 rpds-py==2026.9.1
 ruff==0.17.8
 SQLAlchemy==2.1.10

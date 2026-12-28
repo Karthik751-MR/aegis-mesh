@@ -266,3 +266,22 @@ def test_vision_policy_and_no_transport(target: Fixture, cluster: Target) -> Non
         == 422
     )
     assert not provider.calls
+
+
+def test_synthetic_vision_scope(target: Fixture, cluster: Target) -> None:
+    c, p = target
+    url = AI + "vision/evaluate"
+    body = dict(
+        model="qwen3-vl:2b-instruct-q4_K_M", suite="development", variant="C", index=0
+    )
+    assert c.post(url, json=body).status_code == 401
+    join(c)
+    assert c.post(url, json=body).status_code == 403
+    assert c.get(AI + "vision/preview/0").status_code == 403
+    promote(c, cluster)
+    assert c.post(url, json=body, headers={"x-aegis-csrf": "0"}).status_code == 403
+    denied = c.post(url, json={**body, "image": "SecretImage"})
+    assert denied.status_code == 422 and "SecretImage" not in denied.text
+    assert c.get(AI + "vision/preview/0").content.startswith(b"\x89PNG")
+    assert c.post(url, json=body).json()["code"] == "vision_unavailable"
+    assert not p.calls

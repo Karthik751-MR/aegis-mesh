@@ -1,3 +1,4 @@
+import { VisionRun } from "./VisionRun";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
@@ -136,17 +137,16 @@ export function VisionCatalog({
       onToggle={(e) => setOpen(e.currentTarget.open)}
     >
       <summary style={{ cursor: "pointer", fontWeight: 650 }}>
-        Vision readiness · Image inference disabled
+        Vision readiness · Synthetic diagrams only
       </summary>
       <p>
         Approved Qwen 2.5 models accept text and constrained JSON only. Camera
         preview never grants image inference.
       </p>
-      <h3>Ollama research candidates</h3>
+      <h3>Ollama model specifications</h3>
       <p>
-        Registry listings only · No installation or local evaluation. Memory
-        figures are planning estimates including working space. Actual usage is
-        unmeasured.
+        Only the 2B model is eligible for local evaluation. Memory figures below
+        are planning estimates including working space.
       </p>
       {models.isError ? (
         <p>Catalog unavailable.</p>
@@ -170,7 +170,7 @@ export function VisionCatalog({
           <h3>Diagram v1 · Synthetic evaluation</h3>
           <p>
             The test stub always answers “circle”. Explore correct and
-            deliberately incorrect responses. No model runs.
+            deliberately incorrect responses. This example runs without a model.
           </p>
           <label>
             Development example{" "}
@@ -186,6 +186,9 @@ export function VisionCatalog({
             <p>Evaluation unavailable.</p>
           ) : (
             demo.data && <Diagram result={demo.data} />
+          )}
+          {open && demo.data && (
+            <VisionRun key={user + ":" + index} user={user} index={index} />
           )}
         </>
       )}

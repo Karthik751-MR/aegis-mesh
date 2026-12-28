@@ -21,6 +21,9 @@ const button = (p: Page, name: string) =>
 async function setup(p: Page, resize = true) {
   await p.emulateMedia({ reducedMotion: "reduce" });
   if (resize) await p.setViewportSize({ width: 1440, height: 900 });
+  await p.route("**/ai/vision/status", (r) =>
+    r.fulfill({ status: 503, json: { code: "runtime_offline" } }),
+  );
   const models = ["qwen2.5:0.5b", "qwen2.5:7b"].map((name, i) => ({
     name,
     digest: (i ? "b" : "a").repeat(64),
@@ -304,8 +307,18 @@ export function uiSuite(
         for (const theme of ["dark", "light"]) {
           if (theme === "light")
             await p.getByLabel("Switch to light theme").click();
-          for (const path of ["", "dashboard", "rewind", "recovery"]) {
+          for (const path of [
+            "",
+            "dashboard",
+            "rewind",
+            "models",
+            "recovery",
+          ]) {
             await open(p, path);
+            if (path === "models") {
+              await p.getByText(/Vision readiness/).click();
+              await expect(p.getByAltText(/Exact model input/)).toBeVisible();
+            }
             const metrics = await p.evaluate(() => [
               devicePixelRatio,
               innerWidth,

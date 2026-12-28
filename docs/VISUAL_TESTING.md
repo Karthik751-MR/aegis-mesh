@@ -47,3 +47,8 @@ The visual gate now includes two desktop themes and a mobile generated pattern. 
 ## Marker views
 
 The 21 comparisons include generated displacement overlays in both themes. Only the variable elapsed-time field is hidden in the two new baseline captures. Unmasked responsive checks cover both themes, reduced motion, mirror, presentation and sticky stop. With explicit synthetic screenshot authorization, AEGIS_TEST_SCREENSHOTS=1 make test-rewind-e2e also captures 390, 768 and 1920 px layouts under ignored .aegis/vision.
+
+## Visual inference · 03B.3C.2
+Run `AEGIS_TEST_SCREENSHOTS=1 make test-vision-inference` separately for dark and light synthetic panels at 360, 768 and 1440 px under ignored .aegis/vision. These use a mock installation and intercepted response, real server PNGs and the labeled historical comparison. The test checks keyboard submission, cancellation, denial, no media requests and long text wrapping. The two Model Management baselines exercise offline vision and simulated text inventory. The two overview baselines reflect the milestone footer.
+
+Reviewed the four changed baselines individually against 4376226. The model page now includes an exact PNG preview with offline controls, and the overview footer identifies 03B.3C.2. The browser zoom test opens the vision panel in both themes at 100%, 125%, 150% and 200%. The focused mock fixture labels its response as simulated. On 360 px the historical pair stacks and the long JSON wraps. The 768 and 1440 px panels place the pair side by side.

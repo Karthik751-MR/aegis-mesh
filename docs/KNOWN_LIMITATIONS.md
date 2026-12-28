@@ -70,3 +70,7 @@ Synthetic Chrome trials only. Printed identity can be copied, covered or misread
 
 ## 03B.3C.1
 The visual catalog is an offline research shortlist. Runtime fit, image support in the installed client/server pair, latency and accuracy remain unmeasured. [Diagram v1](VISION_EVALUATION.md) is a synthetic evaluator check. A typed name is an association that can become wrong if a marker changes hands. No model suggestion, physical acceptance, persistent registration, scene upload or language-driven recovery is enabled.
+
+## Phase 03B.3C.2 · Synthetic visual inference
+
+The [87 development requests](VLM.md) demonstrate limited diagram sensitivity and unreliable abstention. One GPU, one runtime and ordered trials with likely cache reuse. No separate encoder residency reading, CPU-only validation, camera inference, held-out score or recovery authority. The dedicated loopback service assumes a trusted local machine. Cancellation discards late responses and closes HTTP work but cannot guarantee immediate GPU preemption.

@@ -24,6 +24,8 @@ from .inference import (
     Status,
 )
 from .telemetry import sample
+from .vision_evaluation import Reply, score
+from .vlm import PIN, SIZE, TAG, Installation, Result, Trial, ready
 
 
 class Wire(BaseModel):
@@ -42,6 +44,7 @@ class Details(Wire):
 
 
 class Entry(Wire):
+    capabilities: list[str] = Field(default_factory=list)
     name: str
     digest: str
     size: int = Field(ge=0)
@@ -63,6 +66,7 @@ class Chunk(Wire):
     eval_count: int | None = Field(default=None, ge=0)
     prompt_eval_count: int | None = Field(default=None, ge=0)
     load_duration: int | None = Field(default=None, ge=0)
+    prompt_eval_duration: int | None = Field(default=None, ge=0)
     eval_duration: int | None = Field(default=None, ge=0)
 
 
@@ -208,9 +212,9 @@ class Ollama:
             (name, item) for name in PINS if (item := self.approved(running, name))
         ]
         hw = await asyncio.to_thread(sample)
-        if not loaded:
+        if not loaded and not running:
             return Diagnostics(hardware=hw, residency="unloaded")
-        if len(loaded) > 1:
+        if len(loaded) != 1 or any(e.name == TAG for e in running):
             return Diagnostics(hardware=hw, residency="unknown")
         name, item = loaded[0]
         gpu = item.size_vram
@@ -324,5 +328,88 @@ class Ollama:
             elapsed_ms=(perf_counter() - started) * 1000,
             tokens_per_second=last.eval_count * 1e9 / last.eval_duration
             if last.eval_duration and last.eval_count is not None
+            else None,
+        )
+
+    async def installation(self) -> Installation:
+        if self.config.ai_base_url != "http://127.0.0.1:11435":
+            raise Failure("vision_denied", 403)
+        async with self.response("/api/version") as r:
+            version = Version.model_validate_json(await self.read(r, 1024)).version
+        matches = [e for e in await self.inventory("/api/tags") if e.name == TAG]
+        if not matches:
+            raise Failure("model_missing")
+        running = await self.inventory("/api/ps")
+        warm = [e for e in running if e.name == TAG]
+        if len(matches) != 1 or len(warm) > 1 or matches[0].size != SIZE:
+            raise Failure("model_unapproved")
+        for item in matches + warm:
+            if (
+                item.digest != PIN
+                or item.remote_model
+                or item.remote_host
+                or item.details.family != "qwen3vl"
+                or item.details.format != "gguf"
+                or item.details.quantization_level != "Q4_K_M"
+                or item.details.parameter_size != "1.7B"
+            ):
+                raise Failure("model_unapproved")
+        caps = matches[0].capabilities
+        if not {"vision", "completion"} <= set(caps):
+            raise Failure("unsupported_capability", 422)
+        return Installation(
+            version=version,
+            capabilities=[x for x in ("completion", "vision", "tools") if x in caps],
+            resident=warm[0].size if warm else None,
+            vram=warm[0].size_vram if warm else None,
+            conflict=len(running) != len(warm),
+        )
+
+    async def evaluate(self, uid: UUID, trial: Trial) -> Result:
+        started = perf_counter()
+        before = await self.installation()
+        if before.conflict:
+            raise Failure("model_in_use", 429)
+        warm = before.resident is not None
+        hw = await asyncio.to_thread(sample)
+        if not ready(hw.ram_available_mib or 0, hw.free_mib or 0, warm):
+            raise Failure("insufficient_memory")
+        start = perf_counter()
+        body, image = trial.prepare(uid)
+        prep = (perf_counter() - start) * 1000
+        async with self.response("/api/generate", body) as r:
+            chunk = self.parse(await self.read(r, 65536))
+            if (
+                chunk.model != TAG
+                or not chunk.done
+                or (chunk.eval_count or 0) > 96
+                or len(chunk.response) > 8192
+            ):
+                raise Failure("invalid_response", 502)
+        after = await self.installation()
+        if after.conflict or not after.resident or after.version != before.version:
+            raise Failure("stale_observation", 409)
+        verdict = score(trial.case(), chunk.response)
+        return Result(
+            request_id=uid,
+            trial=trial,
+            installation=after,
+            image_sha256=image,
+            raw=chunk.response,
+            parsed=Reply.model_validate_json(chunk.response)
+            if verdict != "invalid"
+            else None,
+            verdict=verdict,
+            reason=chunk.done_reason,
+            warm=warm,
+            preprocess_ms=prep,
+            elapsed_ms=(perf_counter() - started) * 1000,
+            load_ms=ms(chunk.load_duration),
+            prompt_ms=ms(chunk.prompt_eval_duration),
+            generation_ms=ms(chunk.eval_duration),
+            input_tokens=chunk.prompt_eval_count,
+            output_tokens=chunk.eval_count,
+            tokens_per_second=chunk.eval_count * 1e9 / chunk.eval_duration
+            if chunk.eval_duration and chunk.eval_count is not None
             else None,
         )

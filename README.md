@@ -3,7 +3,9 @@
 
 Aegis-Mesh: An AI Control Plane for Secure Enterprise AI Governance and Multi-Model Orchestration
 
-Phase 03B.3C.1 adds [session object names and visual readiness](docs/VISUAL_INTELLIGENCE.md), [candidate screening](docs/VISION_MODELS.md) and [Diagram v1](docs/VISION_EVALUATION.md). Try Rewind → Object tracking → Start demo → Object names → Use demo names. Model Management → Vision readiness shows research candidates and an administrator-only synthetic exercise. Image inference remains disabled.
+Phase 03B.3C.2 enables [local Qwen3-VL evaluation](docs/VLM.md) for administrators on server-generated diagrams only. [Measured development results](docs/VLM_RESULTS.md) include incorrect and withheld answers. Run `make test-vision-inference` with disposable PostgreSQL for offline tests. On an authorized, provisioned host use `make ai-start`, then Model Management → Vision readiness → Development example → Evaluate diagram. Camera pixels stay in Rewind.
+
+Phase 03B.3C.1 adds [session object names and visual readiness](docs/VISUAL_INTELLIGENCE.md), [candidate screening](docs/VISION_MODELS.md) and [Diagram v1](docs/VISION_EVALUATION.md). Try Rewind → Object tracking → Start demo → Object names → Use demo names. Model Management → Vision readiness shows research candidates and an administrator-only synthetic exercise.
 
 Phase 03B.3B.1 adds [observation checks and manual acceptance](docs/OBSERVATION_QUALITY.md). With a configured account and database, run `make db-up`, `make db-check`, then `make dev`. Open [Rewind](http://127.0.0.1:5173/rewind) → Object tracking → **Start reliability demo & remember**. This uses synthetic pixels only. [Frozen results and reproduction](docs/ROBUSTNESS_RESULTS.md).
 

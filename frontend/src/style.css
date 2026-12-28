@@ -118,6 +118,9 @@ nav svg {
   padding: 8px;
   z-index: 5;
 }
+.skip:not(:focus) {
+  clip-path: inset(50%);
+}
 .skip:focus {
   top: 10px;
 }

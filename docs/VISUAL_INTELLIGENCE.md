@@ -1,5 +1,7 @@
 # Visual intelligence boundary · 03B.3C.1
 
+**03B.3C.2 update.** [The 2B experiment](VLM.md) now supplies genuine measurements for fixed synthetic diagrams only. [Results](VLM_RESULTS.md) preserve the original evaluator. The earlier screening and architecture below describe the pre-installation checkpoint. Physical image transport remains disabled.
+
 ## Current behavior
 
 Core owns the existing Ollama Runtime, policy, budgets and validation. Rewind owns its in-browser preview, marker observations, comparisons and session registrations. Ghost and Echo gain no privileges. No fifth module, model download, residency change, new schema migration or image transport. [Screening evidence](VISION_MODELS.md) is separate from installed models and [diagram exercises](VISION_EVALUATION.md).

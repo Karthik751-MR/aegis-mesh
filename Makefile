@@ -152,3 +152,13 @@ test-object-registration:
 	AEGIS_UI_GATE=test-object-registration PYTHONPATH=backend/src $(PY) -m scripts.auth_browser
 audit-vision-benchmark:
 	PYTHONPATH=backend/src $(PY) -m scripts.audit_vision
+
+VLM_COMMANDS = benchmark-vlm-smoke benchmark-vlm-grounding benchmark-vlm-development benchmark-vlm-report
+.PHONY: $(VLM_COMMANDS) test-vision-inference-live test-vision-inference
+$(VLM_COMMANDS):
+	PYTHONPATH=backend/src $(PY) -m scripts.vlm $(patsubst benchmark-vlm-%,%,$@)
+test-vision-inference-live:
+	PYTHONPATH=backend/src $(PY) -m scripts.vlm live
+test-vision-inference:
+	$(PY) -m pytest -q tests/test_vlm.py
+	AEGIS_UI_GATE=test-vision-inference PYTHONPATH=backend/src $(PY) -m scripts.auth_browser

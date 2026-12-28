@@ -1,7 +1,6 @@
 import { isFixture, useRuntime } from "./Runtime";
 import { readinessQuery, statusQuery } from "./api";
 import { useList, ticket } from "./governance";
-import { Models } from "./Models";
 import { Governance } from "./Governance";
 import {
   lazy,
@@ -35,6 +34,9 @@ import {
   type Profile,
 } from "./account";
 
+const Models = lazy(async () => ({
+  default: (await import("./Models")).Models,
+}));
 const Rewind = lazy(() => import("./rewind/Rewind"));
 const Playground = lazy(async () => ({
   default: (await import("./recovery/Playground")).Playground,
@@ -562,7 +564,9 @@ export function Accounts({ identity }: { identity: Identity }) {
       </Suspense>
     );
   return pathname === "/models" ? (
-    <Models key={identity.user.id} user={identity.user} />
+    <Suspense fallback={<p role="status">Loading Model Management…</p>}>
+      <Models key={identity.user.id} user={identity.user} />
+    </Suspense>
   ) : pathname === "/governance" ? (
     <Governance key={identity.user.id} user={identity.user} />
   ) : (

@@ -3,7 +3,7 @@
 import asyncio
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 from aegis.core import auth
@@ -23,7 +23,9 @@ from aegis.core.policy import visual_scope
 from aegis.core.recovery.proposals import BoardRequest, Generated, decode
 from aegis.core.vision import CANDIDATES, VisionModelDescriptor
 from aegis.core.vision_evaluation import TASKS, Exercise, exercise
-from fastapi import APIRouter, Depends, Path, Request
+from aegis.core.vision_evaluation import generate as development
+from aegis.core.vlm import Installation, Result, Trial, fixtures, render
+from fastapi import APIRouter, Depends, Path, Request, Response
 from starlette.concurrency import run_in_threadpool
 
 from .accounts import WRITE_HEADERS, SessionCookie
@@ -112,6 +114,10 @@ async def run(
     call = asyncio.create_task(
         permit.runtime.generate(permit.request_id, prompt, structured)
     )
+    return await monitored(request, permit, call)
+
+
+async def monitored[T](request: Request, permit: Permit, call: asyncio.Task[T]) -> T:
     reason = "cancelled"
     try:
         while not call.done():
@@ -175,3 +181,44 @@ def visual_diagram(
     if not visual_scope("evaluation", permit.action):
         raise Failure("vision_denied", 403)
     return exercise(index)
+
+
+@router.get("/vision/status")
+async def vision_status(
+    permit: Annotated[Permit, Depends(guard("core.benchmark"))],
+) -> Installation:
+    ai = permit.runtime
+    return await ai.bounded(ai.diagrams().installation, 5)
+
+
+@router.get("/vision/preview/{index}")
+def preview(
+    permit: Annotated[Permit, Depends(guard("core.benchmark"))],
+    index: Annotated[int, Path(ge=0, lt=len(TASKS))],
+    suite: Literal["development", "grounding"] = "development",
+) -> Response:
+    cases = development() if suite == "development" else fixtures(False)
+    if index >= len(cases):
+        raise Failure("invalid_request", 422)
+    return Response(
+        render(cases[index].diagram.svg()),
+        media_type="image/png",
+        headers={"Cache-Control": "no-store"},
+    )
+
+
+@router.post("/vision/evaluate", openapi_extra=WRITE_HEADERS)
+async def evaluate(
+    request: Request,
+    trial: Trial,
+    token: SessionCookie,
+    permit: Annotated[Permit, Depends(guard("core.benchmark"))],
+) -> Result:
+    async def authorized() -> Result:
+        result = await permit.runtime.diagram(permit.request_id, trial, permit.action)
+        fresh = await run_in_threadpool(guard("core.benchmark"), request, token)
+        if fresh.uid != permit.uid or fresh.version != permit.version:
+            raise Failure("stale_observation", 409)
+        return result
+
+    return await monitored(request, permit, asyncio.create_task(authorized()))

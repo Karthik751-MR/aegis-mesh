@@ -85,3 +85,7 @@ Retain the pinned detector and full resolution. Stretch only a measurable bright
 ## 03B.3C.1 · Visual readiness before inference
 
 Keep one Runtime and the existing pinned text adapter. A research descriptor carries advertised capabilities only. Narrow existing read permissions for fixed diagram exercises and explicitly deny image inference. Manual associations join session marker IDs at display time, so a rename cannot mutate geometry. Use 2B Qwen3-VL Instruct Q4_K_M as the first proposed trial under future approval. See [selection and uncertainties](VISION_MODELS.md). No schema migration or new executable governance grant.
+
+## Phase 03B.3C.2 · Synthetic visual inference
+
+Reuse the bounded Ollama adapter and existing benchmark guard for one pinned synthetic-only model. Render trusted Diagram v1 SVG into PNG server-side so the preview and provider share the exact rasterization. Separate deterministic grading from decoding and from operational verification. A constrained schema improved structural validity while still permitting wrong or unsupported answers. [Evidence](VLM.md) rules out using this model for autonomous correction.

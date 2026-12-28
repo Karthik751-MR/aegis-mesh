@@ -128,3 +128,7 @@ The restricted rewind.markers rule requires the preview roles and permissions wi
 
 ## Visual readiness · 03B.3C.1
 [Visual subscopes](VISUAL_INTELLIGENCE.md) constrain existing rules without adding grants. Checking a development diagram requires current benchmark and generation access. A marker session may display locally entered names. No preview, registration, prior consent or policy simulation authorizes machine-local image transfer. All future visual provider operations remain unavailable.
+
+## Phase 03B.3C.2 · Synthetic visual inference
+
+Core checks the current authenticated administrator, core.generate and core.benchmark before generation and again before releasing the answer. POST requires matching Origin and CSRF. The existing fixed-case benchmark policy applies without persisted rule changes. Revocation or a changed benchmark version invalidates delivery. Inference audit carries only outcome codes and correlation metadata. The model has no tools or authority over names, consent, reference arrangements, geometry or actions. Preview and marker grants have no effect here. See [protocol](VLM.md).

@@ -187,4 +187,12 @@ The info milestone is 03B.3B.1. Existing marker authorization remains unchanged.
 
 ## 03B.3C.1 · Visual readiness
 
-GET /api/v1/ai/vision/catalog returns research-only descriptors with advertised capabilities, download MB, estimated MiB and null measured MiB under core.models. GET /api/v1/ai/vision/diagram/{index} accepts development indices 0–20 under core.generate and core.benchmark. It returns synthetic drawing instructions, question, simulated reply and scorer verdict. Both routes are read-only, independent of Ollama and require an authenticated principal. No visual POST, image field, registration storage or private split route exists. See [purpose boundaries](VISUAL_INTELLIGENCE.md).
+GET /api/v1/ai/vision/catalog returns research-only descriptors with advertised capabilities, download MB, estimated MiB and null measured MiB under core.models. GET /api/v1/ai/vision/diagram/{index} accepts development indices 0–20 under core.generate and core.benchmark. It returns synthetic drawing instructions, question, simulated reply and scorer verdict. Both routes are read-only, independent of Ollama and require an authenticated principal. These original routes accept no image fields or private split requests. See [purpose boundaries](VISUAL_INTELLIGENCE.md).
+
+## Phase 03B.3C.2 · Synthetic visual inference
+
+Under /api/v1/ai/vision all three operations require authenticated administrator benchmark and generation permissions.
+
+- GET /status checks the local 2B installation, capabilities, digest, version, size, conflict and resident bytes. Missing or mismatched models fail closed.
+- GET /preview/{index} returns a no-store PNG for zero-based development 0–20 or suite=grounding 0–11.
+- POST /evaluate requires the normal Origin and CSRF headers. Example body `{"model":"qwen3-vl:2b-instruct-q4_K_M","suite":"development","index":0,"variant":"C"}`. Development accepts A/B/C. Fixed smoke and image-free control accept 0–5 and grounding 0–11 with C only. The independent live installation probe accepts only suite=live, index=0, variant=C. All extra fields fail validation. Response includes request ID, trial, verified installation, image hash or null, original inert text, nullable strict parse, verdict, termination and timing fields. Invalid model JSON is a measured invalid verdict. Authentication, denial, stale result, invalid input, occupancy, provider failure and timeout return 401/403/409/422/429/502 or 503/504 respectively. No validation or final routes.

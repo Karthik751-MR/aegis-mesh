@@ -11,6 +11,7 @@ from pydantic import Field, field_validator
 
 from .policy import Closed, visual_scope
 from .vision import TEXT, Capability, MultimodalRequest, VisionResponse
+from .vlm import BASE, CAUTION, DiagramProvider, Result, Trial
 
 MODEL: Literal["qwen2.5:0.5b"] = "qwen2.5:0.5b"
 DIGEST = "a8b0c51577010a279d933d14c2a8ab4b268079d44c5c8830c0a93900f1827c67"
@@ -147,7 +148,7 @@ class Runtime:
         now_ms: int,
         cancelled: bool = False,
     ) -> VisionResponse:
-        """No approved image model or transport. Never fall through to generate."""
+        """Metadata alone cannot authorize transport. Never fall through to generate."""
         if cancelled:
             raise Failure("cancelled", 409)
         if not 0 <= now_ms - request.evidence.observed_ms < 1000:
@@ -185,3 +186,30 @@ class Runtime:
                 lambda: self.provider.generate(uid, prompt, structured),
                 c.ai_request_timeout,
             )
+
+    def diagrams(self) -> DiagramProvider:
+        if not isinstance(self.provider, DiagramProvider):
+            raise Failure("vision_unavailable")
+        return self.provider
+
+    async def diagram(self, uid: UUID, trial: Trial, action: str) -> Result:
+        if not visual_scope("evaluation", action):
+            raise Failure("vision_denied", 403)
+        c = self.config
+        if (
+            c.ai_max_concurrent_requests != 1
+            or c.ai_context_length < 2048
+            or c.ai_max_output_tokens < 96
+            or len(BASE + CAUTION + trial.case().diagram.question)
+            > c.ai_max_input_length
+        ):
+            raise Failure("inference_limit", 422)
+        if self.slots.locked():
+            raise Failure("inference_busy", 429)
+        async with self.slots:
+            result = await self.bounded(
+                lambda: self.diagrams().evaluate(uid, trial), c.ai_request_timeout
+            )
+            if result.request_id != uid or result.trial != trial:
+                raise Failure("stale_observation", 409)
+            return result

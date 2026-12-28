@@ -37,3 +37,7 @@ With the configured database running, use `make dev` and open [Rewind](http://12
 
 ## 03B.3C.1 · Named objects
 Follow [the synthetic registration walkthrough](VISUAL_INTELLIGENCE.md#register-and-demonstrate). Compare manual names with fixture labels, then open Model Management → Vision readiness → Diagram 21 as an administrator. Inspect the deliberately incorrect simulated answer. No downloads or hardware are needed.
+
+## Phase 03B.3C.2 · Synthetic visual inference
+
+On the provisioned host start the managed service with make ai-start and sign in as administrator. Open Model Management → Vision readiness. Select a Development example. Compare the fixed simulated answer to the exact PNG below. Check the installed digest and wait for other models to unload. Choose Evaluate diagram, inspect the decision and expand Original model output. Change diagrams or cancel to discard pending work. Historical comparison shows two recorded counting cases without new generation. Never use private images. Stop your own idle service with make ai-stop. See [measured limitations](VLM.md).

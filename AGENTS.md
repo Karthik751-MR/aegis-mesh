@@ -71,3 +71,7 @@ Read docs/OBSERVATION_QUALITY.md, docs/ROBUSTNESS_PROTOCOL.md and docs/ROBUSTNES
 
 ## Phase 03B.3C.1 · Visual intelligence
 Read docs/VISUAL_INTELLIGENCE.md, docs/VISION_MODELS.md and docs/VISION_EVALUATION.md. Keep research descriptors separate from text pins. No model pull, live inference, crop upload or implicit camera authorization. Preserve user-confirmed browser names. Run make test-multimodal, make test-vision-language, make test-object-registration and make audit-vision-benchmark separately. Use development diagrams only. Keep private seeds, evaluation keys and future raw responses isolated. A simulated answer is never evidence of model performance.
+
+## Phase 03B.3C.2 · Synthetic visual inference
+
+Read docs/VLM.md and docs/VLM_RESULTS.md. Keep the vision pin separate from text selection. Allow only server-generated fixed diagram IDs with live benchmark and generation permissions. Keep uploads, paths, arbitrary prompts, private splits and physical pixels out of this provider. Run make test-vision-inference and make audit-vision-benchmark offline. Real live probe, smoke, grounding and development commands require explicit authorization and the dedicated managed host. Preserve one generation per slot, private checkpoints, pin verification, residency conflicts and negative results. Never auto-pull or evict.

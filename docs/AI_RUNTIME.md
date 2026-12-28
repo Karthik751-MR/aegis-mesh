@@ -1,6 +1,6 @@
 # Local inference in Aegis Core
 
-Core supports two pinned local Qwen models. The 0.5B verification model remains the default. No account, skill, policy, database or shell feature needs a running inference server. The backend connects on authorized requests only. There is no installation, pull, GPU probe or model load on application startup.
+Core supports two pinned local Qwen text models and a separate [pinned vision model](VLM.md) for fixed synthetic evaluations. The 0.5B verification model remains the default. No account, skill, policy, database or shell feature needs a running inference server. The backend connects on authorized requests only. There is no installation, pull, GPU probe or model load on application startup.
 
 ## Fedora setup
 
@@ -95,7 +95,7 @@ Check service and model separately. A missing executable prevents managed start.
 
 Ollama chooses available acceleration. The [running model response](https://docs.ollama.com/api/ps) supplies size and size_vram. Equal nonzero values indicate GPU residency, partial values mixed placement and zero VRAM with a positive loaded size indicates CPU. Missing or inconsistent counters remain unknown. Missing NVIDIA diagnostics alone establish no processor placement. CPU-only use may require a longer timeout. A forced CPU benchmark, direct CUDA application, other operating systems and independent security review remain unverified.
 
-The backend buffers bounded [streamed generation](https://docs.ollama.com/api/generate), validates completion and returns one response. There is no browser stream, tool calling, embedding, vision, orchestration or autonomous action. Local Ollama itself is a separate trust boundary. Loopback and cloud disablement do not authenticate other local processes. Run only on a trusted workstation and keep the browser, server and model store under trusted administration.
+The backend buffers bounded [streamed generation](https://docs.ollama.com/api/generate), validates completion and returns one response. There is no browser stream, tool calling, embedding, orchestration or autonomous action. Local Ollama itself is a separate trust boundary. Loopback and cloud disablement do not authenticate other local processes. Run only on a trusted workstation and keep the browser, server and model store under trusted administration.
 
 ## Phase 03B.1 · Fixed experiments
 The [Core evaluator](AEGIS_BENCHMARK.md) uses the same adapter, runtime ceiling, pinned inventory and session policies. Only internally constructed trial prompts supply a configurable seed. Ordinary generation retains seed 42. The run protocol checks residency before each attempt and records length stops separately. No inference on application startup. The authorized benchmark stores synthetic outputs in private local research files. Ordinary prompts and responses are excluded.
@@ -126,4 +126,7 @@ On timeout, cancel or load failure, check inventory and memory before resuming. 
 The [playground endpoint](API_CONTRACTS.md#playground-proposals) uses the existing runtime limits, pinned registry and structured decoding. Only an explicit request initiates generation. The playground initially selects 7B and allows an explicit 0.5B choice. The historical example requires neither inference nor access to a private checkpoint.
 
 ## Visual readiness · 03B.3C.1
-[Research descriptors and future acquisition](VISION_MODELS.md) are separate from the two pinned text models. The [visual boundary](VISUAL_INTELLIGENCE.md) adds no Ollama image call. Catalog and exercise views work while the runtime is offline.
+[Research descriptors and future acquisition](VISION_MODELS.md) are separate from the two pinned text models. The original [visual boundary](VISUAL_INTELLIGENCE.md) covered metadata alone. Catalog and exercise views work while the runtime is offline.
+
+## Controlled visual inference · 03B.3C.2
+The [fixed diagram path](VLM.md) uses one nonstreaming generation at a time on the dedicated port only. It verifies the vision and completion capabilities, family, size, quantization and full pin. An independent status view keeps the vision model out of text selectors. Use make test-vision-inference for mock regressions. Routine tests never start Ollama or download weights.

@@ -1,6 +1,8 @@
 # Diagram v1 · Visual evaluation protocol
 
-This independent suite exercises scoring and routing. No genuine model has been evaluated. The 320 × 180 diagrams are original project-authored SVG primitives, including notebook and calculator icons. No third-party asset terms apply. No separate redistribution license is granted here. No external assets, personal photographs, camera frames, text benchmark prompts or marker evaluation records are used. The renderer creates each stimulus in memory.
+**03B.3C.2 update.** [The 2B experiment](VLM.md) now supplies genuine measurements for fixed synthetic diagrams only. [Results](VLM_RESULTS.md) preserve the original evaluator. The earlier screening and architecture below describe the pre-installation checkpoint. Physical image transport remains disabled.
+
+The original independent suite exercised scoring and routing without a genuine model. The 320 × 180 diagrams are original project-authored SVG primitives, including notebook and calculator icons. No third-party asset terms apply. No separate redistribution license is granted here. No external assets, personal photographs, camera frames, text benchmark prompts or marker evaluation records are used. The renderer creates each stimulus in memory.
 
 ## Reproduction
 
