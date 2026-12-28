@@ -74,3 +74,7 @@ The visual catalog is an offline research shortlist. Runtime fit, image support 
 ## Phase 03B.3C.2 · Synthetic visual inference
 
 The [87 development requests](VLM.md) demonstrate limited diagram sensitivity and unreliable abstention. One GPU, one runtime and ordered trials with likely cache reuse. No separate encoder residency reading, CPU-only validation, camera inference, held-out score or recovery authority. The dedicated loopback service assumes a trusted local machine. Cancellation discards late responses and closes HTTP work but cannot guarantee immediate GPU preemption.
+
+## Phase 03B.3C.2B · Comparative visual evaluation
+
+[Matched results](VLM_MATCHED.md) are development evidence only. Synthetic objects occupy separated horizontal bands with a fixed palette. The pixel resolver cannot validate desk icons, partial or dim inputs. The extension includes repeated backgrounds and one duplicate question/image pair. Sampled counters include other processes. Live cancellation demonstrates discarded delivery, without proof of immediate GPU preemption. No CPU-only vision benchmark, reserved splits, private media, real-world recognition or physical action validation.

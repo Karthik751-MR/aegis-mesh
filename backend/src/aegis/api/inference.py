@@ -24,7 +24,7 @@ from aegis.core.recovery.proposals import BoardRequest, Generated, decode
 from aegis.core.vision import CANDIDATES, VisionModelDescriptor
 from aegis.core.vision_evaluation import TASKS, Exercise, exercise
 from aegis.core.vision_evaluation import generate as development
-from aegis.core.vlm import Installation, Result, Trial, fixtures, render
+from aegis.core.vlm import TAG, Installation, Result, Trial, VisionPin, fixtures, render
 from fastapi import APIRouter, Depends, Path, Request, Response
 from starlette.concurrency import run_in_threadpool
 
@@ -186,9 +186,10 @@ def visual_diagram(
 @router.get("/vision/status")
 async def vision_status(
     permit: Annotated[Permit, Depends(guard("core.benchmark"))],
+    model: VisionPin = TAG,
 ) -> Installation:
     ai = permit.runtime
-    return await ai.bounded(ai.diagrams().installation, 5)
+    return await ai.bounded(lambda: ai.diagrams().installation(model), 5)
 
 
 @router.get("/vision/preview/{index}")

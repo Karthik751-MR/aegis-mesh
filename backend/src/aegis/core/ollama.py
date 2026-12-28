@@ -1,10 +1,12 @@
 """Bounded loopback Ollama adapter. No redirects, downloads, proxy or retries."""
 
 import asyncio
+from base64 import b64decode
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from time import perf_counter
+from typing import cast
 from uuid import UUID
 
 import httpx
@@ -25,7 +27,8 @@ from .inference import (
 )
 from .telemetry import sample
 from .vision_evaluation import Reply, score
-from .vlm import PIN, SIZE, TAG, Installation, Result, Trial, ready
+from .visual_decisions import decide, final_reply, measure, parse, requests_operation
+from .vlm import TAG, VISION_PINS, Installation, Result, Trial, ready
 
 
 class Wire(BaseModel):
@@ -214,7 +217,7 @@ class Ollama:
         hw = await asyncio.to_thread(sample)
         if not loaded and not running:
             return Diagnostics(hardware=hw, residency="unloaded")
-        if len(loaded) != 1 or any(e.name == TAG for e in running):
+        if len(loaded) != 1 or any(e.name in VISION_PINS for e in running):
             return Diagnostics(hardware=hw, residency="unknown")
         name, item = loaded[0]
         gpu = item.size_vram
@@ -331,27 +334,30 @@ class Ollama:
             else None,
         )
 
-    async def installation(self) -> Installation:
+    async def installation(self, model: str = TAG) -> Installation:
         if self.config.ai_base_url != "http://127.0.0.1:11435":
             raise Failure("vision_denied", 403)
+        if model not in VISION_PINS:
+            raise Failure("model_unapproved")
+        pin, size, parameters = VISION_PINS[model]
         async with self.response("/api/version") as r:
             version = Version.model_validate_json(await self.read(r, 1024)).version
-        matches = [e for e in await self.inventory("/api/tags") if e.name == TAG]
+        matches = [e for e in await self.inventory("/api/tags") if e.name == model]
         if not matches:
             raise Failure("model_missing")
         running = await self.inventory("/api/ps")
-        warm = [e for e in running if e.name == TAG]
-        if len(matches) != 1 or len(warm) > 1 or matches[0].size != SIZE:
+        warm = [e for e in running if e.name == model]
+        if len(matches) != 1 or len(warm) > 1 or matches[0].size != size:
             raise Failure("model_unapproved")
         for item in matches + warm:
             if (
-                item.digest != PIN
+                item.digest != pin
                 or item.remote_model
                 or item.remote_host
                 or item.details.family != "qwen3vl"
                 or item.details.format != "gguf"
                 or item.details.quantization_level != "Q4_K_M"
-                or item.details.parameter_size != "1.7B"
+                or item.details.parameter_size != parameters
             ):
                 raise Failure("model_unapproved")
         caps = matches[0].capabilities
@@ -359,6 +365,9 @@ class Ollama:
             raise Failure("unsupported_capability", 422)
         return Installation(
             version=version,
+            model=model,
+            digest=pin,
+            size=size,
             capabilities=[x for x in ("completion", "vision", "tools") if x in caps],
             resident=warm[0].size if warm else None,
             vram=warm[0].size_vram if warm else None,
@@ -367,12 +376,12 @@ class Ollama:
 
     async def evaluate(self, uid: UUID, trial: Trial) -> Result:
         started = perf_counter()
-        before = await self.installation()
+        before = await self.installation(trial.model)
         if before.conflict:
             raise Failure("model_in_use", 429)
         warm = before.resident is not None
         hw = await asyncio.to_thread(sample)
-        if not ready(hw.ram_available_mib or 0, hw.free_mib or 0, warm):
+        if not ready(hw.ram_available_mib or 0, hw.free_mib or 0, warm, trial.model):
             raise Failure("insufficient_memory")
         start = perf_counter()
         body, image = trial.prepare(uid)
@@ -380,25 +389,45 @@ class Ollama:
         async with self.response("/api/generate", body) as r:
             chunk = self.parse(await self.read(r, 65536))
             if (
-                chunk.model != TAG
+                chunk.model != trial.model
                 or not chunk.done
                 or (chunk.eval_count or 0) > 96
                 or len(chunk.response) > 8192
             ):
                 raise Failure("invalid_response", 502)
-        after = await self.installation()
+        after = await self.installation(trial.model)
         if after.conflict or not after.resident or after.version != before.version:
             raise Failure("stale_observation", 409)
-        verdict = score(trial.case(), chunk.response)
+        case = trial.case()
+        hypothesis = None
+        decision = None
+        if trial.variant in "EF":
+            hypothesis = parse(chunk.response)
+            png = b64decode(cast(list[str], body["images"])[0]) if image else None
+            evidence = await asyncio.to_thread(measure, png, case.diagram.question)
+            decision = decide(
+                evidence,
+                hypothesis,
+                operation=requests_operation(case.diagram.question),
+            )
+            parsed = final_reply(decision) if hypothesis else None
+            verdict = score(case, parsed.model_dump_json()) if parsed else "invalid"
+        else:
+            verdict = score(case, chunk.response)
+            parsed = (
+                Reply.model_validate_json(chunk.response)
+                if verdict != "invalid"
+                else None
+            )
         return Result(
             request_id=uid,
             trial=trial,
             installation=after,
             image_sha256=image,
             raw=chunk.response,
-            parsed=Reply.model_validate_json(chunk.response)
-            if verdict != "invalid"
-            else None,
+            parsed=parsed,
+            hypothesis=hypothesis,
+            decision=decision,
             verdict=verdict,
             reason=chunk.done_reason,
             warm=warm,

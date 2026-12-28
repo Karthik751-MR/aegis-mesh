@@ -41,3 +41,7 @@ Follow [the synthetic registration walkthrough](VISUAL_INTELLIGENCE.md#register-
 ## Phase 03B.3C.2 · Synthetic visual inference
 
 On the provisioned host start the managed service with make ai-start and sign in as administrator. Open Model Management → Vision readiness. Select a Development example. Compare the fixed simulated answer to the exact PNG below. Check the installed digest and wait for other models to unload. Choose Evaluate diagram, inspect the decision and expand Original model output. Change diagrams or cancel to discard pending work. Historical comparison shows two recorded counting cases without new generation. Never use private images. Stop your own idle service with make ai-stop. See [measured limitations](VLM.md).
+
+## Phase 03B.3C.2B · Comparative visual evaluation
+
+As administrator, open Model Management → Vision readiness → Diagram 1. Expand Demonstration for a measured offline replay. For a separately authorized live demonstration, start the dedicated service. Choose E and evaluate the diagram. Inspect the observation, foreground evidence, decision, governance and original JSON. Switch to F, wait for the previous resident to expire and refresh before evaluating. Both results stay visible for the same diagram. Changing diagrams or closing the panel discards them. B and D expose combined suggestions and C retains the earlier prompt. Cancel discards a pending result. Stop only an idle service you started.

@@ -9,10 +9,12 @@ from uuid import UUID
 import resvg_py
 from pydantic import Field, model_validator
 
+from .diagram_extension import extension
 from .vision import InferenceResourceBudget, MultimodalRequest, Strict, VisualEvidence
 from .vision_evaluation import Case, Diagram, Reply, Shape, generate
+from .visual_decisions import PERCEPTION, Decision, Hypothesis
 
-TAG = "qwen3-vl:2b-instruct-q4_K_M"
+TAG: Literal["qwen3-vl:2b-instruct-q4_K_M"] = "qwen3-vl:2b-instruct-q4_K_M"
 PIN = "afc393e3572c07db0bc84aa460d928a16c75f3fbb9ca9e0dccc4fbd2dafb573e"
 SIZE = 1930568531
 OPTIONS = {"num_ctx": 2048, "num_predict": 96, "temperature": 0, "seed": 42}
@@ -115,23 +117,54 @@ def fixtures(smoke: bool) -> list[Case]:
     return [case for pair in zip(*pairs, strict=True) for case in pair]
 
 
+FOUR = "qwen3-vl:4b-instruct-q4_K_M"
+VISION_PINS = {
+    TAG: (PIN, SIZE, "1.7B"),
+    FOUR: (
+        "84f7ed8042fa7cdbd902f7dcb7d0370e032095047cc3244179f263b77b5bc318",
+        3337225651,
+        "4.0B",
+    ),
+}
+type VisionPin = Literal["qwen3-vl:2b-instruct-q4_K_M", "qwen3-vl:4b-instruct-q4_K_M"]
+
+
 class Trial(Strict):
-    model: Literal["qwen3-vl:2b-instruct-q4_K_M"]
-    suite: Literal["development", "grounding", "control", "smoke", "live"]
-    index: int = Field(ge=0, lt=21)
-    variant: Literal["A", "B", "C"]
+    comparison: bool = False
+    model: VisionPin
+    suite: Literal["development", "grounding", "control", "smoke", "live", "extension"]
+    index: int = Field(ge=0, lt=60)
+    variant: Literal["A", "B", "C", "D", "E", "F"]
 
     @model_validator(mode="after")
     def valid(self) -> Self:
-        if self.suite != "development" and (
-            self.variant != "C"
-            or self.index
-            >= {"grounding": 12, "live": 1, "smoke": 6, "control": 6}[self.suite]
+        sizes = {
+            "development": 21,
+            "extension": 60,
+            "grounding": 12,
+            "live": 1,
+            "smoke": 6,
+            "control": 6,
+        }
+        allowed = {
+            "development": "ABCDEF",
+            "extension": "BDEF",
+            "grounding": "BCDEF",
+            "control": "BCDEF",
+            "live": "C",
+            "smoke": "C",
+        }
+        if (
+            self.index >= sizes[self.suite]
+            or self.variant not in allowed[self.suite]
+            or (self.variant in "DF") != (self.model == FOUR)
         ):
-            raise ValueError("Invalid fixture")
+            raise ValueError("Invalid fixture or model")
         return self
 
     def case(self) -> Case:
+        if self.suite == "extension":
+            return extension()[self.index]
         if self.suite == "development":
             return generate()[self.index]
         if self.suite == "live":
@@ -153,12 +186,15 @@ class Trial(Strict):
         body: dict[str, object] = dict(
             model=self.model,
             stream=False,
-            keep_alive=60,
+            keep_alive=8 if self.comparison or self.variant in "DEF" else 60,
             options=OPTIONS,
             prompt=BASE + (CAUTION if self.variant == "C" else "") + stimulus.question,
         )
         if self.variant != "A":
             body["format"] = Reply.model_json_schema()
+        if self.variant in "EF":
+            body["prompt"] = PERCEPTION + stimulus.question
+            body["format"] = Hypothesis.model_json_schema()
         if self.suite == "control":
             return body, None
         data = render(stimulus.svg)
@@ -184,10 +220,10 @@ def render(svg: str) -> bytes:
     return resvg_py.svg_to_bytes(svg_string=svg, skip_system_fonts=True)
 
 
-def ready(ram: int, vram: int, warm: bool) -> bool:
+def ready(ram: int, vram: int, warm: bool, model: str = TAG) -> bool:
     budget = InferenceResourceBudget(
-        weights_mib=1057,
-        encoder_mib=785,
+        weights_mib=1057 if model == TAG else 2400,
+        encoder_mib=785 if model == TAG else 810,
         buffers_mib=1024,
         image_tokens=1280,
         text_tokens=768,
@@ -219,6 +255,8 @@ class Result(Strict):
     installation: Installation
     image_sha256: str | None
     raw: str = Field(repr=False)
+    hypothesis: Hypothesis | None = None
+    decision: Decision | None = None
     parsed: Reply | None
     verdict: str
     reason: str | None
@@ -235,5 +273,5 @@ class Result(Strict):
 
 @runtime_checkable
 class DiagramProvider(Protocol):
-    async def installation(self) -> Installation: ...
+    async def installation(self, model: str = TAG) -> Installation: ...
     async def evaluate(self, uid: UUID, trial: Trial) -> Result: ...

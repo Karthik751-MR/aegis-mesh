@@ -1,5 +1,7 @@
 # Local visual model screening · 03B.3C.1
 
+**03B.3C.2B update.** [Verified 4B installation and model selection](VLM_COMPARISON.md) and [paired measurements](VLM_MATCHED.md) supersede the original planning estimates for 2B and 4B. The separate 8B candidate remains research-only.
+
 **03B.3C.2 update.** [The 2B experiment](VLM.md) now supplies genuine measurements for fixed synthetic diagrams only. [Results](VLM_RESULTS.md) preserve the original evaluator. The earlier screening and architecture below describe the pre-installation checkpoint. Physical image transport remains disabled.
 
 Official sources accessed 2026-12-26. This is an eligibility screen. No candidate was downloaded, run, scored or redistributed. Registry tags are mutable. Sizes are decimal downloads rounded by the publisher. Runtime estimates use GiB.

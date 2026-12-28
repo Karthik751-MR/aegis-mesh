@@ -3,6 +3,8 @@
 
 Aegis-Mesh: An AI Control Plane for Secure Enterprise AI Governance and Multi-Model Orchestration
 
+Phase 03B.3C.2B compares [two pinned vision models and independent pixel verification](docs/VLM_COMPARISON.md). Read the [matched results](docs/VLM_MATCHED.md) with coverage. In Model Management → Vision readiness, select Diagram 1 to replay a measured example without loading a model. Run `make test-vision-decisions audit-vlm-comparison` offline. Genuine runs require separate authorization and the project service.
+
 Phase 03B.3C.2 enables [local Qwen3-VL evaluation](docs/VLM.md) for administrators on server-generated diagrams only. [Measured development results](docs/VLM_RESULTS.md) include incorrect and withheld answers. Run `make test-vision-inference` with disposable PostgreSQL for offline tests. On an authorized, provisioned host use `make ai-start`, then Model Management → Vision readiness → Development example → Evaluate diagram. Camera pixels stay in Rewind.
 
 Phase 03B.3C.1 adds [session object names and visual readiness](docs/VISUAL_INTELLIGENCE.md), [candidate screening](docs/VISION_MODELS.md) and [Diagram v1](docs/VISION_EVALUATION.md). Try Rewind → Object tracking → Start demo → Object names → Use demo names. Model Management → Vision readiness shows research candidates and an administrator-only synthetic exercise.

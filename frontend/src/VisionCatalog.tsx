@@ -145,8 +145,8 @@ export function VisionCatalog({
       </p>
       <h3>Ollama model specifications</h3>
       <p>
-        Only the 2B model is eligible for local evaluation. Memory figures below
-        are planning estimates including working space.
+        The 2B and 4B models support local evaluation. Memory figures below are
+        planning estimates including working space.
       </p>
       {models.isError ? (
         <p>Catalog unavailable.</p>

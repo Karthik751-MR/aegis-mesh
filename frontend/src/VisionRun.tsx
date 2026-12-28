@@ -5,8 +5,10 @@ import { request, RequestError } from "./account";
 import { config } from "./api";
 
 const tag = "qwen3-vl:2b-instruct-q4_K_M";
+const four = "qwen3-vl:4b-instruct-q4_K_M";
+const variants = z.enum(["B", "C", "D", "E", "F"]);
 const status = z.object({
-  model: z.literal(tag),
+  model: z.enum([tag, four]),
   digest: z.string().regex(/^[a-f0-9]{64}$/),
   version: z.string(),
   quantization: z.literal("Q4_K_M"),
@@ -20,11 +22,27 @@ const result = z.object({
   installation: status,
   trial: z.object({
     index: z.number(),
-    model: z.literal(tag),
+    model: z.enum([tag, four]),
     suite: z.literal("development"),
-    variant: z.literal("C"),
+    variant: variants,
   }),
   raw: z.string(),
+  hypothesis: z
+    .object({ answer: z.string(), visibility: z.string() })
+    .nullish(),
+  decision: z
+    .object({
+      governance: z.string(),
+      status: z.string(),
+      explanation: z.string(),
+      evidence: z.object({
+        objects: z.array(z.string()),
+        occupancy: z.number(),
+        fact: z.string().nullable(),
+        state: z.string(),
+      }),
+    })
+    .nullish(),
   parsed: z.object({ answer: z.string(), abstain: z.boolean() }).nullable(),
   elapsed_ms: z.number(),
   reason: z.string().nullable(),
@@ -59,16 +77,24 @@ function message(e: unknown) {
   return "Managed vision runtime unavailable or response unverified.";
 }
 export function VisionRun({ user, index }: { user: string; index: number }) {
+  const [variant, select] = useState<z.infer<typeof variants>>("C");
+  const chosen = variant === "D" || variant === "F" ? four : tag;
+  const [records, save] = useState<z.infer<typeof result>[]>([]);
   const info = useQuery({
-    queryKey: ["private", user, "vision-status"],
+    queryKey: ["private", user, "vision-status", chosen],
     retry: false,
     queryFn: async ({ signal }) =>
       status.parse(
-        await request("/ai/vision/status", "GET", undefined, signal),
+        await request(
+          "/ai/vision/status" +
+            (chosen === tag ? "" : "?model=" + encodeURIComponent(chosen)),
+          "GET",
+          undefined,
+          signal,
+        ),
       ),
   });
-  const [answer, setAnswer] = useState<z.infer<typeof result>>(),
-    [note, setNote] = useState(""),
+  const [note, setNote] = useState(""),
     [busy, setBusy] = useState(false),
     [loaded, setLoaded] = useState(false);
   const current = useRef<AbortController | null>(null);
@@ -80,23 +106,26 @@ export function VisionRun({ user, index }: { user: string; index: number }) {
     current.current = controller;
     setBusy(true);
     setNote("Loading and evaluating locally…");
-    setAnswer(undefined);
+    save((old) => old.filter((row) => row.trial.variant !== variant));
     try {
       const data = result.parse(
         await request(
           "/ai/vision/evaluate",
           "POST",
-          { model: tag, index, suite: "development", variant: "C" },
+          { model: chosen, index, suite: "development", variant },
           controller.signal,
         ),
       );
       if (controller.signal.aborted) return;
       if (
         data.trial.index !== index ||
+        data.trial.variant !== variant ||
+        data.trial.model !== chosen ||
+        data.installation.model !== chosen ||
         data.installation.digest !== model?.digest
       )
         throw Error();
-      setAnswer(data);
+      save((old) => [data, ...old]);
       setNote(
         data.installation.version === "mock"
           ? "Simulated response · Browser test"
@@ -125,8 +154,8 @@ export function VisionRun({ user, index }: { user: string; index: number }) {
         · Synthetic pixels only
       </h3>
       <p>
-        Uses the selected development example with prompt V-C. Answers are
-        untrusted and cannot change Rewind.
+        Compare one model at a time. Results stay here until you change diagrams
+        or close this panel. No external action is authorized.
       </p>
       <img
         width="320"
@@ -144,8 +173,20 @@ export function VisionRun({ user, index }: { user: string; index: number }) {
       />
       <label>
         Vision model{" "}
-        <select defaultValue={tag}>
-          <option value={tag}>Qwen3-VL 2B Instruct</option>
+        <select
+          style={{ maxWidth: "100%" }}
+          value={variant}
+          disabled={busy}
+          onChange={(e) => {
+            select(variants.parse(e.target.value));
+            setNote("");
+          }}
+        >
+          <option value="C">2B · C · Cautious</option>
+          <option value="B">2B · B · Combined</option>
+          <option value="D">4B · D · Combined</option>
+          <option value="E">2B · E · Pixel verification</option>
+          <option value="F">4B · F · Pixel verification</option>
         </select>
       </label>
       {info.isError ? (
@@ -159,7 +200,7 @@ export function VisionRun({ user, index }: { user: string; index: number }) {
           </p>
           <p>
             {model.conflict
-              ? "Another model is resident"
+              ? "Another model is resident. Wait for unload, then refresh."
               : model.resident
                 ? Math.round(model.resident / 1048576) +
                   " MiB resident · " +
@@ -179,7 +220,14 @@ export function VisionRun({ user, index }: { user: string; index: number }) {
       <div className="gov-actions">
         <button
           type="button"
-          disabled={busy || !loaded || info.isError || !model || model.conflict}
+          disabled={
+            busy ||
+            !loaded ||
+            info.isError ||
+            !model ||
+            model.model !== chosen ||
+            model.conflict
+          }
           onClick={() => void run()}
         >
           Evaluate diagram
@@ -203,23 +251,96 @@ export function VisionRun({ user, index }: { user: string; index: number }) {
         )}
       </div>
       <p role="status">{note}</p>
-      {answer && (
-        <>
-          <strong>
-            {answer.parsed?.abstain ? "Abstained · " : ""}
-            {answer.parsed?.answer ?? "Invalid output"}
-          </strong>
+      <div className="vision-comparison">
+        {records.map((answer) => (
+          <article
+            key={answer.trial.variant}
+            aria-label={"Result " + answer.trial.variant}
+          >
+            <h4>
+              {answer.trial.model === tag ? "2B" : "4B"} · V-
+              {answer.trial.variant} · {Math.round(answer.elapsed_ms)} ms
+            </h4>
+            {answer.decision && (
+              <>
+                <p>
+                  <b>Model observation</b> ·{" "}
+                  {answer.hypothesis?.answer ?? "Unreadable"} ·{" "}
+                  {answer.hypothesis?.visibility}
+                </p>
+                <p>
+                  <b>Pixel evidence</b> · {answer.decision.evidence.state} ·{" "}
+                  {answer.decision.evidence.occupancy} foreground pixels ·{" "}
+                  {answer.decision.evidence.objects.join(", ") ||
+                    "No classified shapes"}
+                </p>
+                <p>
+                  <b>Independent fact</b> ·{" "}
+                  {answer.decision.evidence.fact ?? "Unavailable"}
+                </p>
+                <p>
+                  <b>Verification</b> · {answer.decision.status} ·{" "}
+                  {answer.decision.explanation}
+                </p>
+                <p>
+                  <b>Governance</b> · {answer.decision.governance} · No external
+                  action authorized.
+                </p>
+              </>
+            )}
+            <p>{answer.decision ? "Core decision" : "Model suggestion"}</p>
+            <strong>
+              {answer.parsed?.abstain ? "Abstained · " : ""}
+              {answer.parsed?.answer ?? "Invalid output"}
+            </strong>
+            <p>
+              {answer.verdict} · {explanation[answer.verdict]}{" "}
+              {Math.round(answer.elapsed_ms)} ms · {answer.reason}
+            </p>
+            <p>
+              {answer.installation.resident === null
+                ? "No residency reading"
+                : Math.round(answer.installation.resident / 1048576) +
+                  " MiB resident"}{" "}
+              ·{" "}
+              {answer.installation.vram === null
+                ? "GPU allocation unknown"
+                : Math.round(answer.installation.vram / 1048576) +
+                  " MiB on GPU"}
+            </p>
+            <details>
+              <summary>Original model output</summary>
+              <pre style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
+                {answer.raw}
+              </pre>
+            </details>
+          </article>
+        ))}
+      </div>
+      {index === 0 && (
+        <details>
+          <summary>Demonstration · Recorded 2B and 4B verification</summary>
           <p>
-            {answer.verdict} · {explanation[answer.verdict]}{" "}
-            {Math.round(answer.elapsed_ms)} ms · {answer.reason}
+            Historical replay · Matched experiment 1 · Diagram 1 · No new
+            inference
           </p>
-          <details>
-            <summary>Original model output</summary>
-            <pre style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
-              {answer.raw}
-            </pre>
-          </details>
-        </>
+          <p>
+            Both models identified a circle. Core measured 1,288 foreground
+            pixels forming a blue circle and accepted the shape. No external
+            action was authorized.
+          </p>
+          <div className="vision-comparison">
+            <article>
+              <b>2B · V-E</b>
+              <p>2,836 ms · Cold · 1,707 MiB on GPU</p>
+            </article>
+            <article>
+              <b>4B · V-F</b>
+              <p>497 ms · Warm · 3,130 MiB on GPU</p>
+            </article>
+          </div>
+          <p>Different load states prevent a direct timing comparison.</p>
+        </details>
       )}
       <details>
         <summary>Historical comparison · Counting</summary>

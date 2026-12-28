@@ -89,3 +89,7 @@ Keep one Runtime and the existing pinned text adapter. A research descriptor car
 ## Phase 03B.3C.2 · Synthetic visual inference
 
 Reuse the bounded Ollama adapter and existing benchmark guard for one pinned synthetic-only model. Render trusted Diagram v1 SVG into PNG server-side so the preview and provider share the exact rasterization. Separate deterministic grading from decoding and from operational verification. A constrained schema improved structural validity while still permitting wrong or unsupported answers. [Evidence](VLM.md) rules out using this model for autonomous correction.
+
+## Phase 03B.3C.2B · Comparative visual evaluation
+
+Keep two verified vision pins in Core, separate from text selection. Treat the answer and visibility as a hypothesis. Derive diagram evidence from the exact provider PNG and the visible question. Keep policy independent and preserve the baseline to expose costs of requiring agreement. The [paired study](VLM_COMPARISON.md) found that agreement withheld many correct pixel answers. No change to the four modules, persisted rules, schema or execution authority.

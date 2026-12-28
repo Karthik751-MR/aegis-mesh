@@ -38,3 +38,7 @@ The purpose mapping narrows the existing closed registry. It cannot issue a gran
 InferenceResourceBudget takes positive MiB estimates for decoder, encoder and buffers plus a full-context cache rounded up from bytes per token. Count image tokens and prompt plus output allowance against the context. Reserve system headroom in each pool. Reject another resident model, over-context input or inadequate RAM. Prefer full GPU fit, otherwise full CPU fit or block. This planning helper cannot load models or authorize an operation. The current runtime's single-resident protections continue unchanged.
 
 A later separately authorized trial must verify a full digest and projector, live permissions, budget, local-only service and offline operation before a new adapter is enabled. Start with one small synthetic crop and a constrained schema. Record cold load, peak RAM and VRAM, warm median and P95, image tokens, output validity and cancellation. Count every failure. Compare development results first. Freeze the prompt and review risks before requesting any held-out evaluation. No such trial has been run.
+
+## Phase 03B.3C.2B · Comparative visual evaluation
+
+The [comparison workspace](DEMONSTRATION_GUIDE.md) adds genuine local 2B and 4B suggestions, a separate visibility hypothesis and a deterministic verifier for fixed diagram pixels. It cannot receive physical media. The [matched study](VLM_COMPARISON.md) documents scope and limitations.

@@ -132,3 +132,7 @@ The restricted rewind.markers rule requires the preview roles and permissions wi
 ## Phase 03B.3C.2 · Synthetic visual inference
 
 Core checks the current authenticated administrator, core.generate and core.benchmark before generation and again before releasing the answer. POST requires matching Origin and CSRF. The existing fixed-case benchmark policy applies without persisted rule changes. Revocation or a changed benchmark version invalidates delivery. Inference audit carries only outcome codes and correlation metadata. The model has no tools or authority over names, consent, reference arrangements, geometry or actions. Preview and marker grants have no effect here. See [protocol](VLM.md).
+
+## Phase 03B.3C.2B · Comparative visual evaluation
+
+Core checks the existing benchmark and generation permissions before provider work and before response release for both models. The closed synthetic operation scenario cannot access devices. The separate decision contract can report denied, approval required or observation only. Model output supplies no permission fields. Only server-owned scenario context describes an operation. Even a supported visual fact grants no authority. No policy registry or persisted rule change.

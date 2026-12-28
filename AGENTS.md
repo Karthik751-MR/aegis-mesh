@@ -75,3 +75,7 @@ Read docs/VISUAL_INTELLIGENCE.md, docs/VISION_MODELS.md and docs/VISION_EVALUATI
 ## Phase 03B.3C.2 · Synthetic visual inference
 
 Read docs/VLM.md and docs/VLM_RESULTS.md. Keep the vision pin separate from text selection. Allow only server-generated fixed diagram IDs with live benchmark and generation permissions. Keep uploads, paths, arbitrary prompts, private splits and physical pixels out of this provider. Run make test-vision-inference and make audit-vision-benchmark offline. Real live probe, smoke, grounding and development commands require explicit authorization and the dedicated managed host. Preserve one generation per slot, private checkpoints, pin verification, residency conflicts and negative results. Never auto-pull or evict.
+
+## Phase 03B.3C.2B · Comparative visual evaluation
+
+Read [the protocol](docs/VLM_COMPARISON.md) and [results](docs/VLM_MATCHED.md). Preserve both vision pins and the original evaluator, extension fingerprint, paired order and private attempts. Keep hypotheses, independent pixel evidence and governance separate. Never send a label or scene graph to the model or pixel verifier. Run make test-vlm-comparison and make audit-vlm-comparison offline. Require explicit authorization for make benchmark-vlm-comparison, make test-vision-browser-live and synthetic screenshots. Verify idle residency before switching. No automatic eviction or downloads.

@@ -162,3 +162,18 @@ test-vision-inference-live:
 test-vision-inference:
 	$(PY) -m pytest -q tests/test_vlm.py
 	AEGIS_UI_GATE=test-vision-inference PYTHONPATH=backend/src $(PY) -m scripts.auth_browser
+
+.PHONY: benchmark-vlm-comparison audit-vlm-comparison test-vision-browser-live test-vision-decisions test-vlm-comparison report-vlm-comparison
+audit-vlm-comparison:
+	PYTHONPATH=backend/src $(PY) -m scripts.compare_vlm audit
+benchmark-vlm-comparison:
+	PYTHONPATH=backend/src $(PY) -m scripts.compare_vlm run
+report-vlm-comparison:
+	PYTHONPATH=backend/src $(PY) -m scripts.comparison_report
+test-vision-browser-live:
+	AEGIS_UI_GATE=test-vision-browser-live AEGIS_TEST_LIVE_AI=1 PYTHONPATH=backend/src $(PY) -m scripts.auth_browser
+test-vision-decisions test-vlm-comparison:
+	$(PY) -m pytest -q tests/test_visual_decisions.py tests/test_vlm.py
+.PHONY: test-vision-browser-offline
+test-vision-browser-offline:
+	AEGIS_UI_GATE=test-vision-browser-offline AEGIS_TEST_LIVE_AI=1 PYTHONPATH=backend/src $(PY) -m scripts.auth_browser

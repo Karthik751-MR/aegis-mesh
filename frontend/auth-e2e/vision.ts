@@ -70,6 +70,179 @@ export function visionSuite(
     await p.getByRole("checkbox").check();
     await button(p, "Start Camera").click();
   }
+  if (
+    process.env.AEGIS_UI_GATE === "test-vision-browser-live" &&
+    process.env.AEGIS_TEST_LIVE_AI === "1"
+  ) {
+    test("test-vision-browser-live authenticated local diagrams only", async ({
+      page: p,
+    }) => {
+      test.setTimeout(240000);
+      await enter(p);
+      await p.goto("/models");
+      await p.getByText(/Vision readiness/).click();
+      const panel = p.getByRole("region", {
+        name: "Local visual intelligence",
+      });
+      const choose = panel.getByLabel("Vision model");
+      const evaluate = button(p, "Evaluate diagram");
+      const refresh = button(p, "Refresh runtime");
+      const requests: string[] = [];
+      p.on("request", (req) => {
+        if (req.url().endsWith("/ai/vision/evaluate")) {
+          const body = req.postDataJSON();
+          expect(Object.keys(body).sort()).toEqual([
+            "index",
+            "model",
+            "suite",
+            "variant",
+          ]);
+          requests.push(body.variant);
+        }
+      });
+      await panel.getByText(/Demonstration · Recorded/).click();
+      await expect(panel.getByText(/Historical replay/)).toBeVisible();
+      await panel.getByText(/Demonstration · Recorded/).click();
+      await choose.selectOption("E");
+      await expect(evaluate).toBeEnabled();
+      await evaluate.focus();
+      await p.keyboard.press("Enter");
+      await expect.poll(() => requests.length).toBe(1);
+      await button(p, "Cancel evaluation").click();
+      await expect(panel.getByText(/Late answers discarded/)).toBeVisible();
+      await expect(panel.getByRole("article")).toHaveCount(0);
+      await p.waitForTimeout(10000);
+      for (const v of ["E", "F"]) {
+        if (v === "F") {
+          await choose.selectOption("F");
+          await expect(
+            panel.getByText(/Another model is resident/),
+          ).toBeVisible();
+          await expect(evaluate).toBeDisabled();
+          await expect
+            .poll(
+              async () => {
+                await refresh.click();
+                return evaluate.isEnabled();
+              },
+              { timeout: 40000, intervals: [1000] },
+            )
+            .toBe(true);
+        }
+        await evaluate.click();
+        const article = panel.getByRole("article", { name: "Result " + v });
+        await expect(article).toBeVisible({ timeout: 110000 });
+        await expect(article).toContainText("Verification");
+        await expect(article).toContainText("No external action authorized");
+        await expect(
+          panel.getByText(/Authorized · Local inference completed/),
+        ).toBeVisible();
+        await article.getByText("Original model output").click();
+        await expect(article.locator("pre")).toContainText("visibility");
+      }
+      expect(requests).toEqual(["E", "E", "F"]);
+      await expect(panel.getByRole("article")).toHaveCount(2);
+      await expect(p.getByAltText(/Exact model input/)).toBeVisible();
+      for (const theme of ["dark", "light"]) {
+        if (theme === "light")
+          await p.getByLabel("Switch to light theme").click();
+        for (const [width, height] of [
+          [360, 800],
+          [768, 1024],
+          [1440, 900],
+          [1920, 1080],
+          [1366, 635],
+        ]) {
+          await p.setViewportSize({ width, height });
+          expect(
+            await p.evaluate(() => document.documentElement.scrollWidth),
+          ).toBe(width);
+          expect(
+            await panel.evaluate((el) => el.scrollWidth <= el.clientWidth),
+          ).toBe(true);
+          if (process.env.AEGIS_TEST_SCREENSHOTS === "1")
+            await panel.screenshot({
+              path: "../.aegis/vision/live-" + theme + width + ".png",
+            });
+        }
+      }
+      expect(await p.evaluate(() => window.mediaLog.constraints)).toEqual([]);
+    });
+  }
+  if (process.env.AEGIS_UI_GATE === "test-vision-browser-offline") {
+    test("test-vision-browser-offline replay with managed runtime stopped", async ({
+      page: p,
+    }) => {
+      await enter(p);
+      await p.goto("/models");
+      await p.getByText(/Vision readiness/).click();
+      const panel = p.getByRole("region", {
+        name: "Local visual intelligence",
+      });
+      await panel.getByLabel("Vision model").selectOption("F");
+      await expect(
+        panel.getByText(/Managed vision runtime unavailable/),
+      ).toBeVisible();
+      await expect(button(p, "Evaluate diagram")).toBeDisabled();
+      await panel.getByText(/Demonstration · Recorded/).click();
+      await expect(panel.getByText(/Historical replay/)).toBeVisible();
+      expect(await p.evaluate(() => window.mediaLog.constraints)).toEqual([]);
+    });
+  }
+  test("test-vision-inference separated comparison and switch", async ({
+    page: p,
+  }) => {
+    await enter(p);
+    const four = "qwen3-vl:4b-instruct-q4_K_M";
+    const installation = {
+      model: four,
+      digest: "c".repeat(64),
+      version: "mock",
+      resident: 123,
+      vram: 123,
+      conflict: false,
+      size: 3337225651,
+      quantization: "Q4_K_M",
+      capabilities: ["completion", "vision"],
+    };
+    await p.route("**/ai/vision/status?*", (r) =>
+      r.fulfill({ json: installation }),
+    );
+    await p.route("**/ai/vision/evaluate", (r) =>
+      r.fulfill({
+        json: {
+          installation,
+          trial: r.request().postDataJSON(),
+          elapsed_ms: 800,
+          reason: "stop",
+          verdict: "unnecessary_hold",
+          parsed: { answer: "unknown", abstain: true },
+          raw: "mock",
+          hypothesis: { answer: "square", visibility: "clear" },
+          decision: {
+            status: "contradicted",
+            explanation: "Shape mismatch.",
+            governance: "observation only",
+            evidence: {
+              objects: ["blue circle"],
+              state: "clear",
+              occupancy: 1288,
+              fact: "circle",
+            },
+          },
+        },
+      }),
+    );
+    await p.goto("/models");
+    await p.getByText(/Vision readiness/).click();
+    const panel = p.getByRole("region", { name: "Local visual intelligence" });
+    await panel.getByLabel("Vision model").selectOption("F");
+    await button(p, "Evaluate diagram").click();
+    await expect(panel.getByText(/Shape mismatch/)).toBeVisible();
+    await expect(panel.getByText(/Abstained/)).toBeVisible();
+    await p.getByLabel("Development example").selectOption("1");
+    await expect(panel.getByText(/Shape mismatch/)).toHaveCount(0);
+  });
   test("test-vision-inference keyboard, cancellation and synthetic privacy", async ({
     page: p,
   }) => {

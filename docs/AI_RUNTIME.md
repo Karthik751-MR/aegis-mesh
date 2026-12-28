@@ -130,3 +130,7 @@ The [playground endpoint](API_CONTRACTS.md#playground-proposals) uses the existi
 
 ## Controlled visual inference · 03B.3C.2
 The [fixed diagram path](VLM.md) uses one nonstreaming generation at a time on the dedicated port only. It verifies the vision and completion capabilities, family, size, quantization and full pin. An independent status view keeps the vision model out of text selectors. Use make test-vision-inference for mock regressions. Routine tests never start Ollama or download weights.
+
+## Phase 03B.3C.2B · Comparative visual evaluation
+
+The [comparison](VLM_COMPARISON.md) adds one verified 4B vision pin to the isolated service. Use 2,400 MiB decoder and 810 MiB encoder allowances plus 1,024 MiB each for buffers, KV and system reserve (6,282 MiB free GPU cold). The 2B threshold is 4,914 MiB. Both require 2,048 MiB available RAM and warm runs require at least 2,048 MiB free VRAM. No automatic CPU fallback for this experiment. Missing counters and different residents block inference. The existing text path remains available independently. Comparison requests use an eight-second keep-alive. Refresh status after natural unload before changing models.

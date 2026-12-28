@@ -1119,3 +1119,18 @@ button[data-variant="default"]:enabled {
   background: var(--primary);
   color: var(--primary-foreground);
 }
+.vision-comparison {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr));
+  gap: 16px;
+}
+.vision-comparison article {
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel);
+}
+.vision-comparison h4 {
+  margin: 0 0 12px;
+}
