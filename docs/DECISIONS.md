@@ -93,3 +93,7 @@ Reuse the bounded Ollama adapter and existing benchmark guard for one pinned syn
 ## Phase 03B.3C.2B · Comparative visual evaluation
 
 Keep two verified vision pins in Core, separate from text selection. Treat the answer and visibility as a hypothesis. Derive diagram evidence from the exact provider PNG and the visible question. Keep policy independent and preserve the baseline to expose costs of requiring agreement. The [paired study](VLM_COMPARISON.md) found that agreement withheld many correct pixel answers. No change to the four modules, persisted rules, schema or execution authority.
+
+## Phase 03B.3C.3 · Separate marker observations, categories and instances
+
+Core resolves immutable public development sources. Rewind uses OpenCV observations to gate session associations, then compares category language locally. A marker locates a tag and supplies no object extent. The synthetic scene supplies a separate photo plane with an explicit crop preview. A fixed source allows bounded inference without browser pixel transport. Confirmation belongs to the person, including corrections and resolutions of suspected conflicts. Retaining geometric references during identity review keeps displacement evidence independent of a model error. See [object registration](SEMANTIC_REGISTRATION.md).

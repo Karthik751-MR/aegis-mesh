@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
 import { sizes } from "./ui";
 type Person = { email: string; password: string };
 const button = (p: Page, name: string) =>
@@ -64,6 +65,206 @@ export function visionSuite(
     await signin(p, person);
     await p.goto("/rewind");
     await expect(button(p, "Start demo")).toBeVisible();
+  }
+  const objectGate = process.env.AEGIS_UI_GATE;
+  if (
+    objectGate === "test-semantic-registration" ||
+    (process.env.AEGIS_TEST_LIVE_AI === "1" &&
+      [
+        "test-object-registration-live",
+        "test-object-registration-offline",
+      ].includes(objectGate ?? ""))
+  ) {
+    test(objectGate + " controlled photos", async ({ page: p }) => {
+      test.setTimeout(200000);
+      await enter(p);
+      await button(p, "Object tracking").click();
+      await button(p, "Start object demo").click();
+      const panel = p.getByRole("region", { name: "Object inspector" }),
+        pick = p.getByLabel("Tracked marker"),
+        ask = button(p, "Identify object");
+      const manual = p.getByLabel("Object name", { exact: true });
+      await expect(ask).toBeEnabled({ timeout: 20000 });
+      await button(p, "Remember arrangement").click();
+      await expect(button(p, "Replace arrangement")).toBeVisible();
+      const replace = async (i: number) => {
+        await panel.getByText("Replace object on this marker").click();
+        await p.getByLabel("Replacement photo").selectOption(String(i));
+        await button(p, "Replace object").click();
+        await expect(
+          panel.getByText(new RegExp("Development photo " + (i + 1) + " ·")),
+        ).toBeVisible();
+      };
+      if (objectGate !== "test-object-registration-live") {
+        await panel.getByText("Historical replay · Photo 1").click();
+        await expect(panel.getByText(/Recorded 4B/)).toBeVisible();
+        await ask.click();
+        await expect(panel.getByRole("status")).toContainText("unavailable");
+        await manual.fill("Calculator 1");
+        await button(p, "Register manually").click();
+        const change = p.getByLabel("Demo change");
+        await change.selectOption("Exchange");
+        await expect(
+          p.getByText("Calculator 1 — Displaced (#0)", { exact: true }),
+        ).toBeVisible();
+        await change.selectOption("Rotate");
+        await expect(
+          p.getByText("Calculator 1 — Incorrect orientation (#0)", {
+            exact: true,
+          }),
+        ).toBeVisible();
+        await change.selectOption("Occlude");
+        await expect(button(p, "Compare identity")).toBeDisabled();
+        await change.selectOption("Dim");
+        await expect(p.locator("canvas[aria-label*=Dim]")).toBeVisible();
+        await button(p, "Restore scene").click();
+        await expect(button(p, "Compare identity")).toBeEnabled();
+        await panel.getByText("Adjust region or test marker").click();
+        await panel.getByRole("slider").first().press("Home");
+        await panel.getByRole("slider").nth(1).press("End");
+        await p.getByLabel("Image treatment").selectOption("masked");
+        await expect(panel.locator(".photo-row img")).toHaveAttribute(
+          "src",
+          /view=masked&size=25&x=75&y=0/,
+        );
+        await pick.selectOption("1");
+        await manual.fill("Calculator 1");
+        await button(p, "Register manually").click();
+        await expect(panel.getByRole("status")).toContainText("unique");
+        await manual.fill("Calculator 2");
+        await button(p, "Register manually").click();
+        await replace(2);
+        await expect(panel.getByText(/Name paused/)).toBeVisible();
+        await button(p, "Keep existing identity").click();
+        await button(p, "Remove registration").click();
+        await expect(panel.getByText(/No confirmed identity/)).toBeVisible();
+      } else {
+        const confirm = button(p, "Confirm suggestion"),
+          compare = button(p, "Compare identity");
+        const count: string[] = [];
+        p.on("request", (r) => {
+          if (r.url().endsWith("/vision/identify")) {
+            const b = r.postDataJSON();
+            expect(Object.keys(b).sort()).toEqual([
+              "correlation",
+              "crop",
+              "fixture",
+              "frame",
+              "marker",
+              "model",
+              "observed_ms",
+              "revision",
+              "source",
+              "view",
+            ]);
+            count.push(b.model);
+          }
+        });
+        if (process.env.AEGIS_TEST_SCREENSHOTS === "1") {
+          await p.evaluate(() => window.scrollTo(0, 0));
+          await p
+            .locator(".rw-studio canvas")
+            .first()
+            .screenshot({ path: "../.aegis/vision/objects-scene.png" });
+        }
+        await ask.focus();
+        await p.keyboard.press("Enter");
+        await button(p, "Cancel analysis").click();
+        await expect(panel.getByRole("status")).toHaveText("Cancelled.");
+        await p.waitForTimeout(5500);
+        await ask.click();
+        await expect(confirm).toBeVisible({ timeout: 35000 });
+        await expect(panel.locator("b")).toHaveText(/calculator/i);
+        await expect(panel.getByText(/No confirmed identity/)).toBeVisible();
+        await confirm.click();
+        await expect(
+          panel.locator("p").filter({ hasText: /Confirmed suggestion/ }),
+        ).toBeVisible();
+        await p
+          .getByLabel("Local vision model")
+          .selectOption({ label: "Qwen3-VL 2B" });
+        await compare.click();
+        await expect(panel.getByRole("status")).toContainText(
+          "Waiting for available resources",
+        );
+        await replace(1);
+        await expect(p.getByLabel("Local vision model")).toHaveValue(/2b-/);
+        await p
+          .getByLabel("Local vision model")
+          .selectOption({ label: "Qwen3-VL 4B" });
+        await compare.click();
+        await expect(panel.getByText("Possible identity conflict")).toBeVisible(
+          { timeout: 35000 },
+        );
+        if (process.env.AEGIS_TEST_SCREENSHOTS === "1") {
+          for (const theme of ["dark", "light"]) {
+            if (theme === "light")
+              await p.getByLabel("Switch to light theme").click();
+            const audit = await new AxeBuilder({ page: p })
+              .include(".inspector")
+              .analyze();
+            expect(audit.violations.map((v) => v.id)).toEqual([]);
+            for (const [width, height] of [
+              [360, 800],
+              [390, 844],
+              [768, 1024],
+              [1280, 720],
+              [1366, 768],
+              [1440, 960],
+              [1920, 1080],
+            ]) {
+              await p.setViewportSize({ width, height });
+              expect(
+                await p.evaluate(() => document.documentElement.scrollWidth),
+              ).toBeLessThanOrEqual(width);
+              await p.evaluate(() => window.scrollTo(0, 0));
+              const box = await panel.boundingBox();
+              if (!box) throw Error("Missing inspector");
+              await p.screenshot({
+                clip: box,
+                fullPage: true,
+                path: "../.aegis/vision/objects-" + theme + width + ".png",
+              });
+            }
+          }
+        }
+        await button(p, "Keep existing identity").click();
+        await compare.click();
+        await expect(button(p, "Confirm replacement")).toBeVisible({
+          timeout: 30000,
+        });
+        await button(p, "Confirm replacement").click();
+        await expect(panel.locator("strong").first()).toHaveText(/mouse/i);
+        await pick.selectOption("2");
+        await replace(10);
+        await ask.click();
+        await expect(confirm).toBeVisible({ timeout: 30000 });
+        await expect(panel.locator("b")).toHaveText(/^pencil$/i);
+        await p.getByLabel("Edit suggested name").fill("Colored pencil box");
+        await button(p, "Save correction").click();
+        await expect(
+          panel.locator("p").filter({ hasText: /Edited suggestion/ }),
+        ).toBeVisible();
+        await pick.selectOption("3");
+        await ask.click();
+        await button(p, "Reject suggestion").click();
+        await expect(panel.getByText(/No confirmed identity/)).toBeVisible();
+        await ask.click();
+        await pick.selectOption("4");
+        await p.waitForTimeout(1800);
+        await expect(panel.locator("b")).toHaveCount(0);
+        expect(count.length).toBeGreaterThanOrEqual(7);
+      }
+      await button(p, "Restore scene").click();
+      await expect(button(p, "Replace arrangement")).toBeVisible();
+      await button(p, "Stop demo").click();
+      await expect(panel).toHaveCount(0);
+      await button(p, "Start object demo").click();
+      await expect(panel.getByText(/No confirmed identity/)).toBeVisible();
+      await expect(panel.getByText(/Session history/)).toHaveCount(0);
+      await button(p, "Stop demo").click();
+      expect(await p.evaluate(() => window.mediaLog.constraints)).toEqual([]);
+    });
   }
   async function live(p: Page) {
     await button(p, "Camera").click();

@@ -297,7 +297,9 @@ export default function App() {
   }, [current]);
   useEffect(() => {
     const mobile = window.matchMedia("(max-width: 800px)");
-    const reset = () => drawer.current?.close();
+    const reset = () => {
+      if (!mobile.matches) drawer.current?.close();
+    };
     mobile.addEventListener?.("change", reset);
     return () => mobile.removeEventListener?.("change", reset);
   }, []);

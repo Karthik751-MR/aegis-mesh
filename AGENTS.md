@@ -79,3 +79,7 @@ Read docs/VLM.md and docs/VLM_RESULTS.md. Keep the vision pin separate from text
 ## Phase 03B.3C.2B · Comparative visual evaluation
 
 Read [the protocol](docs/VLM_COMPARISON.md) and [results](docs/VLM_MATCHED.md). Preserve both vision pins and the original evaluator, extension fingerprint, paired order and private attempts. Keep hypotheses, independent pixel evidence and governance separate. Never send a label or scene graph to the model or pixel verifier. Run make test-vlm-comparison and make audit-vlm-comparison offline. Require explicit authorization for make benchmark-vlm-comparison, make test-vision-browser-live and synthetic screenshots. Verify idle residency before switching. No automatic eviction or downloads.
+
+## Phase 03B.3C.3 · Object registration
+
+Read docs/SEMANTIC_REGISTRATION.md, docs/OBJECT_SOURCES.md and docs/OBJECT_EVALUATION.md. Preserve the development photo pins, attribution, independent scoring, manual fallback and session-only human authority. No uploads, physical inputs, private names, references or case answers in inference. Run make test-semantic-registration on disposable PostgreSQL. Only run benchmark-object-identification and test-object-registration-live with explicit authorization for the approved local models and photos. Keep raw checkpoints and screenshots ignored. Use test-object-registration-offline with the runtime genuinely stopped. Never shut down another session.

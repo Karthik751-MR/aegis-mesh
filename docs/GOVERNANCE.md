@@ -136,3 +136,9 @@ Core checks the current authenticated administrator, core.generate and core.benc
 ## Phase 03B.3C.2B · Comparative visual evaluation
 
 Core checks the existing benchmark and generation permissions before provider work and before response release for both models. The closed synthetic operation scenario cannot access devices. The separate decision contract can report denied, approval required or observation only. Model output supplies no permission fields. Only server-owned scenario context describes an operation. Even a supported visual fact grants no authority. No policy registry or persisted rule change.
+
+## Phase 03B.3C.3 · Development photos
+
+Object preview and analysis require live Core benchmark and generation checks. Mutations require authenticated Origin and CSRF validation. The server rechecks authorization after model I/O. Existing scope covers only closed development evaluation. No new approval, camera or action capability is granted. The application audit contains operational metadata and excludes pixels, prompts, answers and names. Rewind holds names and review history in browser memory. The server prepares approved public crops for loopback processing. [Evidence boundaries](SEMANTIC_REGISTRATION.md).
+
+A future physical workflow would need separate scoped consent to select a region, preview precisely what will leave the browser, authorize machine-local processing of that one crop, bound temporary retention and clear it on cancel, expiry or completion. The person would still have to confirm or reject the association. Browser preview consent alone cannot authorize transport. This path is disabled.

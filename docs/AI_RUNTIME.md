@@ -134,3 +134,7 @@ The [fixed diagram path](VLM.md) uses one nonstreaming generation at a time on t
 ## Phase 03B.3C.2B · Comparative visual evaluation
 
 The [comparison](VLM_COMPARISON.md) adds one verified 4B vision pin to the isolated service. Use 2,400 MiB decoder and 810 MiB encoder allowances plus 1,024 MiB each for buffers, KV and system reserve (6,282 MiB free GPU cold). The 2B threshold is 4,914 MiB. Both require 2,048 MiB available RAM and warm runs require at least 2,048 MiB free VRAM. No automatic CPU fallback for this experiment. Missing counters and different residents block inference. The existing text path remains available independently. Comparison requests use an eight-second keep-alive. Refresh status after natural unload before changing models.
+
+## Phase 03B.3C.3 · Object suggestions
+
+For [approved object photos](SEMANTIC_REGISTRATION.md), Rewind explicitly selects the existing 4B or 2B pin. The default is 4B. Requests share the existing single inference slot, resource checks, no-cloud loopback adapter and model conflict checks. The 20-second idle keep-alive allows sequential review. Wait for natural release before switching. No background identification or installation. See [measured allocations](OBJECT_EVALUATION.md).

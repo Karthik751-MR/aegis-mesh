@@ -14,7 +14,7 @@ export function paint(
   demo: Demo,
   draw: typeof drawScene,
 ) {
-  draw(canvas, demo.count, demo.change, demo.selected);
+  draw(canvas, demo.count, demo.change, demo.selected, demo.photos?.images);
   const e = demo.effects;
   if (!e) return;
   const ctx = canvas.getContext("2d")!,

@@ -26,6 +26,7 @@ export function drawScene(
   count: number,
   change: Change,
   selected = 0,
+  photos?: HTMLImageElement[],
 ) {
   const c = canvas.getContext("2d")!,
     w = canvas.width,
@@ -33,7 +34,11 @@ export function drawScene(
   c.save();
   c.fillStyle = "white";
   c.fillRect(0, 0, w, h);
-  c.scale(w / 640, h / 480);
+  if (photos) {
+    const scale = Math.min(w / 640, h / 480);
+    c.translate((w - 640 * scale) / 2, (h - 480 * scale) / 2);
+    c.scale(scale, scale);
+  } else c.scale(w / 640, h / 480);
   if (change === "Camera shift") c.translate(22, -14);
 
   function marker(id: number, x: number, y: number, side = 54, angle = 0) {
@@ -81,11 +86,21 @@ export function drawScene(
           : i;
       const x =
           320 +
-          ((slot % cols) - (cols - 1) / 2) * 120 +
+          ((slot % cols) - (cols - 1) / 2) * (photos ? 168 : 120) +
           (chosen && (change === "Move" || change === "Move and rotate")
             ? 38
             : 0),
-        y = 240 + (Math.floor(slot / cols) - (rows - 1) / 2) * 84;
+        y =
+          240 +
+          (Math.floor(slot / cols) - (rows - 1) / 2) * (photos ? 184 : 84) +
+          (photos ? 54 : 0);
+      if (photos) {
+        c.save();
+        c.translate(x, y - 86);
+        if (chosen && change === "Rotate") c.rotate(Math.PI / 2);
+        c.drawImage(photos[i], -50, -50, 100, 100);
+        c.restore();
+      }
       marker(
         i,
         x,

@@ -42,7 +42,7 @@ class Info(BaseModel):
     name: str = "Aegis Mesh"
     version: str = "0.1.0"
     phase: int = 3
-    milestone: str = "03B.3C.2B"
+    milestone: str = "03B.3C.3"
 
 
 class Module(BaseModel):

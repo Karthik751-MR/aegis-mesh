@@ -285,3 +285,31 @@ def test_synthetic_vision_scope(target: Fixture, cluster: Target) -> None:
     assert c.get(AI + "vision/preview/0").content.startswith(b"\x89PNG")
     assert c.post(url, json=body).json()["code"] == "vision_unavailable"
     assert not p.calls
+
+
+def test_photo_scope(target: Fixture, cluster: Target) -> None:
+    from time import time
+
+    from scripts.object_benchmark import slots
+
+    c, p = target
+    url = AI + "vision/identify"
+    photo = AI + "vision/objects/1"
+    body = slots()[0].model_dump()
+    assert c.post(url, json=body).status_code == 401
+    assert c.get(photo).status_code == 401
+    join(c)
+    assert c.post(url, json=body).status_code == 403
+    assert c.get(photo).status_code == 403
+    promote(c, cluster)
+    assert c.post(url, json=body, headers={"x-aegis-csrf": "0"}).status_code == 403
+    assert c.get(photo + "?size=25&x=76").status_code == 422
+    assert c.get(photo).headers["cache-control"] == "no-store"
+    for key in ("image", "path", "url", "name", "prompt"):
+        denied = c.post(url, json=body | {key: "SecretImage"})
+        assert denied.status_code == 422 and "SecretImage" not in denied.text
+    assert (
+        c.post(url, json=body | {"observed_ms": int(time() * 1000)}).json()["code"]
+        == "vision_unavailable"
+    )
+    assert not p.calls

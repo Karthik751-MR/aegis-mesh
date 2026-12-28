@@ -13,6 +13,7 @@ import httpx
 from aegis.config import Settings
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
+from .identity import Identification, ObjectEvidence, decode, prepare
 from .inference import (
     LARGE,
     PINS,
@@ -374,30 +375,41 @@ class Ollama:
             conflict=len(running) != len(warm),
         )
 
-    async def evaluate(self, uid: UUID, trial: Trial) -> Result:
-        started = perf_counter()
-        before = await self.installation(trial.model)
+    async def vision_preflight(self, model: str) -> Installation:
+        before = await self.installation(model)
         if before.conflict:
             raise Failure("model_in_use", 429)
         warm = before.resident is not None
         hw = await asyncio.to_thread(sample)
-        if not ready(hw.ram_available_mib or 0, hw.free_mib or 0, warm, trial.model):
+        if not ready(hw.ram_available_mib or 0, hw.free_mib or 0, warm, model):
             raise Failure("insufficient_memory")
-        start = perf_counter()
-        body, image = trial.prepare(uid)
-        prep = (perf_counter() - start) * 1000
+        return before
+
+    async def vision_generation(
+        self, before: Installation, body: dict[str, object]
+    ) -> tuple[Chunk, Installation]:
         async with self.response("/api/generate", body) as r:
             chunk = self.parse(await self.read(r, 65536))
             if (
-                chunk.model != trial.model
+                chunk.model != before.model
                 or not chunk.done
                 or (chunk.eval_count or 0) > 96
                 or len(chunk.response) > 8192
             ):
                 raise Failure("invalid_response", 502)
-        after = await self.installation(trial.model)
+        after = await self.installation(before.model)
         if after.conflict or not after.resident or after.version != before.version:
             raise Failure("stale_observation", 409)
+        return chunk, after
+
+    async def evaluate(self, uid: UUID, trial: Trial) -> Result:
+        started = perf_counter()
+        before = await self.vision_preflight(trial.model)
+        warm = before.resident is not None
+        start = perf_counter()
+        body, image = trial.prepare(uid)
+        prep = (perf_counter() - start) * 1000
+        chunk, after = await self.vision_generation(before, body)
         case = trial.case()
         hypothesis = None
         decision = None
@@ -441,4 +453,33 @@ class Ollama:
             tokens_per_second=chunk.eval_count * 1e9 / chunk.eval_duration
             if chunk.eval_duration and chunk.eval_count is not None
             else None,
+        )
+
+    async def identify(self, uid: UUID, trial: ObjectEvidence) -> Identification:
+        started = perf_counter()
+        before = await self.vision_preflight(trial.model)
+        warm = before.resident is not None
+        body, image = await asyncio.to_thread(prepare, trial)
+        if not trial.fresh():
+            raise Failure("stale_observation", 409)
+        chunk, after = await self.vision_generation(before, body)
+
+        return Identification(
+            request_id=uid,
+            evidence=trial,
+            installation=after,
+            width=trial.crop.size * 4,
+            height=trial.crop.size * 4,
+            quality="limited"
+            if trial.crop.size < 50
+            else "cropped"
+            if trial.crop.size < 100
+            else "full",
+            image_sha256=image,
+            hypothesis=decode(chunk.response) if chunk.done_reason == "stop" else None,
+            warm=warm,
+            elapsed_ms=(perf_counter() - started) * 1000,
+            load_ms=ms(chunk.load_duration),
+            generation_ms=ms(chunk.eval_duration),
+            reason=chunk.done_reason,
         )

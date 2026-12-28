@@ -374,3 +374,50 @@ main:has(.rw-studio) {
 .registration .rw-tools {
   margin-block: 12px;
 }
+.inspector .photo-row {
+  display: grid;
+  grid-template-columns: minmax(130px, 32%) minmax(0, 1fr);
+  align-items: center;
+  gap: 18px;
+}
+.inspector img {
+  max-width: 100%;
+  border-radius: 12px;
+  vertical-align: middle;
+}
+.inspector summary {
+  padding-block: 10px;
+}
+.inspector .review,
+.inspector .suggestion {
+  border-left: 4px solid var(--primary);
+  padding: 14px;
+  background: var(--raised);
+  border-radius: 8px;
+  margin-bottom: 16px;
+}
+.inspector .review {
+  border-color: var(--warning);
+}
+.inspector input[type="range"] {
+  accent-color: var(--primary);
+}
+@media (max-width: 650px) {
+  .inspector .photo-row {
+    grid-template-columns: 1fr;
+  }
+  .inspector .photo-row img {
+    width: 180px;
+    justify-self: center;
+  }
+}
+
+.inspector :is(button, select, summary, input) {
+  scroll-margin-top: 110px;
+}
+.inspector label {
+  max-width: 100%;
+}
+.inspector .review strong {
+  color: var(--text);
+}

@@ -1,3 +1,10 @@
+import { Inspector, StartPhotos, four } from "./Inspector";
+import {
+  original,
+  usable,
+  type RegistrationRevision,
+  type ScenePhotos,
+} from "./identity";
 import { RegistrationPanel, type Names } from "./Registration";
 import { Acceptance, Observation, Disturbances } from "./Observation";
 import { paint, defaults } from "./effects";
@@ -114,6 +121,18 @@ export default function Rewind({ user }: { user: Profile }) {
     tracking = tab >= 1 && tab <= 3;
   const [calibrated, calibrate] = useState(true),
     [windowSize, setWindow] = useState(3);
+  const canIdentify =
+    user.roles.includes("administrator") &&
+    user.permissions.includes("ai.benchmark") &&
+    user.permissions.includes("ai.generate");
+  const [model, setModel] = useState(four);
+  const [paused, pause] = useState<number[]>([]);
+  const [history, record] = useState<RegistrationRevision[]>([]);
+  function clearIdentity() {
+    setNames({});
+    pause([]);
+    record([]);
+  }
   const [names, setNames] = useState<Names>({});
   const [snapshot, observe] = useState<Snapshot>(),
     [reference, save] = useState<Reference>();
@@ -141,8 +160,31 @@ export default function Rewind({ user }: { user: Profile }) {
     setDemo(settings.current);
     observe(undefined);
   }
+  function restore() {
+    const photos = demo.photos;
+    if (photos) {
+      pause((prev) =>
+        Array.from(
+          new Set([
+            ...prev,
+            ...original.filter((i) => photos.slots[i] !== i && names[i]),
+          ]),
+        ),
+      );
+      edit({
+        change: "Original",
+        effects: undefined,
+        photos: {
+          ...photos,
+          slots: original,
+          images: photos.originals,
+          revision: photos.revision + 1,
+        },
+      });
+    } else edit({ change: "Original", effects: undefined });
+  }
   function clear() {
-    setNames({});
+    clearIdentity();
     cancelDemo();
     vision.current?.reset();
     save(undefined);
@@ -177,6 +219,10 @@ export default function Rewind({ user }: { user: Profile }) {
     if (live && !allowed && session.current)
       session.current.stop("Camera access is no longer authorized.");
   }, [allowed, live]);
+  useEffect(() => {
+    if (demo.photos && !canIdentify)
+      session.current?.stop("Photo access is no longer authorized.");
+  }, [canIdentify, demo.photos]);
   useEffect(() => {
     if (!live && !active && canvas.current) {
       if (tracking) {
@@ -310,7 +356,10 @@ export default function Rewind({ user }: { user: Profile }) {
       stats: setStats,
       end(reason) {
         cancelDemo();
-        setNames({});
+        clearIdentity();
+        setModel(four);
+        if (settings.current.photos)
+          edit({ photos: undefined, change: "Original", effects: undefined });
         session.current = null;
         vision.current = null;
         save(undefined);
@@ -485,13 +534,74 @@ export default function Rewind({ user }: { user: Profile }) {
           {tracking && snapshot && (
             <>
               <Observation s={snapshot} reference={reference} live={live} />
-              <RegistrationPanel
+              {demo.photos && !live && canIdentify ? (
+                <Inspector
+                  key={
+                    demo.photos.revision +
+                    "-" +
+                    demo.selected +
+                    "-" +
+                    demo.change
+                  }
+                  s={snapshot}
+                  id={demo.selected}
+                  names={names}
+                  photos={demo.photos}
+                  model={model}
+                  setModel={setModel}
+                  history={history}
+                  paused={paused.includes(demo.selected)}
+                  select={(selected) => edit({ selected })}
+                  hold={() =>
+                    pause((prev) =>
+                      Array.from(new Set([...prev, demo.selected])),
+                    )
+                  }
+                  replace={(photos) => {
+                    if (names[demo.selected])
+                      pause((prev) =>
+                        Array.from(new Set([...prev, demo.selected])),
+                      );
+                    edit({ photos });
+                  }}
+                  commit={(value) => {
+                    const id = demo.selected,
+                      next = { ...names };
+                    if (value) next[id] = value;
+                    else delete next[id];
+                    setNames(next);
+                    record((prev) =>
+                      [
+                        {
+                          id,
+                          name: value?.name ?? names[id]?.name ?? "",
+                          source: value?.source ?? "Removed",
+                        },
+                        ...prev,
+                      ].slice(0, 20),
+                    );
+                    pause((prev) => prev.filter((item) => item !== id));
+                  }}
+                />
+              ) : (
+                <RegistrationPanel
+                  s={snapshot}
+                  names={names}
+                  setNames={setNames}
+                  live={live}
+                />
+              )}
+              <Inventory
                 s={snapshot}
-                names={names}
-                setNames={setNames}
-                live={live}
+                reference={reference}
+                names={
+                  demo.photos
+                    ? snapshot.evidence?.level === "Reliable"
+                      ? usable(names, paused)
+                      : {}
+                    : names
+                }
               />
-              <Inventory s={snapshot} reference={reference} names={names} />
             </>
           )}
           <section className="rw-panel">
@@ -571,6 +681,21 @@ export default function Rewind({ user }: { user: Profile }) {
               </p>
               {!live && (
                 <>
+                  {!active && canIdentify && (
+                    <StartPhotos
+                      begin={(photos: ScenePhotos) => {
+                        adjust({ x: 0, y: 0, w: 100, h: 100 });
+                        edit({
+                          photos,
+                          change: "Original",
+                          count: 6,
+                          selected: 0,
+                          effects: undefined,
+                        });
+                        start();
+                      }}
+                    />
+                  )}
                   {!active && (
                     <button onClick={() => start(true)}>
                       Start reliability demo &amp; remember
@@ -624,13 +749,7 @@ export default function Rewind({ user }: { user: Profile }) {
                     effects={demo.effects}
                     update={(effects) => edit({ effects })}
                   />
-                  <button
-                    onClick={() =>
-                      edit({ change: "Original", effects: undefined })
-                    }
-                  >
-                    Restore scene
-                  </button>
+                  <button onClick={() => restore()}>Restore scene</button>
                 </>
               )}
               {tab === 1 && (
@@ -730,8 +849,11 @@ export default function Rewind({ user }: { user: Profile }) {
                     </summary>
                     {reference.objects.map((r) => (
                       <p key={r.id}>
-                        {names[r.id]?.name} #{r.id} · {r.x.toFixed(3)},{" "}
-                        {r.y.toFixed(3)} · {r.angle.toFixed(1)}°
+                        {paused.includes(r.id)
+                          ? "Review identity"
+                          : names[r.id]?.name}{" "}
+                        #{r.id} · {r.x.toFixed(3)}, {r.y.toFixed(3)} ·{" "}
+                        {r.angle.toFixed(1)}°
                       </p>
                     ))}
                   </details>

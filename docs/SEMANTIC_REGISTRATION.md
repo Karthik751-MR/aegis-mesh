@@ -1,0 +1,25 @@
+# Rewind object inspector · 03B.3C.3
+
+## Demonstration
+
+On the provisioned developer host, use the existing database and account. Run `make db-up`, `make db-check`, `make ai-start`, then `make dev`. Open [Rewind](http://127.0.0.1:5173/rewind) as an administrator with benchmark and generation access. Stay on **Synthetic**. No physical permission is needed.
+
+1. Choose **Object tracking → Start object demo**. The canvas combines six [licensed development photos](OBJECT_SOURCES.md) and six distinct tags with four calibration anchors. The worker reads the rendered pixels. Wait for a stable marker and reliable evidence.
+2. In **Object inspector**, choose #0. Check the source photo. Optionally expand **Adjust region or test marker** to resize or move the square and compare original pixels, a fixed test pattern and a gray mask. **Historical replay** on the original first photo is read-only.
+3. Use **Identify object** with Qwen3-VL 4B. A user can explicitly choose 2B. For a resident-model conflict wait for release before retrying. No automatic switching or unloading occurs. **Cancel analysis** discards the request. A model can keep running briefly after disconnect.
+4. Inspect the suggested category and feature. Confirm only after checking the photo. Edit a mistaken name and save the correction or reject it. Without inference enter a name and choose **Register manually**. Try Calculator 1 and Calculator 2 on different markers. Names are unique within a session. Category agreement cannot distinguish individual units.
+5. Choose **Remember arrangement**. With Target ID 0 try **Exchange** and **Rotate** separately under **Demo change**. Inspect the named differences against reference 1. Try **Occlude** and **Dim**, then **Restore scene**. These change tracking pixels. The inspector always previews a separate, fixed source region.
+6. With marker #0 confirmed as Calculator, expand **Replace object on this marker**. Choose Photo 2 and **Replace object**. The ID stays in place. The previous name pauses immediately. Request **Compare identity**. A mouse suggestion should trigger a possible conflict. Keep the confirmed identity, confirm replacement, edit the replacement, or reject and inspect again. A disagreement cannot prove a marker moved. Dismissing a suggestion alone leaves a paused name paused.
+7. Try Photo 11 to see a cluttered pencil case. The recorded 4B run identified a pencil. Live output can differ. **Restore scene** restores original photo assignments and effects while preserving the geometric reference. Check any paused names again. **Stop demo** clears session registrations, revisions, pending requests and reference.
+
+## Evidence and decisions
+
+Rewind keeps a separate mapping of synthetic marker slots to photo sources. Only a unique detected stable ID can be registered. The marker is an anchor below a picture, never an inferred object boundary. Detector coordinates use existing ROI, mirror, plane and overlay transforms. The source crop uses independent native 400 × 400 coordinates. A percentage unit is four pixels and the upper bounds are exclusive. This remains invariant under display scaling, resolution, mirroring and perspective. No inverse projection of a physical crop exists. A fixed non-identifying tag-like pattern or a solid mask changes only the lower right square. Neither reconstructs covered detail.
+
+Core checks a fixed fixture range, SHA-256 pins, dimensions, crop bounds, freshness, request ID and echoed evidence. Preview and generation use the same PNG encoder. No filenames, marker numbers, reference names, expected answers, crop metadata or IDs enter the model prompt. Status and features are untrusted strings. The UI refuses one-click confirmation for unknown or uncertain outputs and crops below half width. A stable sighting is still required to register manually.
+
+A frame identifies the originating observation. More recent stable frames of the same unchanged synthetic selection remain eligible. A lost or unreliable observation, source or selection change, cancellation, reset or session end invalidates the pending review. Rewind matches the response envelope, requires a fresh stable pose at commit and expires suggestions after 90 seconds. Core cannot attest to browser marker claims. Only approved public development pixels are available even to a modified client.
+
+Normalization v1 uses NFKC, case and whitespace folding, common color prefixes and numeric instance suffixes. The explicit synonym groups in `frontend/src/rewind/identity.ts` cover mouse, notebook, pen drive and other familiar labels. Exact wording and compatible categories remain separate. Different recognized categories raise a possible conflict. Unknown wording needs human comparison. No matching by substring or self-reported confidence. The browser holds up to 20 registration revisions. No model call changes names, coordinates, reference poses or permissions. Names are withheld from comparisons during unreliable tracking and unresolved replacements or conflicts.
+
+See [evaluation](OBJECT_EVALUATION.md), [privacy and governance](GOVERNANCE.md) and [API](API_CONTRACTS.md).

@@ -185,3 +185,16 @@ test("expired account is distinct from service failure", async () => {
   mount("/security");
   await screen.findByText(/Your session ended/);
 });
+test("late mobile breakpoint notification preserves keyboard navigation", async () => {
+  const mobile = Object.assign(new EventTarget(), { matches: true });
+  vi.stubGlobal("matchMedia", () => mobile);
+  mount("/rewind");
+  screen.getByLabelText("Toggle navigation").focus();
+  await userEvent.keyboard("{Enter}");
+  const dialog = screen.getByRole("dialog");
+  mobile.dispatchEvent(new Event("change"));
+  expect(dialog).toHaveAttribute("open");
+  mobile.matches = false;
+  mobile.dispatchEvent(new Event("change"));
+  expect(dialog).not.toHaveAttribute("open");
+});

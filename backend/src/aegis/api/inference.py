@@ -9,6 +9,7 @@ from uuid import UUID
 from aegis.core import auth
 from aegis.core import governance as gov
 from aegis.core.db.connection import StoreError, transaction
+from aegis.core.identity import Identification, ObjectCrop, ObjectEvidence, View, pixels
 from aegis.core.inference import (
     CASES,
     Answer,
@@ -217,6 +218,48 @@ async def evaluate(
 ) -> Result:
     async def authorized() -> Result:
         result = await permit.runtime.diagram(permit.request_id, trial, permit.action)
+        fresh = await run_in_threadpool(guard("core.benchmark"), request, token)
+        if fresh.uid != permit.uid or fresh.version != permit.version:
+            raise Failure("stale_observation", 409)
+        return result
+
+    return await monitored(request, permit, asyncio.create_task(authorized()))
+
+
+@router.get("/vision/objects/{fixture}")
+def object_preview(
+    permit: Annotated[Permit, Depends(guard("core.benchmark"))],
+    fixture: Annotated[int, Path(ge=0, lt=30)],
+    view: View = "plain",
+    x: int = 0,
+    y: int = 0,
+    size: int = 100,
+) -> Response:
+    if not visual_scope("evaluation", permit.action):
+        raise Failure("vision_denied", 403)
+    try:
+        content = pixels(fixture, view, ObjectCrop(x=x, y=y, size=size))
+    except ValueError as exc:
+        raise Failure("invalid_request", 422) from exc
+    return Response(
+        content,
+        media_type="image/png",
+        headers={
+            "Cache-Control": "no-store",
+            "Cross-Origin-Resource-Policy": "same-origin",
+        },
+    )
+
+
+@router.post("/vision/identify", openapi_extra=WRITE_HEADERS)
+async def identify(
+    request: Request,
+    trial: ObjectEvidence,
+    token: SessionCookie,
+    permit: Annotated[Permit, Depends(guard("core.benchmark"))],
+) -> Identification:
+    async def authorized() -> Identification:
+        result = await permit.runtime.identify(permit.request_id, trial, permit.action)
         fresh = await run_in_threadpool(guard("core.benchmark"), request, token)
         if fresh.uid != permit.uid or fresh.version != permit.version:
             raise Failure("stale_observation", 409)

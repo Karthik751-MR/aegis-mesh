@@ -28,7 +28,7 @@ def test_info(client: TestClient) -> None:
         "name": "Aegis Mesh",
         "version": "0.1.0",
         "phase": 3,
-        "milestone": "03B.3C.2B",
+        "milestone": "03B.3C.3",
     }
 
 
@@ -127,6 +127,8 @@ def test_openapi(client: TestClient) -> None:
                 "vision/catalog",
                 "vision/status",
                 "vision/evaluate",
+                "vision/objects/{fixture}",
+                "vision/identify",
                 "vision/preview/{index}",
                 "vision/diagram/{index}",
                 "generate",

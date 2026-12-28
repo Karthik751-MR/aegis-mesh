@@ -5,6 +5,7 @@ import { pixels, type Region, type Frame, type FrameSource } from "./frames";
 import { drawScene, type Change } from "./scene";
 import { SpatialTracker, type Snapshot } from "./spatial";
 export type Demo = {
+  photos?: import("./identity").ScenePhotos;
   effects?: Effects;
   count: number;
   change: Change;

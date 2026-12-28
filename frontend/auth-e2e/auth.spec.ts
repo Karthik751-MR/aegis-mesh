@@ -940,4 +940,18 @@ if (process.env.AEGIS_TEST_PLAYGROUND === "1") {
 import { uiSuite } from "./ui";
 if (process.env.AEGIS_UI_GATE) uiSuite(() => admin(), signin);
 import { visionSuite } from "./vision";
+if (process.env.AEGIS_UI_GATE === "test-semantic-registration") {
+  test("test-semantic-registration restricted account", async ({ page }) => {
+    const user = person();
+    await signup(page, user);
+    await signin(page, user);
+    await page.goto("/rewind");
+    await button(page, "Object tracking").click();
+    await expect(button(page, "Start demo")).toBeVisible();
+    await expect(button(page, "Start object demo")).toHaveCount(0);
+    expect(
+      (await page.request.get("/api/v1/ai/vision/objects/0")).status(),
+    ).toBe(403);
+  });
+}
 if (process.env.AEGIS_UI_GATE) visionSuite(() => admin(), signin);

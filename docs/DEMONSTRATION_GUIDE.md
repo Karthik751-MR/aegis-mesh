@@ -45,3 +45,7 @@ On the provisioned host start the managed service with make ai-start and sign in
 ## Phase 03B.3C.2B · Comparative visual evaluation
 
 As administrator, open Model Management → Vision readiness → Diagram 1. Expand Demonstration for a measured offline replay. For a separately authorized live demonstration, start the dedicated service. Choose E and evaluate the diagram. Inspect the observation, foreground evidence, decision, governance and original JSON. Switch to F, wait for the previous resident to expire and refresh before evaluating. Both results stay visible for the same diagram. Changing diagrams or closing the panel discards them. B and D expose combined suggestions and C retains the earlier prompt. Cancel discards a pending result. Stop only an idle service you started.
+
+## Phase 03B.3C.3 · Review an object change
+
+Follow the [step-by-step object demo](SEMANTIC_REGISTRATION.md). In Rewind choose Object tracking, then Start object demo. Identify and confirm #0, remember the arrangement and replace the picture with Photo 2. Compare identity and review the evidence before deciding. The local historical example is explicitly labeled and cannot change a name. Use Stop demo to clear the session.

@@ -78,3 +78,7 @@ The [87 development requests](VLM.md) demonstrate limited diagram sensitivity an
 ## Phase 03B.3C.2B · Comparative visual evaluation
 
 [Matched results](VLM_MATCHED.md) are development evidence only. Synthetic objects occupy separated horizontal bands with a fixed palette. The pixel resolver cannot validate desk icons, partial or dim inputs. The extension includes repeated backgrounds and one duplicate question/image pair. Sampled counters include other processes. Live cancellation demonstrates discarded delivery, without proof of immediate GPU preemption. No CPU-only vision benchmark, reserved splits, private media, real-world recognition or physical action validation.
+
+## Phase 03B.3C.3 · Human-confirmed names
+
+[Object results](OBJECT_EVALUATION.md) describe 28 convenience photographs and two controls. The photos provide canonical regions alongside synthetic markers. Scene lighting, occlusion and pose affect tracking independently of those regions. The marker-pattern probe covers a single fixed corner. Unknown synonyms and instance changes within one category can evade warnings. False suggestions occur even on controls. No live scene recognition, persistence, physical transport or autonomous recovery. A stable marker is required to register. Service or resource refusal leaves manual naming available.

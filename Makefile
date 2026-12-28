@@ -177,3 +177,18 @@ test-vision-decisions test-vlm-comparison:
 .PHONY: test-vision-browser-offline
 test-vision-browser-offline:
 	AEGIS_UI_GATE=test-vision-browser-offline AEGIS_TEST_LIVE_AI=1 PYTHONPATH=backend/src $(PY) -m scripts.auth_browser
+
+.PHONY: benchmark-object-identification report-object-identification
+benchmark-object-identification:
+	PYTHONPATH=backend/src $(PY) -m scripts.object_benchmark run
+report-object-identification:
+	PYTHONPATH=backend/src $(PY) -m scripts.object_benchmark report
+
+.PHONY: test-semantic-registration test-object-registration-live test-object-registration-offline test-identity-conflicts
+test-semantic-registration: test-identity-conflicts
+	.venv/bin/pytest -q tests/test_identity.py
+	AEGIS_UI_GATE=$@ PYTHONPATH=backend/src $(PY) -m scripts.auth_browser
+test-identity-conflicts:
+	cd frontend && pnpm exec vitest run src/rewind/identity.test.tsx
+test-object-registration-live test-object-registration-offline:
+	AEGIS_UI_GATE=$@ AEGIS_TEST_LIVE_AI=1 PYTHONPATH=backend/src $(PY) -m scripts.auth_browser

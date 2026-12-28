@@ -5,7 +5,12 @@ import { objects, seen, type Snapshot } from "./spatial";
 
 export type Registration = {
   name: string;
-  source: "User confirmed" | "Synthetic fixture";
+  source:
+    | "User confirmed"
+    | "Synthetic fixture"
+    | "Confirmed suggestion"
+    | "Edited suggestion";
+  category?: string;
 };
 export type Names = Partial<Record<number, Registration>>;
 const fixtures = [

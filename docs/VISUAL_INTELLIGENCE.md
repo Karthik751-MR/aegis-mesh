@@ -42,3 +42,7 @@ A later separately authorized trial must verify a full digest and projector, liv
 ## Phase 03B.3C.2B · Comparative visual evaluation
 
 The [comparison workspace](DEMONSTRATION_GUIDE.md) adds genuine local 2B and 4B suggestions, a separate visibility hypothesis and a deterministic verifier for fixed diagram pixels. It cannot receive physical media. The [matched study](VLM_COMPARISON.md) documents scope and limitations.
+
+## Phase 03B.3C.3 · Source-bound object evidence
+
+[Rewind registration](SEMANTIC_REGISTRATION.md) adds a closed photographic development source alongside historical diagrams. Core owns byte verification, rendering, crop validation and inference. Browser observations bind the selection to a stable marker and revision. Evidence quality distinguishes tracking reliability from crop extent. Neither implies semantic accuracy. The physical transport contract remains closed.
